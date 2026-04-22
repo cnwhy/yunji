@@ -27,6 +27,17 @@ if (process.server) {
 // 客户端 hydration
 if (process.client && appStore.sites.length === 0) {
   await appStore.loadData()
+} else if (process.client) {
+  // 如果数据已从服务端预加载，从localStorage恢复环境ID
+  appStore.initCurrentEnv()
+  
+  // 验证恢复的环境ID是否有效，如果无效则使用第一个环境
+  if (!appStore.currentEnvId || !appStore.environments.some(e => e.id === appStore.currentEnvId)) {
+    const firstEnv = appStore.environments[0]
+    if (firstEnv) {
+      appStore.setCurrentEnv(firstEnv.id)
+    }
+  }
 }
 
 // 页面标题
@@ -270,21 +281,25 @@ const handleToggleTheme = () => {
         </div>
         <!-- 桌面端环境切换 -->
         <div class="header-env desktop-only">
-          <EnvSwitcher
-            :environments="appStore.environments"
-            :current-env-id="appStore.currentEnvId"
-            @change="handleEnvChange"
-          />
+          <ClientOnly>
+            <EnvSwitcher
+              :environments="appStore.environments"
+              :current-env-id="appStore.currentEnvId"
+              @change="handleEnvChange"
+            />
+          </ClientOnly>
         </div>
       </div>
       
       <!-- 中间：移动端环境切换 -->
       <div class="header-center mobile-only">
-        <EnvSwitcher
-          :environments="appStore.environments"
-          :current-env-id="appStore.currentEnvId"
-          @change="handleEnvChange"
-        />
+        <ClientOnly>
+          <EnvSwitcher
+            :environments="appStore.environments"
+            :current-env-id="appStore.currentEnvId"
+            @change="handleEnvChange"
+          />
+        </ClientOnly>
       </div>
       
       <!-- 右侧：操作按钮 -->
