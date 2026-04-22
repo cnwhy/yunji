@@ -32,12 +32,3 @@ export interface Site {
   category?: { name: string }
   site_urls?: SiteUrl[]
 }
-
-export interface BackupData {
-  version: string
-  exportedAt: string
-  categories: Category[]
-  environments: Environment[]
-  sites: Site[]
-  site_urls: SiteUrl[]
-}

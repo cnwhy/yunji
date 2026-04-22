@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { Category, Environment } from '~/types/database'
 import { DataService } from '~/services/dataService'
-import { useDataExport } from '~/composables/useDataExport'
 import ColorPicker from '~/components/common/ColorPicker.vue'
 
 const props = defineProps<{
@@ -17,10 +16,6 @@ const emit = defineEmits<{
 
 const appStore = useAppStore()
 const { showToast } = useToast()
-const { exportData, importData } = useDataExport()
-
-// 文件输入引用
-const fileInputRef = ref<HTMLInputElement | null>(null)
 
 // 活动标签页
 const activeTab = ref<'categories' | 'environments'>('categories')
@@ -245,34 +240,7 @@ function handleDragEnd(e: DragEvent) {
   draggedItemType = null
 }
 
-// 导出数据
-async function handleExport() {
-  await exportData()
-}
 
-// 触发文件选择
-function triggerImport() {
-  fileInputRef.value?.click()
-}
-
-// 处理文件选择
-async function handleFileSelect(e: Event) {
-  const target = e.target as HTMLInputElement
-  const file = target.files?.[0]
-  
-  if (!file) return
-  
-  try {
-    await importData(file)
-    // 导入成功后关闭模态框
-    handleClose()
-  } catch (err) {
-    // 错误已在 importData 中处理
-  } finally {
-    // 清空文件输入
-    if (target) target.value = ''
-  }
-}
 </script>
 
 <template>
@@ -284,23 +252,6 @@ async function handleFileSelect(e: Event) {
     >
       <div class="modal">
         <h2>管理分类和环境</h2>
-        
-        <!-- 导入导出按钮 -->
-        <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-          <button class="btn" @click="handleExport" style="flex: 1;">
-            📤 导出数据
-          </button>
-          <button class="btn" @click="triggerImport" style="flex: 1;">
-            📥 导入数据
-          </button>
-          <input 
-            ref="fileInputRef"
-            type="file" 
-            accept=".json"
-            style="display: none;"
-            @change="handleFileSelect"
-          >
-        </div>
         
         <!-- 标签页切换 -->
         <div style="display: flex; gap: 8px; margin-bottom: 20px;">

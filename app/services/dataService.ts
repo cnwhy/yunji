@@ -1,4 +1,4 @@
-import type { Category, Environment, Site, BackupData } from '~/types/database'
+import type { Category, Environment, Site } from '~/types/database'
 
 const DRAG_SORT_STEP = 100
 
@@ -100,24 +100,6 @@ export class DataService {
     await $fetch('/api/sort-order', {
       method: 'POST',
       body: { table, items }
-    })
-  }
-
-  /**
-   * 导出数据
-   */
-  async exportData(): Promise<BackupData> {
-    const data = await $fetch<BackupData>('/api/export')
-    return data
-  }
-
-  /**
-   * 导入数据
-   */
-  async importData(data: BackupData): Promise<void> {
-    await $fetch('/api/import', {
-      method: 'POST',
-      body: data
     })
   }
 
