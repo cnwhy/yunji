@@ -75,6 +75,8 @@ docker pull ghcr.io/cnwhy/yunji:latest
 
 ### 运行容器
 
+**重要**：必须挂载数据卷以持久化存储 SQLite 数据库！
+
 ```bash
 docker run -d \
   --name yunji \
@@ -83,6 +85,8 @@ docker run -d \
   -e NODE_ENV=production \
   ghcr.io/cnwhy/yunji:latest
 ```
+
+如果不挂载数据卷，容器重启后所有数据将会丢失！
 
 ### 使用 Docker Compose
 

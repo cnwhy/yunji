@@ -74,6 +74,24 @@ npm run docker:logs
 
 项目使用 SQLite 数据库，数据库文件位于 `data/navigation.db`。首次运行时会自动创建数据库文件和所需的表结构。
 
+### Docker 数据持久化
+
+**重要**：使用 Docker 运行时，必须挂载数据卷以确保持久化存储：
+
+```bash
+# 使用 Docker Compose（推荐）- 已配置数据卷
+docker compose up -d
+
+# 或使用 docker run 命令
+docker run -d \
+  --name yunji \
+  -p 3000:3000 \
+  -v yunji-data:/app/data \  # 挂载数据卷
+  ghcr.io/cnwhy/yunji:latest
+```
+
+如果不挂载数据卷，容器重启后所有数据将会丢失！
+
 ### 数据库表结构
 
 - **categories**: 分类表
