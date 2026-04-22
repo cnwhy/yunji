@@ -1,10 +1,9 @@
 import { defineEventHandler, createError } from 'h3'
-import db from '../../database'
+import { queryAll } from '../../database'
 
 export default defineEventHandler(() => {
   try {
-    const stmt = db.prepare('SELECT id, name, sort_order FROM categories ORDER BY sort_order')
-    return stmt.all()
+    return queryAll('SELECT id, name, sort_order FROM categories ORDER BY sort_order')
   } catch (error: any) {
     throw createError({
       statusCode: 500,

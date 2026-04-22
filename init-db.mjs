@@ -1,30 +1,12 @@
-import Database from 'better-sqlite3'
-import { join, dirname } from 'path'
-import { fileURLToPath } from 'url'
-import fs from 'fs'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-// 数据库文件路径
-const DB_PATH = join(__dirname, 'data', 'navigation.db')
-
-// 确保数据目录存在
-const dataDir = join(__dirname, 'data')
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true })
-}
-
-// 创建数据库连接
-const db = new Database(DB_PATH)
+import { execute, queryOne } from './server/database.ts'
 
 function initializeData() {
   console.log('初始化数据库...')
   
   // 检查是否已有数据
-  const categoriesCount = db.prepare('SELECT COUNT(*) as count FROM categories').get()
+  const categoriesCount = queryOne('SELECT COUNT(*) as count FROM categories')
   
-  if (categoriesCount.count > 0) {
+  if (categoriesCount?.count > 0) {
     console.log('数据库已有数据，跳过初始化')
     return
   }
@@ -38,9 +20,9 @@ function initializeData() {
     { id: 'env-prod', name: '生产', color: '#ef4444', sort_order: 300 }
   ]
   
-  const insertEnv = db.prepare('INSERT INTO environments (id, name, color, sort_order) VALUES (?, ?, ?, ?)')
   for (const env of environments) {
-    insertEnv.run(env.id, env.name, env.color, env.sort_order)
+    execute('INSERT INTO environments (id, name, color, sort_order) VALUES (?, ?, ?, ?)', 
+      [env.id, env.name, env.color, env.sort_order])
   }
   
   // 创建默认分类
@@ -50,9 +32,9 @@ function initializeData() {
     { id: 'cat-docs', name: '文档资料', sort_order: 300 }
   ]
   
-  const insertCat = db.prepare('INSERT INTO categories (id, name, sort_order) VALUES (?, ?, ?)')
   for (const cat of categories) {
-    insertCat.run(cat.id, cat.name, cat.sort_order)
+    execute('INSERT INTO categories (id, name, sort_order) VALUES (?, ?, ?)', 
+      [cat.id, cat.name, cat.sort_order])
   }
   
   console.log('✅ 初始化完成！')

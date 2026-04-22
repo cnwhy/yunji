@@ -22,6 +22,9 @@ const db = new Database(DB_PATH)
 // 启用 WAL 模式以提高性能
 db.pragma('journal_mode = WAL')
 
+// 设置超时时间
+db.pragma('busy_timeout = 5000')
+
 // 创建表结构
 function initializeDatabase() {
   // 创建分类表
@@ -84,15 +87,15 @@ function initializeDatabase() {
 initializeDatabase()
 
 // 辅助函数：执行查询并返回所有结果
-export function queryAll(sql: string, params: any[] = []) {
+export function queryAll<T = any>(sql: string, params: any[] = []): T[] {
   const stmt = db.prepare(sql)
-  return stmt.all(...params)
+  return stmt.all(...params) as T[]
 }
 
 // 辅助函数：执行查询并返回单个结果
-export function queryOne(sql: string, params: any[] = []) {
+export function queryOne<T = any>(sql: string, params: any[] = []): T | undefined {
   const stmt = db.prepare(sql)
-  return stmt.get(...params)
+  return stmt.get(...params) as T | undefined
 }
 
 // 辅助函数：执行插入/更新/删除
@@ -104,6 +107,11 @@ export function execute(sql: string, params: any[] = []) {
 // 辅助函数：在事务中执行多个操作
 export function transaction(fn: (...args: any[]) => void) {
   return db.transaction(fn)
+}
+
+// 关闭数据库连接（用于优雅关闭）
+export function closeDatabase() {
+  db.close()
 }
 
 export default db

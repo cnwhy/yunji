@@ -28,6 +28,7 @@
     "pinia": "^3.0.4"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^25.6.0",
     "typescript": "^6.0.2"
   }
