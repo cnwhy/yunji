@@ -1,14 +1,10 @@
 import { defineEventHandler, createError } from 'h3'
 import db from '../../database'
 
-export default defineEventHandler(async () => {
+export default defineEventHandler(() => {
   try {
-    const result = await db.execute({
-      sql: 'SELECT id, name, sort_order FROM categories ORDER BY sort_order',
-      args: []
-    })
-    
-    return result.rows
+    const stmt = db.prepare('SELECT id, name, sort_order FROM categories ORDER BY sort_order')
+    return stmt.all()
   } catch (error: any) {
     throw createError({
       statusCode: 500,

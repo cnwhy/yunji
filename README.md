@@ -19,7 +19,7 @@
 
 - **前端框架**: Nuxt 3 (Vue 3)
 - **状态管理**: Pinia
-- **数据库**: SQLite (通过 @libsql/client)
+- **数据库**: SQLite (通过 better-sqlite3)
 - **样式**: 原生 CSS
 - **类型安全**: TypeScript
 
@@ -27,7 +27,7 @@
 
 ### 前置要求
 
-- Node.js 16+ 
+- Node.js 20+ 
 - npm 或 yarn
 
 ### 安装依赖

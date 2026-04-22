@@ -1,5 +1,5 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-import db from '../database'
+import { execute } from '../database'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -11,10 +11,7 @@ export default defineEventHandler(async (event) => {
       const item = items[index]
       const sortOrder = index * 100
       
-      await db.execute({
-        sql: `UPDATE ${table} SET sort_order = ? WHERE id = ?`,
-        args: [sortOrder, item.id]
-      })
+      execute(`UPDATE ${table} SET sort_order = ? WHERE id = ?`, [sortOrder, item.id])
     }
     
     return { success: true }

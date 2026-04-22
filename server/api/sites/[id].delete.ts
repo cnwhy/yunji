@@ -1,5 +1,5 @@
 import { defineEventHandler, createError } from 'h3'
-import db from '../../database'
+import { execute } from '../../database'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -7,16 +7,10 @@ export default defineEventHandler(async (event) => {
     if (!id) throw new Error('缺少 ID')
     
     // 先删除关联的 URL
-    await db.execute({
-      sql: 'DELETE FROM site_urls WHERE site_id = ?',
-      args: [id]
-    })
+    execute('DELETE FROM site_urls WHERE site_id = ?', [id])
     
     // 再删除网站
-    await db.execute({
-      sql: 'DELETE FROM sites WHERE id = ?',
-      args: [id]
-    })
+    execute('DELETE FROM sites WHERE id = ?', [id])
     
     return { success: true }
   } catch (error: any) {

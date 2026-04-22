@@ -1,5 +1,5 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-import db from '../../database'
+import { execute } from '../../database'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -15,24 +15,17 @@ export default defineEventHandler(async (event) => {
     }
 
     // 更新网站
-    await db.execute({
-      sql: 'UPDATE sites SET name = ?, category_id = ?, icon = ? WHERE id = ?',
-      args: [name.trim(), categoryId || null, icon || '', id]
-    })
+    execute('UPDATE sites SET name = ?, category_id = ?, icon = ? WHERE id = ?',
+      [name.trim(), categoryId || null, icon || '', id])
 
     // 删除旧的 URL
-    await db.execute({
-      sql: 'DELETE FROM site_urls WHERE site_id = ?',
-      args: [id]
-    })
+    execute('DELETE FROM site_urls WHERE site_id = ?', [id])
 
     // 插入新的 URL
     if (urls && urls.length > 0) {
       for (const u of urls) {
-        await db.execute({
-          sql: 'INSERT INTO site_urls (id, site_id, environment_id, url) VALUES (?, ?, ?, ?)',
-          args: [crypto.randomUUID(), id, u.environment_id, u.url]
-        })
+        execute('INSERT INTO site_urls (id, site_id, environment_id, url) VALUES (?, ?, ?, ?)',
+          [crypto.randomUUID(), id, u.environment_id, u.url])
       }
     }
 

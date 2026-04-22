@@ -1,5 +1,5 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-import db from '../../database'
+import { execute } from '../../database'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -10,16 +10,10 @@ export default defineEventHandler(async (event) => {
     
     if (color) {
       // 创建环境
-      await db.execute({
-        sql: 'INSERT INTO environments (id, name, color, sort_order) VALUES (?, ?, ?, ?)',
-        args: [id, name, color, sort_order]
-      })
+      execute('INSERT INTO environments (id, name, color, sort_order) VALUES (?, ?, ?, ?)', [id, name, color, sort_order])
     } else {
       // 创建分类
-      await db.execute({
-        sql: 'INSERT INTO categories (id, name, sort_order) VALUES (?, ?, ?)',
-        args: [id, name, sort_order]
-      })
+      execute('INSERT INTO categories (id, name, sort_order) VALUES (?, ?, ?)', [id, name, sort_order])
     }
     
     return { id }

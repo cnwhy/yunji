@@ -1,4 +1,4 @@
-import { createClient } from '@libsql/client'
+import Database from 'better-sqlite3'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import fs from 'fs'
@@ -16,20 +16,15 @@ if (!fs.existsSync(dataDir)) {
 }
 
 // 创建数据库连接
-const db = createClient({
-  url: `file:${DB_PATH}`
-})
+const db = new Database(DB_PATH)
 
-async function initializeData() {
+function initializeData() {
   console.log('初始化数据库...')
   
   // 检查是否已有数据
-  const categoriesCount = await db.execute({
-    sql: 'SELECT COUNT(*) as count FROM categories',
-    args: []
-  })
+  const categoriesCount = db.prepare('SELECT COUNT(*) as count FROM categories').get()
   
-  if (categoriesCount.rows[0].count > 0) {
+  if (categoriesCount.count > 0) {
     console.log('数据库已有数据，跳过初始化')
     return
   }
@@ -43,11 +38,9 @@ async function initializeData() {
     { id: 'env-prod', name: '生产', color: '#ef4444', sort_order: 300 }
   ]
   
+  const insertEnv = db.prepare('INSERT INTO environments (id, name, color, sort_order) VALUES (?, ?, ?, ?)')
   for (const env of environments) {
-    await db.execute({
-      sql: 'INSERT INTO environments (id, name, color, sort_order) VALUES (?, ?, ?, ?)',
-      args: [env.id, env.name, env.color, env.sort_order]
-    })
+    insertEnv.run(env.id, env.name, env.color, env.sort_order)
   }
   
   // 创建默认分类
@@ -57,11 +50,9 @@ async function initializeData() {
     { id: 'cat-docs', name: '文档资料', sort_order: 300 }
   ]
   
+  const insertCat = db.prepare('INSERT INTO categories (id, name, sort_order) VALUES (?, ?, ?)')
   for (const cat of categories) {
-    await db.execute({
-      sql: 'INSERT INTO categories (id, name, sort_order) VALUES (?, ?, ?)',
-      args: [cat.id, cat.name, cat.sort_order]
-    })
+    insertCat.run(cat.id, cat.name, cat.sort_order)
   }
   
   console.log('✅ 初始化完成！')
@@ -70,4 +61,4 @@ async function initializeData() {
   console.log(`  - ${categories.length} 个分类`)
 }
 
-initializeData().catch(console.error)
+initializeData()

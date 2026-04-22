@@ -1,5 +1,5 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-import db from '../../database'
+import { execute } from '../../database'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -8,10 +8,7 @@ export default defineEventHandler(async (event) => {
     
     const id = crypto.randomUUID()
     
-    await db.execute({
-      sql: 'INSERT INTO environments (id, name, color, sort_order) VALUES (?, ?, ?, ?)',
-      args: [id, name, color, sort_order]
-    })
+    execute('INSERT INTO environments (id, name, color, sort_order) VALUES (?, ?, ?, ?)', [id, name, color, sort_order])
     
     return { id }
   } catch (error: any) {

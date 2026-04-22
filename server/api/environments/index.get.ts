@@ -1,14 +1,9 @@
 import { defineEventHandler, createError } from 'h3'
-import db from '../../database'
+import { queryAll } from '../../database'
 
-export default defineEventHandler(async () => {
+export default defineEventHandler(() => {
   try {
-    const result = await db.execute({
-      sql: 'SELECT id, name, color, sort_order FROM environments ORDER BY sort_order',
-      args: []
-    })
-    
-    return result.rows
+    return queryAll('SELECT id, name, color, sort_order FROM environments ORDER BY sort_order')
   } catch (error: any) {
     throw createError({
       statusCode: 500,

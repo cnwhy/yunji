@@ -1,4 +1,4 @@
-import { createClient } from '@libsql/client'
+import Database from 'better-sqlite3'
 import { join } from 'path'
 import { fileURLToPath } from 'url'
 import { dirname } from 'path'
@@ -17,14 +17,15 @@ if (!fs.existsSync(dataDir)) {
 }
 
 // 创建数据库连接
-const db = createClient({
-  url: `file:${DB_PATH}`
-})
+const db = new Database(DB_PATH)
+
+// 启用 WAL 模式以提高性能
+db.pragma('journal_mode = WAL')
 
 // 创建表结构
-async function initializeDatabase() {
+function initializeDatabase() {
   // 创建分类表
-  await db.execute(`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS categories (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -33,7 +34,7 @@ async function initializeDatabase() {
   `)
 
   // 创建环境表
-  await db.execute(`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS environments (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -43,7 +44,7 @@ async function initializeDatabase() {
   `)
 
   // 创建网站表
-  await db.execute(`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS sites (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -54,8 +55,8 @@ async function initializeDatabase() {
     )
   `)
 
-  // 创建网站URL表
-  await db.execute(`
+  // 创建网站 URL 表
+  db.exec(`
     CREATE TABLE IF NOT EXISTS site_urls (
       id TEXT PRIMARY KEY,
       site_id TEXT NOT NULL,
@@ -67,18 +68,41 @@ async function initializeDatabase() {
   `)
 
   // 创建索引以提高查询性能
-  await db.execute(`
+  db.exec(`
     CREATE INDEX IF NOT EXISTS idx_sites_category_id ON sites(category_id)
   `)
-  await db.execute(`
+  db.exec(`
     CREATE INDEX IF NOT EXISTS idx_site_urls_site_id ON site_urls(site_id)
   `)
-  await db.execute(`
+  db.exec(`
     CREATE INDEX IF NOT EXISTS idx_site_urls_environment_id ON site_urls(environment_id)
   `)
 }
 
 // 初始化数据库
-initializeDatabase().catch(console.error)
+initializeDatabase()
+
+// 辅助函数：执行查询并返回所有结果
+export function queryAll(sql: string, params: any[] = []) {
+  const stmt = db.prepare(sql)
+  return stmt.all(...params)
+}
+
+// 辅助函数：执行查询并返回单个结果
+export function queryOne(sql: string, params: any[] = []) {
+  const stmt = db.prepare(sql)
+  return stmt.get(...params)
+}
+
+// 辅助函数：执行插入/更新/删除
+export function execute(sql: string, params: any[] = []) {
+  const stmt = db.prepare(sql)
+  return stmt.run(...params)
+}
+
+// 辅助函数：在事务中执行多个操作
+export function transaction(fn: (...args: any[]) => void) {
+  return db.transaction(fn)
+}
 
 export default db

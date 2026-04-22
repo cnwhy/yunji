@@ -1,5 +1,5 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-import db from '../../../database'
+import { execute } from '../../../database'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -9,10 +9,8 @@ export default defineEventHandler(async (event) => {
     const body = await readBody(event)
     const { category_id, sort_order } = body
     
-    await db.execute({
-      sql: 'UPDATE sites SET category_id = ?, sort_order = ? WHERE id = ?',
-      args: [category_id || null, sort_order, id]
-    })
+    execute('UPDATE sites SET category_id = ?, sort_order = ? WHERE id = ?',
+      [category_id || null, sort_order, id])
     
     return { success: true }
   } catch (error: any) {

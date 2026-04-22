@@ -1,5 +1,5 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-import db from '../../database'
+import { execute } from '../../database'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -9,10 +9,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody(event)
     const { name, color } = body
     
-    await db.execute({
-      sql: 'UPDATE environments SET name = ?, color = ? WHERE id = ?',
-      args: [name, color, id]
-    })
+    execute('UPDATE environments SET name = ?, color = ? WHERE id = ?', [name, color, id])
     
     return { success: true }
   } catch (error: any) {
