@@ -571,7 +571,9 @@ body {
   border: none;
   box-shadow: none;
   min-width: 90px;
-  flex: 0 0 auto;
+  max-width: 120px;
+  width: 90px;
+  flex: 0 0 90px;
 }
 
 .site-card.compact:hover {
@@ -625,27 +627,43 @@ body {
 .site-info {
   flex: 1;
   min-width: 0;
+  margin: -0.2px 0;
 }
 
 .site-name {
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
+.site-remark {
+  font-size: 0.75rem;
+  color: var(--text-light);
+  margin-bottom: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  line-height: 1.25;
+  max-height: 1.25em;
 }
 
 .site-url {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   color: var(--text-light);
   text-decoration: none;
-  margin-top: 2px;
+  margin-top: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   transition: color 0.2s;
+  line-height: 1.25;
 }
 
 .site-url:hover {
@@ -657,17 +675,17 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 /* 复制按钮 */
 .copy-url-btn {
   background: transparent;
-  border: 1px solid var(--border);
+  border: none;
   color: var(--text-light);
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
+  width: auto;
+  height: auto;
+  border-radius: 0;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -678,9 +696,7 @@ body {
 }
 
 .copy-url-btn:hover {
-  border-color: var(--primary);
   color: var(--primary);
-  background: rgba(59, 130, 246, 0.1);
 }
 
 .copy-url-btn:active {
@@ -780,6 +796,43 @@ body {
 
 .form-row {
   margin-bottom: 16px;
+}
+
+.form-row-inline {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.form-row-inline .form-field {
+  flex: 1;
+}
+
+.form-row-inline .form-field label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: var(--text-light);
+}
+
+.form-row-inline .form-field input,
+.form-row-inline .form-field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  background: var(--bg-input);
+  color: var(--text);
+  transition: 0.2s;
+}
+
+.form-row-inline .form-field input:focus,
+.form-row-inline .form-field select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
 .form-row label {

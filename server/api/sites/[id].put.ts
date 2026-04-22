@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
     if (!id) throw new Error('缺少 ID')
     
     const body = await readBody(event)
-    const { name, categoryId, icon, urls } = body
+    const { name, categoryId, icon, remark, urls } = body
 
     // 验证输入
     if (!name || !name.trim()) {
@@ -15,8 +15,8 @@ export default defineEventHandler(async (event) => {
     }
 
     // 更新网站
-    execute('UPDATE sites SET name = ?, category_id = ?, icon = ? WHERE id = ?',
-      [name.trim(), categoryId || null, icon || '', id])
+    execute('UPDATE sites SET name = ?, category_id = ?, icon = ?, remark = ? WHERE id = ?',
+      [name.trim(), categoryId || null, icon || '', remark || '', id])
 
     // 删除旧的 URL
     execute('DELETE FROM site_urls WHERE site_id = ?', [id])

@@ -30,6 +30,7 @@ const form = ref({
   name: '',
   categoryId: '',
   icon: '',
+  remark: '',
   urls: {} as Record<string, string>
 })
 
@@ -242,6 +243,7 @@ async function initForm() {
     name: '',
     categoryId: props.preCategoryId || '',
     icon: '',
+    remark: '',
     urls: {}
   }
 
@@ -257,6 +259,7 @@ async function initForm() {
       form.value.name = site.name
       form.value.categoryId = site.category_id || ''
       form.value.icon = site.icon || ''
+      form.value.remark = site.remark || ''
       
       site.site_urls?.forEach(u => {
         form.value.urls[u.environment_id] = u.url
@@ -288,7 +291,8 @@ async function handleSave() {
       {
         name: form.value.name.trim(),
         categoryId: form.value.categoryId || null,
-        icon: form.value.icon.trim() || null
+        icon: form.value.icon.trim() || null,
+        remark: form.value.remark.trim() || null
       },
       urls
     )
@@ -422,35 +426,46 @@ async function handleAutoFetchIcon() {
         <h2>{{ modalTitle }}</h2>
         
         <form @submit.prevent="handleSave">
-          <!-- 网站名称 -->
-          <div class="form-row">
-            <label for="siteName">网站名称 *</label>
-            <input 
-              id="siteName"
-              v-model="form.name" 
-              type="text" 
-              placeholder="输入网站名称"
-              required
-              autofocus
-            >
+          <!-- 网站名称和分类（一行） -->
+          <div class="form-row-inline">
+            <div class="form-field" style="flex: 2;">
+              <label for="siteName">网站名称 *</label>
+              <input 
+                id="siteName"
+                v-model="form.name" 
+                type="text" 
+                placeholder="输入网站名称"
+                required
+                autofocus
+              >
+            </div>
+            <div class="form-field" style="flex: 1;">
+              <label for="siteCategory">分类</label>
+              <select 
+                id="siteCategory"
+                v-model="form.categoryId"
+              >
+                <option value="">选择分类</option>
+                <option 
+                  v-for="cat in categories" 
+                  :key="cat.id" 
+                  :value="cat.id"
+                >
+                  {{ cat.name }}
+                </option>
+              </select>
+            </div>
           </div>
 
-          <!-- 分类选择 -->
+          <!-- 备注 -->
           <div class="form-row">
-            <label for="siteCategory">分类</label>
-            <select 
-              id="siteCategory"
-              v-model="form.categoryId"
+            <label for="siteRemark">备注</label>
+            <input 
+              id="siteRemark"
+              v-model="form.remark" 
+              type="text" 
+              placeholder="输入备注信息（可选）"
             >
-              <option value="">选择分类</option>
-              <option 
-                v-for="cat in categories" 
-                :key="cat.id" 
-                :value="cat.id"
-              >
-                {{ cat.name }}
-              </option>
-            </select>
           </div>
 
           <!-- 环境 URL -->
@@ -486,38 +501,34 @@ async function handleAutoFetchIcon() {
             </div>
           </div>
 
-          <!-- 高级选项 -->
-          <details class="subtle-details">
-            <summary>高级选项</summary>
-            
-            <div class="form-row" style="margin-top: 12px;">
-              <label for="siteIcon">自定义图标 URL</label>
-              <div style="display: flex; gap: 8px; align-items: center;">
-                <input 
-                  id="siteIcon"
-                  v-model="form.icon" 
-                  type="url" 
-                  placeholder="留空则自动获取"
-                  style="flex: 1;"
-                >
-                <button
-                  type="button"
-                  class="btn btn-secondary"
-                  @click="handleAutoFetchIcon"
-                  :disabled="isAnalyzingIcon"
-                  title="自动获取图标"
-                  style="white-space: nowrap; padding: 6px 12px; font-size: 0.9em;"
-                >
-                  {{ isAnalyzingIcon ? '分析中...' : '🔍 自动获取' }}
-                </button>
-                <img 
-                  :src="iconPreview || defaultIcon" 
-                  class="icon-preview"
-                  alt="图标预览"
-                >
-              </div>
+          <!-- 自定义图标 -->
+          <div class="form-row">
+            <label for="siteIcon">自定义图标 URL</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <input 
+                id="siteIcon"
+                v-model="form.icon" 
+                type="url" 
+                placeholder="留空则自动获取"
+                style="flex: 1;"
+              >
+              <button
+                type="button"
+                class="btn btn-secondary"
+                @click="handleAutoFetchIcon"
+                :disabled="isAnalyzingIcon"
+                title="自动获取图标"
+                style="white-space: nowrap; padding: 6px 12px; font-size: 0.9em;"
+              >
+                {{ isAnalyzingIcon ? '分析中...' : '🔍 自动获取' }}
+              </button>
+              <img 
+                :src="iconPreview || defaultIcon" 
+                class="icon-preview"
+                alt="图标预览"
+              >
             </div>
-          </details>
+          </div>
 
           <!-- 操作按钮 -->
           <div class="modal-actions">

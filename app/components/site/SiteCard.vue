@@ -264,6 +264,7 @@ onUnmounted(() => {
     />
     <div v-if="viewMode !== 'compact'" class="site-info">
       <div class="site-name" :title="site.name">{{ site.name }}</div>
+      <div v-if="site.remark" class="site-remark" :title="site.remark">{{ site.remark }}</div>
       <div class="site-url-wrapper">
         <span v-if="currentUrl" class="site-url" :title="currentUrl">
           {{ currentUrl }}

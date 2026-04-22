@@ -44,10 +44,10 @@ export class DataService {
    */
   async saveSite(
     siteId: string | null,
-    siteData: { name: string; categoryId: string | null; icon: string | null },
+    siteData: { name: string; categoryId: string | null; icon: string | null; remark?: string | null },
     urls: { environment_id: string; url: string }[]
   ): Promise<string | null> {
-    const { name, categoryId, icon } = siteData
+    const { name, categoryId, icon, remark } = siteData
 
     // 验证输入
     if (!name || !name.trim()) {
@@ -64,6 +64,7 @@ export class DataService {
       name: name.trim(),
       categoryId: categoryId || null,
       icon: icon || '',
+      remark: remark || '',
       urls: validUrls
     }
 

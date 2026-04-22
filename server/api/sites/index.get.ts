@@ -5,7 +5,7 @@ export default defineEventHandler(() => {
   try {
     // 获取所有网站
     const sites = queryAll(`
-      SELECT s.id, s.name, s.icon, s.category_id, s.sort_order, c.name as category_name
+      SELECT s.id, s.name, s.icon, s.category_id, s.sort_order, s.remark, c.name as category_name
       FROM sites s
       LEFT JOIN categories c ON s.category_id = c.id
       ORDER BY s.sort_order
@@ -29,6 +29,7 @@ export default defineEventHandler(() => {
         icon: row.icon,
         category_id: row.category_id,
         sort_order: row.sort_order,
+        remark: row.remark || '',
         category: { name: row.category_name },
         site_urls: siteUrls
       }

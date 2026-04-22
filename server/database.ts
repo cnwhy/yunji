@@ -51,6 +51,7 @@ function initializeDatabase() {
       icon TEXT DEFAULT '',
       category_id TEXT,
       sort_order INTEGER NOT NULL DEFAULT 0,
+      remark TEXT DEFAULT '',
       FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
     )
   `)

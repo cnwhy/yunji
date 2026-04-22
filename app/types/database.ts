@@ -28,6 +28,7 @@ export interface Site {
   category_id: string | null
   icon: string | null
   sort_order: number
+  remark?: string
   created_at?: string
   category?: { name: string }
   site_urls?: SiteUrl[]
