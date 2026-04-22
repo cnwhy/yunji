@@ -1,0 +1,156 @@
+<script setup lang="ts">
+import { getFavicon } from '~/composables/useUtils'
+import { useTheme } from '~/composables/useTheme'
+import { useIconAnalyzer } from '~/composables/useIconAnalyzer'
+import { watch, ref, computed } from 'vue'
+
+const props = defineProps<{
+  siteName: string
+  siteIcon?: string | null
+  siteUrl?: string
+}>()
+
+// 获取当前主题
+const themeStore = useTheme()
+const theme = themeStore.theme
+
+// 获取图标分析器
+const { analyzeIcon } = useIconAnalyzer()
+
+// 默认图标 SVG
+const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"
+
+// 根据名称首字母生成 SVG 图标
+const generateLetterIcon = (name: string, currentTheme: 'light' | 'dark'): string => {
+  if (!name) return defaultIcon
+  
+  // 获取第一个字符（支持中文和英文）
+  const firstChar = name.trim().charAt(0).toUpperCase()
+  
+  // 如果没有有效字符，返回默认图标
+  if (!firstChar) return defaultIcon
+  
+  // 生成渐变色背景（基于字符的Unicode值）
+  const charCode = firstChar.charCodeAt(0)
+  const hue1 = (charCode * 137.508) % 360 // 黄金角度
+  const hue2 = (hue1 + 60) % 360
+  
+  // 根据主题调整饱和度和亮度
+  const isDark = currentTheme === 'dark'
+  const saturation = isDark ? 65 : 70  // 暗色主题稍微降低饱和度
+  const lightness1 = isDark ? 45 : 60  // 暗色主题更暗
+  const lightness2 = isDark ? 35 : 50  // 暗色主题更暗
+  
+  // 创建 SVG data URI
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <defs>
+        <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:hsl(${hue1}, ${saturation}%, ${lightness1}%)" />
+          <stop offset="100%" style="stop-color:hsl(${hue2}, ${saturation}%, ${lightness2}%)" />
+        </linearGradient>
+      </defs>
+      <rect width="100" height="100" rx="20" fill="url(#grad)" />
+      <text 
+        x="50" 
+        y="50" 
+        text-anchor="middle" 
+        dominant-baseline="central" 
+        font-size="50" 
+        font-weight="bold" 
+        fill="white"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      >${firstChar}</text>
+    </svg>
+  `.trim()
+  
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+// 计算最终显示的图标 - 响应式，会根据主题变化而更新
+const displayIcon = ref<string>('')
+const isLoading = ref(false)
+
+// 异步加载图标的函数
+const loadIconAsync = async () => {
+  isLoading.value = true
+  
+  // 首先显示垫底图标
+  if (props.siteIcon) {
+    displayIcon.value = props.siteIcon
+  } else {
+    displayIcon.value = generateLetterIcon(props.siteName, theme.value)
+  }
+  
+  // 在内存中尝试可能的图标
+  try {
+    let iconToTry: string | null = null
+    
+    // 优先级1: 如果有自定义图标，直接使用
+    if (props.siteIcon) {
+      iconToTry = props.siteIcon
+    } 
+    // 优先级2: 如果有 URL，调用服务端分析服务
+    else if (props.siteUrl) {
+      const analyzedIcon = await analyzeIcon(props.siteUrl)
+      if (analyzedIcon) {
+        iconToTry = analyzedIcon
+      }
+    }
+    
+    // 如果有要尝试的图标，进行预加载测试
+    if (iconToTry) {
+      await testIconLoad(iconToTry)
+      // 如果测试成功，更新显示图标
+      displayIcon.value = iconToTry
+    }
+  } catch (error) {
+    console.warn('图标加载失败，使用默认图标:', error)
+    // 保持当前的垫底图标不变
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// 测试图标是否可以成功加载
+const testIconLoad = (iconUrl: string): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve()
+    img.onerror = () => reject(new Error('图标加载失败'))
+    img.src = iconUrl
+    
+    // 设置超时，避免长时间等待
+    setTimeout(() => reject(new Error('图标加载超时')), 5000)
+  })
+}
+
+// 监听属性变化，重新加载图标
+watch(
+  [() => props.siteName, () => props.siteIcon, () => props.siteUrl, theme],
+  () => {
+    loadIconAsync()
+  },
+  { immediate: true }
+)
+</script>
+
+<template>
+  <img 
+    :src="displayIcon" 
+    class="site-icon"
+    alt="" 
+    loading="lazy"
+  >
+</template>
+
+<style scoped>
+.site-icon {
+  border-radius: 8px;
+  background: var(--bg-input);
+  padding: 4px;
+  flex-shrink: 0;
+  object-fit: contain;
+  transition: all 0.3s ease;
+}
+</style>
