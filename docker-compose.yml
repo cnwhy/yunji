@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  yunji:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: yunji-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NUXT_PUBLIC_SITE_URL=${NUXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    volumes:
+      # 挂载数据目录，确保持久化存储
+      - yunji-data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  yunji-data:
+    driver: local

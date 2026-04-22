@@ -51,6 +51,25 @@ npm run build
 npm run preview
 ```
 
+## 🐳 Docker 部署
+
+### 快速开始
+
+```bash
+# 构建镜像
+npm run docker:build
+
+# 启动服务
+npm run docker:up
+
+# 查看日志
+npm run docker:logs
+```
+
+应用将在 http://localhost:3000 运行
+
+详细 Docker 部署说明请查看 [DOCKER.md](DOCKER.md)
+
 ## 数据库
 
 项目使用 SQLite 数据库，数据库文件位于 `data/navigation.db`。首次运行时会自动创建数据库文件和所需的表结构。
