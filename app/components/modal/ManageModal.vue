@@ -2,6 +2,7 @@
 import type { Category, Environment } from '~/types/database'
 import { DataService } from '~/services/dataService'
 import ColorPicker from '~/components/common/ColorPicker.vue'
+import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -302,15 +303,15 @@ function handleDragEnd(e: DragEvent) {
                   autofocus
                 >
                 <div class="item-actions" style="opacity: 1;">
-                  <button class="action-btn" @click="saveRename(cat.id)" title="保存">✓</button>
-                  <button class="action-btn" @click="cancelRename" title="取消">✕</button>
+                  <button class="action-btn" @click="saveRename(cat.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
+                  <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
                 </div>
               </template>
               <template v-else>
                 <span class="item-name">{{ cat.name }}</span>
                 <div class="item-actions">
-                  <button class="action-btn" @click="startRename(cat.id, cat.name)" title="重命名">✎</button>
-                  <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" title="删除">✕</button>
+                  <button class="action-btn" @click="startRename(cat.id, cat.name)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
+                  <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
                 </div>
               </template>
             </div>
@@ -348,8 +349,8 @@ function handleDragEnd(e: DragEvent) {
                   >
                 </div>
                 <div class="item-actions" style="opacity: 1;">
-                  <button class="action-btn" @click="saveRename(env.id)" title="保存">✓</button>
-                  <button class="action-btn" @click="cancelRename" title="取消">✕</button>
+                  <button class="action-btn" @click="saveRename(env.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
+                  <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
                 </div>
               </template>
               <template v-else>
@@ -358,8 +359,8 @@ function handleDragEnd(e: DragEvent) {
                   {{ env.name }}
                 </span>
                 <div class="item-actions">
-                  <button class="action-btn" @click="startRename(env.id, env.name, env.color)" title="重命名">✎</button>
-                  <button class="action-btn del" @click="handleDeleteItem('env', env.id, env.name)" title="删除">✕</button>
+                  <button class="action-btn" @click="startRename(env.id, env.name, env.color)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
+                  <button class="action-btn del" @click="handleDeleteItem('env', env.id, env.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
                 </div>
               </template>
             </div>

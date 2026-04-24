@@ -2,6 +2,7 @@
 import type { Site, Category, Environment } from '~/types/database'
 import { useDragState } from '~/composables/useDragState'
 import AddSiteCard from './AddSiteCard.vue'
+import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
   categoryName: string
@@ -245,27 +246,15 @@ const handleCategoryDrop = (e: DragEvent) => {
           @click="toggleViewMode" 
           :title="viewMode === 'normal' ? '切换到紧凑视图' : '切换到普通视图'"
         >
-          <svg v-if="viewMode === 'normal'" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7"></rect>
-            <rect x="14" y="3" width="7" height="7"></rect>
-            <rect x="14" y="14" width="7" height="7"></rect>
-            <rect x="3" y="14" width="7" height="7"></rect>
-          </svg>
-          <svg v-else xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="8" y1="6" x2="21" y2="6"></line>
-            <line x1="8" y1="12" x2="21" y2="12"></line>
-            <line x1="8" y1="18" x2="21" y2="18"></line>
-            <line x1="3" y1="6" x2="3.01" y2="6"></line>
-            <line x1="3" y1="12" x2="3.01" y2="12"></line>
-            <line x1="3" y1="18" x2="3.01" y2="18"></line>
-          </svg>
+          <Icon v-if="viewMode === 'normal'" icon="mdi:view-grid" :width="16" :height="16" />
+          <Icon v-else icon="mdi:view-list" :width="16" :height="16" />
         </button>
         <button 
           class="add-cat-btn" 
           @click="emit('addSite', categoryId)" 
           :title="`在 ${categoryName} 分类中添加`"
         >
-          +
+          <Icon icon="mdi:plus" :width="16" :height="16" />
         </button>
       </div>
     </div>

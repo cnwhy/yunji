@@ -2,6 +2,7 @@
 import type { Site, Environment, Category } from '~/types/database'
 import { useContextMenu } from '~/composables/useContextMenu'
 import SiteIcon from './SiteIcon.vue'
+import { Icon } from '@iconify/vue'
 
 const { showToast } = useToast()
 
@@ -284,10 +285,7 @@ onUnmounted(() => {
           @click.stop="copyUrl" 
           title="复制链接"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
+          <Icon icon="mdi:content-copy" :width="14" :height="14" />
         </button>
       </div>
     </div>
@@ -298,21 +296,21 @@ onUnmounted(() => {
         @click.stop="emit('edit', site.id)" 
         title="编辑"
       >
-        ✎
+        <Icon icon="mdi:pencil" :width="16" :height="16" />
       </button>
       <button 
         class="action-btn" 
         @click.stop="handleClone" 
         title="克隆"
       >
-        ⧉
+        <Icon icon="mdi:content-duplicate" :width="16" :height="16" />
       </button>
       <button 
         class="action-btn del" 
         @click.stop="emit('delete', site.id)" 
         title="删除"
       >
-        ✕
+        <Icon icon="mdi:close" :width="16" :height="16" />
       </button>
     </div>
     
@@ -327,15 +325,15 @@ onUnmounted(() => {
         <!-- 紧凑模式下显示编辑、克隆和删除选项 -->
         <template v-if="viewMode === 'compact'">
           <button class="context-menu-item" @click.stop="handleEdit">
-            <span>✎</span>
+            <Icon icon="mdi:pencil" :width="16" :height="16" />
             <span>编辑</span>
           </button>
           <button class="context-menu-item" @click.stop="handleClone">
-            <span>⧉</span>
+            <Icon icon="mdi:content-duplicate" :width="16" :height="16" />
             <span>克隆</span>
           </button>
           <button class="context-menu-item" @click.stop="handleDelete">
-            <span style="color: var(--danger)">✕</span>
+            <Icon icon="mdi:close" :width="16" :height="16" style="color: var(--danger)" />
             <span>删除</span>
           </button>
           <div class="dropdown-divider"></div>

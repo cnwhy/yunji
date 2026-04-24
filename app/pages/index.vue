@@ -5,6 +5,7 @@ import CategorySection from '~/components/site/CategorySection.vue'
 import Toast from '~/components/common/Toast.vue'
 import SiteModal from '~/components/modal/SiteModal.vue'
 import ManageModal from '~/components/modal/ManageModal.vue'
+import { Icon } from '@iconify/vue'
 
 const DRAG_SORT_STEP = 100
 
@@ -305,7 +306,8 @@ const handleToggleTheme = () => {
       <!-- 左侧：品牌 -->
       <div class="header-left">
         <div class="header-brand">
-          <h1>📚 云笈</h1>
+          <img src="/logo.svg" alt="云笈 Logo" style="height: 56px; width: 56px; vertical-align: middle; margin-right: 8px; display: inline-block;" />
+          <h1 style="display: inline-block; vertical-align: middle; margin: 0;">云笈</h1>
         </div>
         <!-- 桌面端环境切换 -->
         <div class="header-env desktop-only">
@@ -334,7 +336,7 @@ const handleToggleTheme = () => {
       <div class="header-right">
         <!-- 添加按钮 -->
         <button class="btn btn-primary" @click="handleAddSite('')">
-          <span>+</span><span class="btn-text">添加</span>
+          <Icon icon="mdi:plus" :width="18" :height="18" /><span class="btn-text">添加</span>
         </button>
         
         <!-- 桌面端：直接显示按钮和用户信息 -->
@@ -344,14 +346,14 @@ const handleToggleTheme = () => {
             @click="handleOpenManage"
             title="管理分类和环境"
           >
-            ⚙️
+            <Icon icon="mdi:cog" :width="20" :height="20" />
           </button>
           <button 
             class="btn btn-icon" 
             @click="toggleTheme"
             :title="theme === 'dark' ? '切换到亮色主题' : '切换到暗色主题'"
           >
-            {{ theme === 'dark' ? '☀️' : '🌙' }}
+            <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="20" :height="20" />
           </button>
         </div>
         
@@ -362,17 +364,17 @@ const handleToggleTheme = () => {
             @click="toggleMoreMenu"
             title="更多选项"
           >
-            ⋮
+            <Icon icon="mdi:dots-vertical" :width="20" :height="20" />
           </button>
           
           <!-- 下拉菜单 -->
           <div v-show="showMoreMenu" class="more-dropdown">
             <button @click="handleOpenManage">
-              <span>⚙️</span>
+              <Icon icon="mdi:cog" :width="18" :height="18" />
               <span>管理设置</span>
             </button>
             <button @click="handleToggleTheme">
-              <span>{{ theme === 'dark' ? '☀️' : '🌙' }}</span>
+              <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18" :height="18" />
               <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
             </button>
           </div>

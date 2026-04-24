@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import type { Environment } from '~/types/database'
+import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
   environments: Environment[]
@@ -64,9 +65,7 @@ onUnmounted(() => {
     <div class="env-switcher-mobile">
       <button class="env-mobile-btn" @click="toggleDropdown" :style="{ '--env-color': currentEnv?.color || '#6366f1' }">
         <span class="env-current">{{ currentEnv?.name || '选择环境' }}</span>
-        <svg class="env-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
+        <Icon class="env-arrow" icon="mdi:chevron-down" :width="16" :height="16" />
       </button>
       
       <div v-show="showDropdown" class="env-dropdown">
@@ -81,9 +80,7 @@ onUnmounted(() => {
           <span class="env-item-left">
             <span>{{ env.name }}</span>
           </span>
-          <svg v-if="env.id === currentEnvId" class="env-check" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
+          <Icon v-if="env.id === currentEnvId" class="env-check" icon="mdi:check" :width="16" :height="16" />
         </button>
       </div>
     </div>
