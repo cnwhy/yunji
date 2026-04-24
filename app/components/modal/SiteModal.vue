@@ -11,6 +11,13 @@ const props = defineProps<{
   preCategoryId?: string | null
   categories: Category[]
   environments: Environment[]
+  cloneData?: {
+    name: string
+    categoryId: string | null
+    icon: string | null
+    remark: string | null
+    urls: Array<{ environment_id: string; url: string }>
+  } | null
 }>()
 
 const emit = defineEmits<{
@@ -103,6 +110,7 @@ function checkAndShowSuggestion(envId: string) {
       props.environments.map(e => ({ id: e.id, name: e.name })),
       appStore.sites
     )
+    console.log('getAllUrlSuggestions: ', allSuggestions)
     
     const urls = allSuggestions[envId]
     if (!urls || urls.length === 0) continue
@@ -265,6 +273,16 @@ async function initForm() {
         form.value.urls[u.environment_id] = u.url
       })
     }
+  } else if (props.cloneData) {
+    // 如果是克隆模式，填充克隆数据
+    form.value.name = props.cloneData.name
+    form.value.categoryId = props.cloneData.categoryId || ''
+    form.value.icon = props.cloneData.icon || ''
+    form.value.remark = props.cloneData.remark || ''
+    
+    props.cloneData.urls?.forEach(u => {
+      form.value.urls[u.environment_id] = u.url
+    })
   }
 }
 

@@ -16,6 +16,7 @@ const emit = defineEmits<{
   addSite: [categoryId: string]
   editSite: [siteId: string]
   deleteSite: [siteId: string]
+  cloneSite: [site: Site]
   reorderSites: [categoryId: string, sites: typeof props.sites]
   dropCrossCategory: [draggedSiteId: string, sourceCategoryId: string | null, targetCategoryId: string, targetSiteId: string]
   moveToCategory: [siteId: string, targetCategoryId: string | null]
@@ -294,6 +295,7 @@ const handleCategoryDrop = (e: DragEvent) => {
         @drag-enter-site="isGridDragOver = false"
         @edit="(id) => emit('editSite', id)"
         @delete="(id) => emit('deleteSite', id)"
+        @clone="(site) => emit('cloneSite', site)"
         @drag-start="(e, id, catId) => handleDragStart(e, id, catId)"
         @drag-over="(e) => handleDragOver(e, site.id)"
         @drag-leave="handleDragLeave"

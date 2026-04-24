@@ -18,6 +18,13 @@ const showSiteModal = ref(false)
 const showManageModal = ref(false)
 const editingSiteId = ref<string | null>(null)
 const preCategoryId = ref<string | null>(null)
+const cloneData = ref<{
+  name: string
+  categoryId: string | null
+  icon: string | null
+  remark: string | null
+  urls: Array<{ environment_id: string; url: string }>
+} | null>(null)
 
 // 服务端预加载数据
 if (process.server) {
@@ -106,6 +113,26 @@ const handleDeleteSite = async (siteId: string) => {
   } catch (err: any) {
     showToast(err.message || '删除失败', true)
   }
+}
+
+// 处理克隆网站
+const handleCloneSite = (site: typeof appStore.sites[0]) => {
+  // 准备克隆数据
+  cloneData.value = {
+    name: `${site.name} (副本)`,
+    categoryId: site.category_id || null,
+    icon: site.icon || null,
+    remark: site.remark || null,
+    urls: site.site_urls?.map(u => ({
+      environment_id: u.environment_id,
+      url: u.url
+    })) || []
+  }
+  
+  // 打开添加模态框
+  editingSiteId.value = null
+  preCategoryId.value = site.category_id
+  showSiteModal.value = true
 }
 
 // 处理网站重排序
@@ -242,6 +269,7 @@ const handleModalSaved = () => {
   showSiteModal.value = false
   editingSiteId.value = null
   preCategoryId.value = null
+  cloneData.value = null
 }
 
 // 打开管理模态框
@@ -376,6 +404,7 @@ const handleToggleTheme = () => {
           @add-site="handleAddSite"
           @edit-site="handleEditSite"
           @delete-site="handleDeleteSite"
+          @clone-site="handleCloneSite"
           @reorder-sites="handleReorderSites"
           @drop-cross-category="handleDropCrossCategory"
           @move-to-category="handleMoveToCategory"
@@ -393,6 +422,7 @@ const handleToggleTheme = () => {
           @add-site="handleAddSite"
           @edit-site="handleEditSite"
           @delete-site="handleDeleteSite"
+          @clone-site="handleCloneSite"
           @reorder-sites="handleReorderSites"
           @drop-cross-category="handleDropCrossCategory"
           @move-to-category="handleMoveToCategory"
@@ -408,6 +438,7 @@ const handleToggleTheme = () => {
       v-model="showSiteModal"
       :site-id="editingSiteId"
       :pre-category-id="preCategoryId"
+      :clone-data="cloneData"
       :categories="appStore.categories"
       :environments="appStore.environments"
       @saved="handleModalSaved"

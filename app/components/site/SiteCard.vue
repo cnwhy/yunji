@@ -16,6 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   edit: [id: string]
   delete: [id: string]
+  clone: [site: Site]
   dragStart: [e: DragEvent, id: string, categoryId: string | null]
   dragOver: [e: DragEvent, id: string]
   dragLeave: []
@@ -232,6 +233,13 @@ const handleMoveToCategory = (targetCategoryId: string | null) => {
   closeContextMenu()
 }
 
+// 处理克隆操作
+const handleClone = () => {
+  // 通过emit通知父组件进行克隆
+  emit('clone', props.site)
+  closeContextMenu()
+}
+
 // 监听点击外部关闭菜单
 onMounted(() => {
   document.addEventListener('click', closeContextMenu)
@@ -293,6 +301,13 @@ onUnmounted(() => {
         ✎
       </button>
       <button 
+        class="action-btn" 
+        @click.stop="handleClone" 
+        title="克隆"
+      >
+        ⧉
+      </button>
+      <button 
         class="action-btn del" 
         @click.stop="emit('delete', site.id)" 
         title="删除"
@@ -309,11 +324,15 @@ onUnmounted(() => {
         :style="{ left: contextMenuX + 'px', top: contextMenuY + 'px' }"
         @click.stop
       >
-        <!-- 紧凑模式下显示编辑和删除选项 -->
+        <!-- 紧凑模式下显示编辑、克隆和删除选项 -->
         <template v-if="viewMode === 'compact'">
           <button class="context-menu-item" @click.stop="handleEdit">
             <span>✎</span>
             <span>编辑</span>
+          </button>
+          <button class="context-menu-item" @click.stop="handleClone">
+            <span>⧉</span>
+            <span>克隆</span>
           </button>
           <button class="context-menu-item" @click.stop="handleDelete">
             <span style="color: var(--danger)">✕</span>
