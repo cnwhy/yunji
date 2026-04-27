@@ -1,4 +1,8 @@
 import { defineEventHandler, createError, readBody } from 'h3'
+
+// 忽略 TLS 证书验证（仅用于开发环境）
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+
 const timeout = 5000
 const maxRedirectDepth = 5 // 最大重定向深度，防止无限循环
 
@@ -38,13 +42,11 @@ async function fetchHtml(url: string, depth: number = 0): Promise<{ html: string
 
   console.log(`[Icon Analyzer] 获取页面: ${parsedUrl.toString()} (深度: ${depth})`)
 
-  // 获取网页内容（自动跟随重定向）
   const response = await fetch(parsedUrl.toString(), {
     headers: browserHeaders,
     signal: AbortSignal.timeout(timeout),
     redirect: 'follow'
   })
-
   // 即使不是 200，也尝试分析返回的 HTML
   if (!response.ok) {
     console.warn(`[Icon Analyzer] 页面返回 ${response.status} ${response.statusText}，但仍尝试分析图标`)
@@ -52,13 +54,13 @@ async function fetchHtml(url: string, depth: number = 0): Promise<{ html: string
 
   const html = await response.text()
   const finalUrl = new URL(response.url)
-
   // 如果发生了 HTTP 重定向，记录日志
   if (finalUrl.toString() !== parsedUrl.toString()) {
     console.log(`[Icon Analyzer] HTTP 重定向: ${parsedUrl.toString()} -> ${finalUrl.toString()}`)
   }
 
   return { html, finalUrl }
+  // 获取网页内容（自动跟随重定向）
 }
 
 export default defineEventHandler(async (event) => {
@@ -267,17 +269,25 @@ function resolveUrl(url: string, baseUrl: URL): string | null {
 /**
  * 验证图标 URL 是否可用
  */
-async function validateIconUrl(iconUrl: string): Promise<boolean> {
+async function validateIconUrl(iconUrl: string, method = "HEAD"): Promise<boolean> {
   try {
     const response = await fetch(iconUrl, {
-      method: 'HEAD',
+      method: method,
       headers: {
         'User-Agent': browserHeaders['User-Agent']
       },
       signal: AbortSignal.timeout(3000) // 3秒超时
     })
-    return response.ok
-  } catch {
-    return false
+    if(response.ok) {
+      return true
+    } else {
+      throw false
+    }
+  } catch (error) {
+    if(method === "HEAD"){
+      return await validateIconUrl(iconUrl, "GET") // 有一些服务器只允许 GET 方法
+    }else{
+      return false
+    }
   }
 }
