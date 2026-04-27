@@ -6,13 +6,15 @@ import { Icon } from '@iconify/vue'
 
 const { showToast } = useToast()
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   site: Site
   currentEnvId: string | null
   environments?: Environment[]
   categories?: Category[]
   viewMode?: 'normal' | 'compact'
-}>()
+}>(), {
+  viewMode: 'normal'
+})
 
 const emit = defineEmits<{
   edit: [id: string]
@@ -27,58 +29,26 @@ const emit = defineEmits<{
   moveToCategory: [siteId: string, targetCategoryId: string | null]
 }>()
 
+
 // 获取当前环境的 URL
 const currentUrl = computed(() => {
-  if (!props.site.site_urls?.length) return ''
-  const current = props.site.site_urls.find(
-    u => u.environment_id === props.currentEnvId
-  )
-  return current?.url || props.site.site_urls?.[0]?.url || ''
+  const urls = props.site.site_urls
+  if (!urls?.length) return ''
+  
+  const current = urls.find((u: any) => u.environment_id === props.currentEnvId)
+  return current?.url || urls[0]?.url || ''
 })
 
-// 长按检测状态
-const isLongPress = ref(false)
-const longPressTimer = ref<number | null>(null)
-const LONG_PRESS_DURATION = 500 // 长按阈值：500ms
-
-// 处理鼠标/触摸按下
-const handlePointerDown = (e: MouseEvent | TouchEvent) => {
-  // 右键不触发
-  if ('button' in e && e.button === 2) return
+// 获取指定环境的 URL
+const getUrlForEnv = (envId: string) => {
+  const urls = props.site.site_urls
+  if (!urls?.length) return ''
   
-  isLongPress.value = false
-  
-  // 设置长按定时器
-  longPressTimer.value = window.setTimeout(() => {
-    isLongPress.value = true
-  }, LONG_PRESS_DURATION)
+  const envUrl = urls.find((u: any) => u.environment_id === envId)
+  return envUrl?.url || ''
 }
 
-// 处理鼠标/触摸释放
-const handlePointerUp = (e: MouseEvent | TouchEvent) => {
-  // 清除定时器
-  if (longPressTimer.value !== null) {
-    clearTimeout(longPressTimer.value)
-    longPressTimer.value = null
-  }
-  
-  hasDragged.value = false
-  isLongPress.value = false
-}
-
-// 处理鼠标/触摸移动
-const handlePointerMove = () => {
-  // 如果正在拖拽，不要干扰
-  if (hasDragged.value) return
-  
-  // 如果移动了，取消长按
-  if (longPressTimer.value !== null) {
-    clearTimeout(longPressTimer.value)
-    longPressTimer.value = null
-  }
-}
-
-// 跟踪是否发生了拖拽
+// 拖拽状态
 const hasDragged = ref(false)
 
 // 处理拖拽开始
@@ -115,8 +85,8 @@ const handleClick = (e: MouseEvent) => {
     return
   }
   
-  // 如果是长按或拖拽，不执行跳转
-  if (isLongPress.value || hasDragged.value) {
+  // 如果是拖拽，不执行跳转
+  if (hasDragged.value) {
     return
   }
   
@@ -133,23 +103,36 @@ const copyUrl = async () => {
   try {
     await navigator.clipboard.writeText(currentUrl.value)
     showToast('链接已复制')
-  } catch (err) {
+  } catch {
     // 降级方案：使用传统方法
-    const textArea = document.createElement('textarea')
-    textArea.value = currentUrl.value
-    document.body.appendChild(textArea)
-    textArea.select()
-    try {
-      document.execCommand('copy')
-      showToast('链接已复制')
-    } catch (e) {
-      showToast('复制失败', true)
-    }
+    fallbackCopyToClipboard(currentUrl.value)
+  }
+}
+
+// 降级复制方法
+const fallbackCopyToClipboard = (text: string) => {
+  const textArea = document.createElement('textarea')
+  textArea.value = text
+  textArea.style.position = 'fixed'
+  textArea.style.left = '-9999px'
+  document.body.appendChild(textArea)
+  textArea.select()
+  
+  try {
+    document.execCommand('copy')
+    showToast('链接已复制')
+  } catch {
+    showToast('复制失败', true)
+  } finally {
     document.body.removeChild(textArea)
   }
 }
 
-// 右键菜单状态
+// 右键菜单配置
+const MENU_WIDTH = 350
+const MENU_HEIGHT = 300
+const MENU_OFFSET = 10
+
 const showContextMenu = ref(false)
 const contextMenuX = ref(0)
 const contextMenuY = ref(0)
@@ -157,11 +140,29 @@ const contextMenuY = ref(0)
 // 使用全局菜单管理器
 const { activate: activateMenu, isActive: isMenuActive } = useContextMenu()
 
-// 获取指定环境的 URL
-const getUrlForEnv = (envId: string) => {
-  if (!props.site.site_urls?.length) return ''
-  const envUrl = props.site.site_urls.find(u => u.environment_id === envId)
-  return envUrl?.url || ''
+// 计算菜单位置（确保在视口内）
+const calculateMenuPosition = (clientX: number, clientY: number) => {
+  const viewportWidth = window.innerWidth
+  const viewportHeight = window.innerHeight
+  
+  let x = clientX
+  let y = clientY
+  
+  // 如果右侧空间不足，向左偏移
+  if (x + MENU_WIDTH > viewportWidth) {
+    x = viewportWidth - MENU_WIDTH - MENU_OFFSET
+  }
+  
+  // 如果底部空间不足，向上偏移
+  if (y + MENU_HEIGHT > viewportHeight) {
+    y = viewportHeight - MENU_HEIGHT - MENU_OFFSET
+  }
+  
+  // 确保不会出现负值或过小值
+  return {
+    x: Math.max(MENU_OFFSET, x),
+    y: Math.max(MENU_OFFSET, y)
+  }
 }
 
 // 处理右键点击
@@ -171,34 +172,9 @@ const handleContextMenu = (e: MouseEvent) => {
   // 激活当前菜单（会自动关闭其他菜单）
   activateMenu()
   
-  // 获取视口尺寸
-  const viewportWidth = window.innerWidth
-  const viewportHeight = window.innerHeight
-  
-  // 菜单的预估尺寸（需要根据实际内容动态调整）
-  const menuWidth = 350
-  const menuHeight = 300
-  
-  // 初始位置为鼠标位置
-  let x = e.clientX
-  let y = e.clientY
-  
-  // 如果右侧空间不足，向左偏移
-  if (x + menuWidth > viewportWidth) {
-    x = viewportWidth - menuWidth - 10
-  }
-  
-  // 如果底部空间不足，向上偏移
-  if (y + menuHeight > viewportHeight) {
-    y = viewportHeight - menuHeight - 10
-  }
-  
-  // 确保不会出现负值或过小值
-  x = Math.max(10, x)
-  y = Math.max(10, y)
-  
-  contextMenuX.value = x
-  contextMenuY.value = y
+  const pos = calculateMenuPosition(e.clientX, e.clientY)
+  contextMenuX.value = pos.x
+  contextMenuY.value = pos.y
   showContextMenu.value = true
 }
 
@@ -216,32 +192,28 @@ const openEnvUrl = (envId: string) => {
   closeContextMenu()
 }
 
-// 处理编辑操作
+// 事件处理函数（保持简洁）
 const handleEdit = () => {
   emit('edit', props.site.id)
   closeContextMenu()
 }
 
-// 处理删除操作
 const handleDelete = () => {
   emit('delete', props.site.id)
   closeContextMenu()
 }
 
-// 处理移动到分类
 const handleMoveToCategory = (targetCategoryId: string | null) => {
   emit('moveToCategory', props.site.id, targetCategoryId)
   closeContextMenu()
 }
 
-// 处理克隆操作
 const handleClone = () => {
-  // 通过emit通知父组件进行克隆
   emit('clone', props.site)
   closeContextMenu()
 }
 
-// 监听点击外部关闭菜单
+// 生命周期钩子
 onMounted(() => {
   document.addEventListener('click', closeContextMenu)
 })

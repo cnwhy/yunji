@@ -69,17 +69,22 @@ const generateLetterIcon = (name: string, currentTheme: 'light' | 'dark'): strin
 
 // 计算最终显示的图标 - 响应式，会根据主题变化而更新
 const displayIcon = ref<string>('')
-const isLoading = ref(false)
+const notDefIcon = ref<boolean>(false);
+
+const letterIcon = computed(() => {
+  return generateLetterIcon(props.siteName, theme.value)
+})
+
 
 // 异步加载图标的函数
 const loadIconAsync = async () => {
-  isLoading.value = true
   
   // 首先显示垫底图标
   if (props.siteIcon) {
     displayIcon.value = props.siteIcon
   } else {
-    displayIcon.value = generateLetterIcon(props.siteName, theme.value)
+    displayIcon.value = letterIcon.value
+    notDefIcon.value = false
   }
   
   // 在内存中尝试可能的图标
@@ -129,12 +134,12 @@ const loadIconAsync = async () => {
       await testIconLoad(iconToTry)
       // 如果测试成功，更新显示图标
       displayIcon.value = iconToTry
+      notDefIcon.value = true
     }
   } catch (error) {
     console.warn('图标加载失败，使用默认图标:', error)
+    notDefIcon.value = false
     // 保持当前的垫底图标不变
-  } finally {
-    isLoading.value = false
   }
 }
 
@@ -154,8 +159,41 @@ const testIconLoad = (iconUrl: string): Promise<void> => {
 // 监听属性变化，重新加载图标
 watch(
   [() => props.siteName, () => props.siteIcon, () => props.siteUrls, theme],
-  () => {
-    loadIconAsync()
+  ([newName, newIcon, newUrls, newTheme], [oldName, oldIcon, oldUrls, oldTheme]) => {
+    // 只有当真正影响图标显示的值发生变化时才重新加载
+    const nameChanged = newName !== oldName
+    const iconChanged = newIcon !== oldIcon
+    const themeChanged = newTheme !== oldTheme
+    
+    // 检查 URLs 是否真的变化了（比较内容和顺序）
+    let urlsChanged = false
+    if (newUrls && oldUrls) {
+      // 长度不同肯定变化了
+      if (newUrls.length !== oldUrls.length) {
+        urlsChanged = true
+      } else {
+        // 逐个比较 URL 内容
+        for (let i = 0; i < newUrls.length; i++) {
+          const newUrl = newUrls[i]
+          const oldUrl = oldUrls[i]
+          if (newUrl && oldUrl && (newUrl.url !== oldUrl.url || 
+              newUrl.environment_id !== oldUrl.environment_id)) {
+            urlsChanged = true
+            break
+          }
+        }
+      }
+    } else if (newUrls !== oldUrls) {
+      // 一个有值一个没值
+      urlsChanged = true
+    }
+    
+    // 只有在真正需要时才重新加载图标
+    if (iconChanged || urlsChanged) {
+      loadIconAsync()
+    } else if (!notDefIcon.value && (nameChanged || themeChanged)) {
+      loadIconAsync()
+    }
   },
   { immediate: true }
 )
