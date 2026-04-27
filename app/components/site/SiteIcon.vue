@@ -7,7 +7,7 @@ import { watch, ref, computed } from 'vue'
 const props = defineProps<{
   siteName: string
   siteIcon?: string | null
-  siteUrl?: string
+  siteUrls?: Array<{ environment_id: string; url: string }>
 }>()
 
 // 获取当前主题
@@ -90,11 +90,37 @@ const loadIconAsync = async () => {
     if (props.siteIcon) {
       iconToTry = props.siteIcon
     } 
-    // 优先级2: 如果有 URL，调用服务端分析服务
-    else if (props.siteUrl) {
-      const analyzedIcon = await analyzeIcon(props.siteUrl)
-      if (analyzedIcon) {
-        iconToTry = analyzedIcon
+    // 优先级2: 如果有 URLs，并发请求，取最快成功的那个
+    else if (props.siteUrls && props.siteUrls.length > 0) {
+      // 过滤出有值的 URL
+      const validUrls = props.siteUrls.filter(item => item.url && item.url.trim())
+      
+      if (validUrls.length > 0) {
+        // 创建竞态 Promise
+        const racePromises = validUrls.map(({ environment_id, url }) => {
+          return new Promise<{ icon: string; envId: string }>((resolve, reject) => {
+            analyzeIcon(url.trim())
+              .then(icon => {
+                if (icon) {
+                  resolve({ icon, envId: environment_id })
+                } else {
+                  reject(new Error(`${environment_id} 未找到图标`))
+                }
+              })
+              .catch(error => {
+                reject(error)
+              })
+          })
+        })
+        
+        // 使用 Promise.any 获取第一个成功的结果
+        try {
+          const winner = await Promise.any(racePromises)
+          iconToTry = winner.icon
+          console.log(`[SiteIcon] 🏆 最快图标来自: ${winner.envId}`)
+        } catch (error) {
+          console.warn('[SiteIcon] 所有 URL 都未能获取图标')
+        }
       }
     }
     
@@ -127,7 +153,7 @@ const testIconLoad = (iconUrl: string): Promise<void> => {
 
 // 监听属性变化，重新加载图标
 watch(
-  [() => props.siteName, () => props.siteIcon, () => props.siteUrl, theme],
+  [() => props.siteName, () => props.siteIcon, () => props.siteUrls, theme],
   () => {
     loadIconAsync()
   },

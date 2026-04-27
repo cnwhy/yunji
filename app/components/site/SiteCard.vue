@@ -269,7 +269,8 @@ onUnmounted(() => {
     <SiteIcon 
       :site-name="site.name"
       :site-icon="site.icon"
-      :site-url="currentUrl"
+      :site-urls="site.site_urls"
+      :title="site.remark"
     />
     <div v-if="viewMode !== 'compact'" class="site-info">
       <div class="site-name" :title="site.name">{{ site.name }}</div>

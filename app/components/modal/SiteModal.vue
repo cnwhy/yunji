@@ -4,6 +4,7 @@ import { getFavicon } from '~/composables/useUtils'
 import { DataService } from '~/services/dataService'
 import { getAllUrlSuggestions } from '~/composables/useUrlAutoFill'
 import { useIconAnalyzer } from '~/composables/useIconAnalyzer'
+import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -27,10 +28,11 @@ const emit = defineEmits<{
 
 const appStore = useAppStore()
 const { showToast } = useToast()
-const { analyzeIcon } = useIconAnalyzer()
+const { analyzeIcon, convertIconToDataUrl } = useIconAnalyzer()
 
 // 加载状态
 const isAnalyzingIcon = ref(false)
+const isConvertingIcon = ref(false)
 
 // 表单数据
 const form = ref({
@@ -43,7 +45,8 @@ const form = ref({
 
 // 图标预览
 const iconPreview = computed(() => {
-  return form.value.icon || getFavicon(form.value.urls[appStore.currentEnvId || ''] || '')
+  // return form.value.icon || getFavicon(form.value.urls[appStore.currentEnvId || ''] || '')
+  return form.value.icon
 })
 
 // 默认图标
@@ -349,13 +352,6 @@ onUnmounted(() => {
   document.removeEventListener('keydown', handleKeydown)
 })
 
-// 点击遮罩层关闭
-function handleOverlayClick(e: MouseEvent) {
-  if (e.target === e.currentTarget) {
-    handleClose()
-  }
-}
-
 // 自动获取图标
 async function handleAutoFetchIcon() {
   // 收集所有有值的 URL
@@ -376,10 +372,10 @@ async function handleAutoFetchIcon() {
       const firstUrl = urls[0]
       if (!firstUrl) return
       
-      const icon = await analyzeIcon(firstUrl.url)
+      const iconUrl = await analyzeIcon(firstUrl.url)
       
-      if (icon) {
-        form.value.icon = icon
+      if (iconUrl) {
+        form.value.icon = iconUrl
         showToast(`图标已获取 (${firstUrl.envId})`)
       } else {
         showToast('未能找到图标，请手动输入', true)
@@ -431,6 +427,69 @@ async function handleAutoFetchIcon() {
     isAnalyzingIcon.value = false
   }
 }
+
+// 为单个环境获取图标
+const fetchingEnvIcons = ref<Record<string, boolean>>({})
+
+async function handleFetchEnvIcon(envId: string) {
+  const url = form.value.urls[envId]
+  
+  if (!url || !url.trim()) {
+    showToast('请先填写该环境的链接', true)
+    return
+  }
+  
+  fetchingEnvIcons.value[envId] = true
+  
+  try {
+    const iconUrl = await analyzeIcon(url.trim())
+    
+    if (iconUrl) {
+      form.value.icon = iconUrl
+      showToast('图标已获取')
+    } else {
+      showToast('未能找到图标', true)
+    }
+  } catch (error: any) {
+    showToast(error.message || '获取图标失败', true)
+  } finally {
+    fetchingEnvIcons.value[envId] = false
+  }
+}
+
+// 将当前图标转换为 Data URL
+async function handleConvertToDataUrl() {
+  const currentIcon = form.value.icon
+  
+  if (!currentIcon || !currentIcon.trim()) {
+    showToast('请先获取或输入图标 URL', true)
+    return
+  }
+  
+  // 如果已经是 data URL，提示用户
+  if (currentIcon.startsWith('data:')) {
+    showToast('图标已经是 Data URL 格式', true)
+    return
+  }
+  
+  isConvertingIcon.value = true
+  
+  try {
+    showToast('正在转换...')
+    const dataUrl = await convertIconToDataUrl(currentIcon.trim())
+    
+    if (dataUrl) {
+      form.value.icon = dataUrl
+      showToast('转换成功')
+    } else {
+      showToast('转换失败', true)
+    }
+  } catch (error: any) {
+    showToast(error.message || '转换失败', true)
+  } finally {
+    isConvertingIcon.value = false
+  }
+}
 </script>
 
 <template>
@@ -438,7 +497,6 @@ async function handleAutoFetchIcon() {
     <div 
       class="modal-overlay" 
       :class="{ open: modelValue }"
-      @click="handleOverlayClick"
     >
       <div class="modal">
         <h2>{{ modalTitle }}</h2>
@@ -490,18 +548,19 @@ async function handleAutoFetchIcon() {
           <div class="form-row">
             <label>
               环境链接
-              <span v-if="!props.siteId" style="font-size: 0.85em; color: var(--text-light); font-weight: normal; margin-left: 8px;">
+              <!-- <span v-if="!props.siteId" style="font-size: 0.85em; color: var(--text-light); font-weight: normal; margin-left: 8px;">
                 （填写一个后，切换到其他环境查看建议）
               </span>
               <span v-else style="font-size: 0.85em; color: var(--text-light); font-weight: normal; margin-left: 8px;">
                 （点击空输入框可查看建议）
-              </span>
+              </span> -->
             </label>
             <div class="env-url-list">
               <div 
                 v-for="env in environments" 
                 :key="env.id" 
                 class="env-row"
+                style="gap: 6px;"
               >
                 <span 
                   class="env-label" 
@@ -514,14 +573,28 @@ async function handleAutoFetchIcon() {
                   :placeholder="`输入 ${env.name} 环境链接`"
                   v-model="form.urls[env.id]"
                   @focus="(e) => showSuggestion(env.id, e)"
+                  style="flex: 1;"
                 >
+                <button
+                  type="button"
+                  class="btn btn-icon"
+                  @click="handleFetchEnvIcon(env.id)"
+                  :disabled="fetchingEnvIcons[env.id]"
+                  :title="`从 ${env.name} 获取图标`"
+                  style="padding: 4px; min-width: 28px; height: 28px;"
+                >
+                  <Icon 
+                    :icon="fetchingEnvIcons[env.id] ? 'mdi:loading' : 'mdi:download'" 
+                    :class="{ 'animate-spin': fetchingEnvIcons[env.id] }"
+                  />
+                </button>
               </div>
             </div>
           </div>
 
-          <!-- 自定义图标 -->
+          <!-- 站点图标 -->
           <div class="form-row">
-            <label for="siteIcon">自定义图标 URL</label>
+            <label for="siteIcon">站点图标</label>
             <div style="display: flex; gap: 8px; align-items: center;">
               <input 
                 id="siteIcon"
@@ -530,21 +603,37 @@ async function handleAutoFetchIcon() {
                 placeholder="留空则自动获取"
                 style="flex: 1;"
               >
-              <button
-                type="button"
-                class="btn btn-secondary"
-                @click="handleAutoFetchIcon"
-                :disabled="isAnalyzingIcon"
-                title="自动获取图标"
-                style="white-space: nowrap; padding: 6px 12px; font-size: 0.9em;"
-              >
-                {{ isAnalyzingIcon ? '分析中...' : '🔍 自动获取' }}
-              </button>
               <img 
                 :src="iconPreview || defaultIcon" 
                 class="icon-preview"
                 alt="图标预览"
+                style="margin-left: 0;"
               >
+              <button
+                type="button"
+                class="btn"
+                @click="handleAutoFetchIcon"
+                :disabled="isAnalyzingIcon"
+                title="自动获取图标"
+                style="white-space: nowrap; padding: 6px 5px; font-size: 0.9em; min-width: 80px; background: var(--bg-input); color: var(--text); border: 1px solid var(--border); justify-content: center;"
+              >
+                {{ isAnalyzingIcon ? '分析中...' : '自动获取' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-icon"
+                @click="handleConvertToDataUrl"
+                :disabled="isConvertingIcon"
+                title="将图标 URL 转换为 Data URL"
+                style="padding: 4px; min-width: 28px; height: 28px;"
+              >
+                <Icon 
+                  :icon="isConvertingIcon ? 'mdi:loading' : 'mdi:swap-horizontal'" 
+                  :width="16" 
+                  :height="16" 
+                  :class="{ 'animate-spin': isConvertingIcon }"
+                />
+              </button>
             </div>
           </div>
 

@@ -4,6 +4,20 @@ import { DataService } from '~/services/dataService'
 import ColorPicker from '~/components/common/ColorPicker.vue'
 import { Icon } from '@iconify/vue'
 
+// 预设颜色选项（鲜亮且对比明显的颜色）
+const colorOptions = [
+  { value: '#ef4444', name: '红色' },
+  { value: '#f59e0b', name: '琥珀色' },
+  { value: '#84cc16', name: '青柠绿' },
+  { value: '#06b6d4', name: '青色' },
+  { value: '#3b82f6', name: '蓝色' },
+  { value: '#8b5cf6', name: '紫色' },
+  { value: '#ec4899', name: '粉色' },
+  { value: '#f97316', name: '橙色' }
+]
+
+const defColor : string = colorOptions[0]!.value;
+
 const props = defineProps<{
   modelValue: boolean
   categories: Category[]
@@ -23,19 +37,35 @@ const activeTab = ref<'categories' | 'environments'>('categories')
 
 // 新项目名称
 const newItemName = ref('')
-const newItemColor = ref('#ef4444') // 使用第一个预设颜色作为默认值
+const newItemColor = ref(defColor) // 使用第一个预设颜色作为默认值
 
-// 预设颜色选项（鲜亮且对比明显的颜色）
-const colorOptions = [
-  { value: '#ef4444', name: '红色' },
-  { value: '#f59e0b', name: '琥珀色' },
-  { value: '#84cc16', name: '青柠绿' },
-  { value: '#06b6d4', name: '青色' },
-  { value: '#3b82f6', name: '蓝色' },
-  { value: '#8b5cf6', name: '紫色' },
-  { value: '#ec4899', name: '粉色' },
-  { value: '#f97316', name: '橙色' }
-]
+// 计算下一个应该使用的颜色（基于最后一个环境的颜色）
+const getNextColor = () => {
+  if (props.environments.length > 0) {
+    const lastEnv = props.environments[props.environments.length - 1]
+    if (lastEnv && lastEnv.color) {
+      const lastIndex = colorOptions.findIndex(c => c.value === lastEnv.color)
+      if (lastIndex !== -1) {
+        const nextIndex = (lastIndex + 1) % colorOptions.length
+        return colorOptions[nextIndex]?.value || defColor
+      }
+    }
+  }
+  return defColor
+}
+
+// 监听 environments 变化，更新默认颜色
+watch(() => props.environments, () => {
+  // 只在用户没有手动修改颜色时才自动更新
+  if (newItemName.value === '') {
+    newItemColor.value = getNextColor()
+  }
+}, { deep: true })
+
+onMounted(() => {
+  newItemColor.value = getNextColor()
+})
+
 
 // 编辑状态
 const editingId = ref<string | null>(null)
@@ -55,17 +85,10 @@ function handleClose() {
 // 重置表单
 function resetForm() {
   newItemName.value = ''
-  newItemColor.value = '#ef4444'
+  newItemColor.value = getNextColor()
   editingId.value = null
   editingName.value = ''
-  editingColor.value = '#ef4444'
-}
-
-// 点击遮罩层关闭
-function handleOverlayClick(e: MouseEvent) {
-  if (e.target === e.currentTarget) {
-    handleClose()
-  }
+  editingColor.value = defColor
 }
 
 // ESC 键关闭
@@ -115,7 +138,7 @@ async function handleAddItem() {
     
     showToast('已添加')
     newItemName.value = ''
-    newItemColor.value = '#ef4444'
+    newItemColor.value = getNextColor()
   } catch (err: any) {
     showToast(err.message || '添加失败', true)
   }
@@ -127,7 +150,7 @@ function startRename(id: string, currentName: string, currentColor?: string) {
   editingName.value = currentName
   // 如果颜色在预设选项中则使用，否则使用第一个预设颜色
   const foundColor = colorOptions.find(c => c.value === currentColor)
-  editingColor.value = foundColor ? foundColor.value : '#ef4444'
+  editingColor.value = foundColor ? foundColor.value : defColor
 }
 
 // 保存重命名
@@ -154,7 +177,7 @@ async function saveRename(id: string) {
     showToast('已更新')
     editingId.value = null
     editingName.value = ''
-    editingColor.value = '#ef4444'
+    editingColor.value = defColor
   } catch (err: any) {
     showToast(err.message || '更新失败', true)
   }
@@ -249,7 +272,6 @@ function handleDragEnd(e: DragEvent) {
     <div 
       class="modal-overlay" 
       :class="{ open: modelValue }"
-      @click="handleOverlayClick"
     >
       <div class="modal">
         <h2>管理分类和环境</h2>
@@ -336,6 +358,7 @@ function handleDragEnd(e: DragEvent) {
                   <ColorPicker 
                     v-model="editingColor"
                     :color-options="colorOptions"
+                    style="--color-picker-size: 30px"
                   />
                   
                   <input 

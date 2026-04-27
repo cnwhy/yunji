@@ -100,7 +100,6 @@ onUnmounted(() => {
       :style="{ backgroundColor: modelValue }"
       title="点击选择颜色"
     >
-      <span class="color-check">✓</span>
     </button>
 
     <!-- 颜色选择浮层 -->
@@ -136,11 +135,12 @@ onUnmounted(() => {
 .color-picker-wrapper {
   position: relative;
   display: inline-block;
+  --color-picker-size: 40px;
 }
 
 .color-picker-trigger {
-  width: 40px;
-  height: 40px;
+  width: var(--color-picker-size);
+  height: var(--color-picker-size);
   border: 2px solid var(--border);
   border-radius: 8px;
   cursor: pointer;

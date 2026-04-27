@@ -21,7 +21,28 @@ export const useIconAnalyzer = () => {
     }
   }
 
+  /**
+   * 将图标 URL 转换为 data URL
+   * @param iconUrl 图标 URL
+   * @returns data URL，如果失败返回 null
+   */
+  const convertIconToDataUrl = async (iconUrl: string): Promise<string | null> => {
+    try {
+      const result = await $fetch<{ dataUrl: string; size: number; contentType: string }>('/api/icon-to-dataurl', {
+        method: 'POST',
+        body: { url: iconUrl }
+      })
+      
+      console.log(`[Icon Converter] 转换成功，大小: ${(result.size / 1024).toFixed(2)} KB`)
+      return result.dataUrl
+    } catch (error) {
+      console.error('转换图标为 data URL 失败:', error)
+      return null
+    }
+  }
+
   return {
-    analyzeIcon
+    analyzeIcon,
+    convertIconToDataUrl
   }
 }
