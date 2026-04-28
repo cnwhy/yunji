@@ -11,9 +11,7 @@ node_modules/
 .env.local
 
 # Database
-data/*.db
-data/*.db-wal
-data/*.db-shm
+data/
 
 # IDE
 .vscode/

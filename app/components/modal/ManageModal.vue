@@ -32,8 +32,93 @@ const emit = defineEmits<{
 const appStore = useAppStore()
 const { showToast } = useToast()
 
+// 备份和恢复功能
+const backupFileInput = ref<HTMLInputElement | null>(null)
+
+// 触发文件选择
+function triggerFileSelect() {
+  backupFileInput.value?.click()
+}
+
+// 下载数据库备份
+async function handleBackup() {
+  try {
+    const response = await fetch('/api/backup')
+    if (!response.ok) {
+      throw new Error('备份失败')
+    }
+    
+    // 创建下载链接
+    const blob = await response.blob()
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `navigation-${Date.now()}.db`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    window.URL.revokeObjectURL(url)
+    
+    showToast('备份成功')
+  } catch (err: any) {
+    showToast(err.message || '备份失败', true)
+  }
+}
+
+// 恢复数据库
+async function handleRestore(event: Event) {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  
+  if (!file) return
+  
+  // 验证文件类型
+  if (!file.name.endsWith('.db')) {
+    showToast('请选择.db数据库文件', true)
+    return
+  }
+  
+  if (!confirm('恢复数据库将覆盖当前所有数据，确定继续吗？')) {
+    return
+  }
+  
+  try {
+    // 读取文件内容为 ArrayBuffer
+    const arrayBuffer = await file.arrayBuffer()
+    
+    // 发送到服务器，直接发送 ArrayBuffer
+    const response = await fetch('/api/restore', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream'
+      },
+      body: arrayBuffer
+    })
+    
+    if (!response.ok) {
+      const error = await response.json()
+      throw new Error(error.message || '恢复失败')
+    }
+    
+    const result = await response.json()
+    showToast(result.message || '恢复成功')
+    
+    // 清空文件输入
+    if (backupFileInput.value) {
+      backupFileInput.value.value = ''
+    }
+    
+    // 延迟后刷新页面以重新加载数据库
+    setTimeout(() => {
+      window.location.reload()
+    }, 1500)
+  } catch (err: any) {
+    showToast(err.message || '恢复失败', true)
+  }
+}
+
 // 活动标签页
-const activeTab = ref<'categories' | 'environments'>('categories')
+const activeTab = ref<'categories' | 'environments' | 'backup'>('categories')
 
 // 新项目名称
 const newItemName = ref('')
@@ -274,7 +359,7 @@ function handleDragEnd(e: DragEvent) {
       :class="{ open: modelValue }"
     >
       <div class="modal">
-        <h2>管理分类和环境</h2>
+        <h2>设置</h2>
         
         <!-- 标签页切换 -->
         <div style="display: flex; gap: 8px; margin-bottom: 20px;">
@@ -298,10 +383,20 @@ function handleDragEnd(e: DragEvent) {
           >
             环境 ({{ environments.length }})
           </button>
+          <button
+            class="btn"
+            :style="{
+              background: activeTab === 'backup' ? 'var(--primary)' : 'var(--bg-input)',
+              color: activeTab === 'backup' ? '#fff' : 'var(--text)'
+            }"
+            @click="activeTab = 'backup'"
+          >
+            备份与恢复
+          </button>
         </div>
 
-        <!-- 列表 -->
-        <div class="manage-list">
+        <!-- 列表（只在分类和环境标签页显示） -->
+        <div v-if="activeTab !== 'backup'" class="manage-list">
           <!-- 分类列表 -->
           <template v-if="activeTab === 'categories'">
             <div 
@@ -340,7 +435,7 @@ function handleDragEnd(e: DragEvent) {
           </template>
 
           <!-- 环境列表 -->
-          <template v-else>
+          <template v-else-if="activeTab === 'environments'">
             <div 
               v-for="env in environments" 
               :key="env.id"
@@ -390,8 +485,8 @@ function handleDragEnd(e: DragEvent) {
           </template>
         </div>
 
-        <!-- 添加新项目 -->
-        <div class="form-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
+        <!-- 添加新项目（只在分类和环境标签页显示） -->
+        <div v-if="activeTab !== 'backup'" class="form-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
           <label>添加新{{ activeTab === 'categories' ? '分类' : '环境' }}</label>
           <div style="display: flex; gap: 8px; align-items: center;">
             <!-- 环境颜色选择（放在左边） -->
@@ -414,8 +509,45 @@ function handleDragEnd(e: DragEvent) {
           </div>
         </div>
 
-        <!-- 提示信息 -->
-        <div style="font-size: 0.85rem; color: var(--text-light); margin-top: 12px;">
+        <!-- 备份与恢复标签页 -->
+        <template v-if="activeTab === 'backup'">
+          <div>
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; margin-bottom: 12px; font-weight: 500;">备份数据</label>
+              <p style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 12px;">
+                下载当前数据库文件，用于备份或迁移数据。
+              </p>
+              <button class="btn btn-primary" @click="handleBackup">
+                <Icon icon="mdi:download" :width="16" :height="16" />
+                <span style="margin-left: 4px;">下载备份</span>
+              </button>
+            </div>
+
+            <div style="border-top: 1px solid var(--border); padding-top: 15px;">
+              <label style="display: block; margin-bottom: 12px; font-weight: 500;">恢复数据</label>
+              <p style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 12px;">
+                上传之前备份的数据库文件，将覆盖当前所有数据。
+              </p>
+              <button class="btn" @click="triggerFileSelect" style="cursor: pointer;">
+                <Icon icon="mdi:upload" :width="16" :height="16" />
+                <span style="margin-left: 4px;">选择文件</span>
+              </button>
+              <input 
+                ref="backupFileInput"
+                type="file" 
+                accept=".db" 
+                style="display: none;"
+                @change="handleRestore"
+              />
+              <p style="font-size: 0.75rem; color: var(--warning); margin-top: 12px;">
+                ⚠️ 警告：恢复操作将永久覆盖当前数据，请谨慎操作！
+              </p>
+            </div>
+          </div>
+        </template>
+
+        <!-- 提示信息（只在分类和环境标签页显示） -->
+        <div v-if="activeTab !== 'backup'" style="font-size: 0.85rem; color: var(--text-light); margin-top: 12px;">
           💡 提示：拖动项目可以调整顺序
         </div>
 

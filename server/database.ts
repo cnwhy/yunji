@@ -16,17 +16,32 @@ if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true })
 }
 
+// 数据库连接变量
+let db: Database.Database | null = null
+
 // 创建数据库连接
-const db = new Database(DB_PATH)
+function createDatabaseConnection(): Database.Database {
+  const connection = new Database(DB_PATH)
+  
+  // 启用 WAL 模式以提高性能
+  connection.pragma('journal_mode = WAL')
+  
+  // 设置超时时间
+  connection.pragma('busy_timeout = 5000')
+  
+  return connection
+}
 
-// 启用 WAL 模式以提高性能
-db.pragma('journal_mode = WAL')
-
-// 设置超时时间
-db.pragma('busy_timeout = 5000')
+// 初始化数据库连接
+function initDatabase() {
+  db = createDatabaseConnection()
+  initializeDatabase()
+}
 
 // 创建表结构
 function initializeDatabase() {
+  if (!db) throw new Error('Database not initialized')
+  
   // 创建分类表
   db.exec(`
     CREATE TABLE IF NOT EXISTS categories (
@@ -84,34 +99,47 @@ function initializeDatabase() {
 }
 
 // 初始化数据库
-initializeDatabase()
+initDatabase()
 
 // 辅助函数：执行查询并返回所有结果
 export function queryAll<T = any>(sql: string, params: any[] = []): T[] {
+  if (!db) throw new Error('Database not initialized')
   const stmt = db.prepare(sql)
   return stmt.all(...params) as T[]
 }
 
 // 辅助函数：执行查询并返回单个结果
 export function queryOne<T = any>(sql: string, params: any[] = []): T | undefined {
+  if (!db) throw new Error('Database not initialized')
   const stmt = db.prepare(sql)
   return stmt.get(...params) as T | undefined
 }
 
 // 辅助函数：执行插入/更新/删除
 export function execute(sql: string, params: any[] = []) {
+  if (!db) throw new Error('Database not initialized')
   const stmt = db.prepare(sql)
   return stmt.run(...params)
 }
 
 // 辅助函数：在事务中执行多个操作
 export function transaction(fn: (...args: any[]) => void) {
+  if (!db) throw new Error('Database not initialized')
   return db.transaction(fn)
 }
 
 // 关闭数据库连接（用于优雅关闭）
 export function closeDatabase() {
-  db.close()
+  if (db) {
+    db.close()
+  }
+  db = null
+}
+
+// 重新初始化数据库连接（用于备份/恢复后）
+export function reinitializeDatabase() {
+  closeDatabase()
+  initDatabase()
 }
 
 export default db
