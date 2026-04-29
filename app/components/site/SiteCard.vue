@@ -48,19 +48,14 @@ const getUrlForEnv = (envId: string) => {
   return envUrl?.url || ''
 }
 
-// 拖拽状态
-const hasDragged = ref(false)
 
 // 处理拖拽开始
 const handleDragStart = (e: DragEvent) => {
-  hasDragged.value = true
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', props.site.id)
+  }
   emit('dragStart', e, props.site.id, props.site.category_id)
-}
-
-// 处理拖拽结束
-const handleDragEnd = (e: DragEvent) => {
-  hasDragged.value = false
-  emit('dragEnd', e)
 }
 
 // 处理拖拽进入（阻止冒泡，避免触发容器反馈）
@@ -80,16 +75,6 @@ const handleDragOver = (e: DragEvent) => {
 
 // 处理点击事件 - 执行跳转逻辑
 const handleClick = (e: MouseEvent) => {
-  // 如果是编辑/删除按钮的点击，不处理
-  if ((e.target as HTMLElement).closest('.action-btn')) {
-    return
-  }
-  
-  // 如果是拖拽，不执行跳转
-  if (hasDragged.value) {
-    return
-  }
-  
   // 执行跳转
   if (currentUrl.value) {
     window.open(currentUrl.value, '_blank')
@@ -130,12 +115,18 @@ const fallbackCopyToClipboard = (text: string) => {
 
 // 右键菜单配置
 const MENU_WIDTH = 350
-const MENU_HEIGHT = 300
 const MENU_OFFSET = 10
 
 const showContextMenu = ref(false)
 const contextMenuX = ref(0)
 const contextMenuY = ref(0)
+const contextMenuRef = ref<HTMLElement | null>(null)
+
+// 二级菜单状态
+const showMoveSubmenu = ref(false)
+const showEnvSubmenu = ref(false)
+const submenuX = ref(0)
+const submenuY = ref(0)
 
 // 使用全局菜单管理器
 const { activate: activateMenu, isActive: isMenuActive } = useContextMenu()
@@ -153,10 +144,21 @@ const calculateMenuPosition = (clientX: number, clientY: number) => {
     x = viewportWidth - MENU_WIDTH - MENU_OFFSET
   }
   
-  // 如果底部空间不足，向上偏移
-  if (y + MENU_HEIGHT > viewportHeight) {
-    y = viewportHeight - MENU_HEIGHT - MENU_OFFSET
-  }
+  // 延迟获取菜单实际高度（因为菜单可能还未渲染）
+  setTimeout(() => {
+    if (contextMenuRef.value) {
+      const menuHeight = contextMenuRef.value.offsetHeight
+      
+      // 如果底部空间不足，向上偏移
+      if (y + menuHeight > viewportHeight) {
+        y = viewportHeight - menuHeight - MENU_OFFSET
+      }
+      
+      // 确保不会出现负值或过小值
+      y = Math.max(MENU_OFFSET, y)
+      contextMenuY.value = y
+    }
+  }, 0)
   
   // 确保不会出现负值或过小值
   return {
@@ -181,6 +183,32 @@ const handleContextMenu = (e: MouseEvent) => {
 // 关闭右键菜单
 const closeContextMenu = () => {
   showContextMenu.value = false
+  showMoveSubmenu.value = false
+  showEnvSubmenu.value = false
+}
+
+// 显示移动子菜单
+const showMoveMenu = (e: MouseEvent) => {
+  e.stopPropagation()
+  showMoveSubmenu.value = true
+  showEnvSubmenu.value = false
+  
+  // 计算子菜单位置（在主菜单右侧，减小间距）
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  submenuX.value = rect.right + 2 // 减小到 2px 间距
+  submenuY.value = rect.top
+}
+
+// 显示环境子菜单
+const showEnvMenu = (e: MouseEvent) => {
+  e.stopPropagation()
+  showEnvSubmenu.value = true
+  showMoveSubmenu.value = false
+  
+  // 计算子菜单位置（在主菜单右侧，减小间距）
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  submenuX.value = rect.right + 2 // 减小到 2px 间距
+  submenuY.value = rect.top
 }
 
 // 打开指定环境的链接
@@ -263,94 +291,114 @@ onUnmounted(() => {
       </div>
     </div>
     <div v-else class="site-name-compact" :title="site.name">{{ site.name }}</div>
-    <div v-if="viewMode !== 'compact'" class="site-actions">
-      <button 
-        class="action-btn" 
-        @click.stop="emit('edit', site.id)" 
-        title="编辑"
-      >
-        <Icon icon="mdi:pencil" :width="16" :height="16" />
-      </button>
-      <button 
-        class="action-btn" 
-        @click.stop="handleClone" 
-        title="克隆"
-      >
-        <Icon icon="mdi:content-duplicate" :width="16" :height="16" />
-      </button>
-      <button 
-        class="action-btn del" 
-        @click.stop="emit('delete', site.id)" 
-        title="删除"
-      >
-        <Icon icon="mdi:close" :width="16" :height="16" />
-      </button>
-    </div>
     
     <!-- 右键菜单 - 使用 Teleport 渲染到 body -->
     <Teleport to="body">
       <div 
         v-if="showContextMenu && isMenuActive()" 
+        ref="contextMenuRef"
         class="context-menu"
         :style="{ left: contextMenuX + 'px', top: contextMenuY + 'px' }"
         @click.stop
       >
-        <!-- 紧凑模式下显示编辑、克隆和删除选项 -->
-        <template v-if="viewMode === 'compact'">
-          <button class="context-menu-item" @click.stop="handleEdit">
-            <Icon icon="mdi:pencil" :width="16" :height="16" />
-            <span>编辑</span>
-          </button>
-          <button class="context-menu-item" @click.stop="handleClone">
-            <Icon icon="mdi:content-duplicate" :width="16" :height="16" />
-            <span>克隆</span>
-          </button>
-          <button class="context-menu-item" @click.stop="handleDelete">
-            <Icon icon="mdi:close" :width="16" :height="16" style="color: var(--danger)" />
-            <span>删除</span>
-          </button>
-          <div class="dropdown-divider"></div>
-        </template>
+        <!-- 编辑、克隆和删除选项 -->
+        <button class="context-menu-item" @click.stop="handleEdit">
+          <Icon icon="mdi:pencil" :width="16" :height="16" />
+          <span>编辑</span>
+        </button>
+        <button class="context-menu-item" @click.stop="handleClone">
+          <Icon icon="mdi:content-duplicate" :width="16" :height="16" />
+          <span>克隆</span>
+        </button>
+        <button class="context-menu-item" @click.stop="handleDelete">
+          <Icon icon="mdi:close" :width="16" :height="16" style="color: var(--danger)" />
+          <span>删除</span>
+        </button>
+        <div class="dropdown-divider"></div>
         
         <!-- 移动到分类选项 -->
-        <div class="context-menu-header">移动到分类</div>
-        <button
-          v-for="cat in categories"
-          :key="cat.id"
-          v-show="cat.id !== site.category_id"
-          class="context-menu-item"
-          @click.stop="handleMoveToCategory(cat.id)"
-        >
-          <span>{{ cat.name }}</span>
-        </button>
-        <button
-          v-show="site.category_id !== null"
-          class="context-menu-item"
-          @click.stop="handleMoveToCategory(null)"
-        >
-          <span>未分类</span>
-        </button>
+        <div class="context-menu-item-wrapper">
+          <button
+            class="context-menu-item has-submenu"
+            @mouseenter="showMoveMenu"
+          >
+            <Icon icon="mdi:folder-move" :width="16" :height="16" />
+            <span>移动到分类</span>
+            <Icon icon="mdi:chevron-right" :width="16" :height="16" style="margin-left: auto" />
+          </button>
+          
+          <!-- 移动到分类子菜单 -->
+          <Teleport to="body">
+            <div 
+              v-if="showMoveSubmenu && isMenuActive()" 
+              class="context-menu submenu"
+              :style="{ left: submenuX + 'px', top: submenuY + 'px' }"
+              @click.stop
+              @mouseenter="showMoveSubmenu = true"
+              @mouseleave="showMoveSubmenu = false"
+            >
+              <button
+                v-for="cat in categories"
+                :key="cat.id"
+                v-show="cat.id !== site.category_id"
+                class="context-menu-item"
+                @click.stop="handleMoveToCategory(cat.id)"
+              >
+                <span>{{ cat.name }}</span>
+              </button>
+              <button
+                v-show="site.category_id !== null"
+                class="context-menu-item"
+                @click.stop="handleMoveToCategory(null)"
+              >
+                <span>未分类</span>
+              </button>
+            </div>
+          </Teleport>
+        </div>
         
         <div v-if="environments && environments.length > 0" class="dropdown-divider"></div>
         
         <!-- 环境切换选项 -->
         <template v-if="environments && environments.length > 0">
-          <div class="context-menu-header">在其他环境中打开</div>
-          <button
-            v-for="env in environments"
-            :key="env.id"
-            v-show="env.id !== currentEnvId"
-            class="context-menu-item"
-            @click.stop="openEnvUrl(env.id)"
-          >
-            <span 
-              class="env-color-dot" 
-              :style="{ backgroundColor: env.color }"
-            ></span>
-            <span class="env-name">{{ env.name }}</span>
-            <span v-if="getUrlForEnv(env.id)" class="env-url">{{ getUrlForEnv(env.id) }}</span>
-            <span v-else class="env-url-empty">未配置</span>
-          </button>
+          <div class="context-menu-item-wrapper">
+            <button
+              class="context-menu-item has-submenu"
+              @mouseenter="showEnvMenu"
+            >
+              <Icon icon="mdi:swap-horizontal" :width="16" :height="16" />
+              <span>在其他环境中打开</span>
+              <Icon icon="mdi:chevron-right" :width="16" :height="16" style="margin-left: auto" />
+            </button>
+            
+            <!-- 环境切换子菜单 -->
+            <Teleport to="body">
+              <div 
+                v-if="showEnvSubmenu && isMenuActive()" 
+                class="context-menu submenu"
+                :style="{ left: submenuX + 'px', top: submenuY + 'px' }"
+                @click.stop
+                @mouseenter="showEnvSubmenu = true"
+                @mouseleave="showEnvSubmenu = false"
+              >
+                <button
+                  v-for="env in environments"
+                  :key="env.id"
+                  v-show="env.id !== currentEnvId"
+                  class="context-menu-item"
+                  @click.stop="openEnvUrl(env.id)"
+                >
+                  <span 
+                    class="env-color-dot" 
+                    :style="{ backgroundColor: env.color }"
+                  ></span>
+                  <span class="env-name">{{ env.name }}</span>
+                  <span v-if="getUrlForEnv(env.id)" class="env-url">{{ getUrlForEnv(env.id) }}</span>
+                  <span v-else class="env-url-empty">未配置</span>
+                </button>
+              </div>
+            </Teleport>
+          </div>
         </template>
       </div>
     </Teleport>

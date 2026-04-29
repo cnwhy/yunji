@@ -43,23 +43,11 @@ function triggerFileSelect() {
 // 下载数据库备份
 async function handleBackup() {
   try {
-    const response = await fetch('/api/backup')
-    if (!response.ok) {
-      throw new Error('备份失败')
-    }
+    // 直接使用 window.open 打开下载链接，避免 Chrome 安全策略
+    const timestamp = Date.now()
+    window.open(`/api/backup?t=${timestamp}`, '_blank')
     
-    // 创建下载链接
-    const blob = await response.blob()
-    const url = window.URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `navigation-${Date.now()}.db`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    window.URL.revokeObjectURL(url)
-    
-    showToast('备份成功')
+    showToast('备份已开始下载')
   } catch (err: any) {
     showToast(err.message || '备份失败', true)
   }

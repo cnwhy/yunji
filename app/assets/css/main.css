@@ -511,7 +511,7 @@ body {
 .sites-grid.compact {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 0 8px;
 }
 
 /* 网格容器拖拽悬停样式 */
@@ -568,7 +568,7 @@ body {
   text-align: center;
   gap: 4px;
   background: transparent;
-  border: none;
+  border: 0 solid transparent;
   box-shadow: none;
   min-width: 90px;
   max-width: 120px;
@@ -1148,6 +1148,38 @@ body {
   font-style: italic;
 }
 
+/* 二级菜单样式 */
+.context-menu.submenu {
+  min-width: 220px;
+  max-width: 350px;
+  animation: submenuFadeIn 0.15s ease-out;
+}
+
+@keyframes submenuFadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* 带有子菜单的菜单项容器 */
+.context-menu-item-wrapper {
+  position: relative;
+}
+
+/* 带有子菜单的菜单项 */
+.context-menu-item.has-submenu {
+  position: relative;
+}
+
+.context-menu-item.has-submenu:hover {
+  background: var(--hover-bg);
+}
+
 @media (max-width: 768px) {
   /* 移动端响应式布局 */
   .desktop-only {
@@ -1192,7 +1224,7 @@ body {
   .sites-grid.compact {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 10px 0;
   }
   
   .btn-text {
