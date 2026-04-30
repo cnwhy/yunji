@@ -27,7 +27,8 @@
     "@pinia/nuxt": "^0.11.3",
     "better-sqlite3": "^12.9.0",
     "nuxt": "^4.4.2",
-    "pinia": "^3.0.4"
+    "pinia": "^3.0.4",
+    "reka-ui": "^2.9.6"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",

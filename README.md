@@ -95,28 +95,34 @@ docker run -d \
 ### 数据库表结构
 
 - **categories**: 分类表
-  - id: 主键
-  - name: 分类名称
-  - sort_order: 排序值
+  - `id`: TEXT, 主键，唯一标识符
+  - `name`: TEXT, 分类名称，不能为空
+  - `sort_order`: INTEGER, 排序值，默认为 0
 
 - **environments**: 环境表
-  - id: 主键
-  - name: 环境名称
-  - color: 环境颜色
-  - sort_order: 排序值
+  - `id`: TEXT, 主键，唯一标识符
+  - `name`: TEXT, 环境名称，不能为空
+  - `color`: TEXT, 环境颜色，默认为 '#3b82f6'
+  - `sort_order`: INTEGER, 排序值，默认为 0
 
 - **sites**: 网站表
-  - id: 主键
-  - name: 网站名称
-  - icon: 网站图标
-  - category_id: 所属分类 ID
-  - sort_order: 排序值
+  - `id`: TEXT, 主键，唯一标识符
+  - `name`: TEXT, 网站名称，不能为空
+  - `icon`: TEXT, 网站图标，默认为空字符串
+  - `category_id`: TEXT, 所属分类 ID，可为空，外键关联 categories 表
+  - `sort_order`: INTEGER, 排序值，默认为 0
+  - `remark`: TEXT, 备注信息，默认为空字符串
 
 - **site_urls**: 网站 URL 表
-  - id: 主键
-  - site_id: 关联的网站 ID
-  - environment_id: 关联的环境 ID
-  - url: URL 地址
+  - `id`: TEXT, 主键，唯一标识符
+  - `site_id`: TEXT, 关联的网站 ID，不能为空，外键关联 sites 表（级联删除）
+  - `environment_id`: TEXT, 关联的环境 ID，不能为空，外键关联 environments 表（级联删除）
+  - `url`: TEXT, URL 地址，不能为空
+
+**索引**:
+- `idx_sites_category_id`: sites 表的 category_id 字段索引
+- `idx_site_urls_site_id`: site_urls 表的 site_id 字段索引
+- `idx_site_urls_environment_id`: site_urls 表的 environment_id 字段索引
 
 ## 环境变量
 

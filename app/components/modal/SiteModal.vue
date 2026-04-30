@@ -5,6 +5,8 @@ import { DataService } from '~/services/dataService'
 import { getAllUrlSuggestions } from '~/composables/useUrlAutoFill'
 import { useIconAnalyzer } from '~/composables/useIconAnalyzer'
 import { Icon } from '@iconify/vue'
+import Dialog from '~/components/common/Dialog.vue'
+import EnvUrlRow from '~/components/common/EnvUrlRow.vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -55,189 +57,6 @@ const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 // 模态框标题
 const modalTitle = computed(() => {
   return props.siteId ? '编辑网站' : '添加网站'
-})
-
-// 建议浮层状态
-interface SuggestionItem {
-  url: string
-}
-
-const suggestionBox = ref<{
-  show: boolean
-  targetEnvId: string
-  suggestions: SuggestionItem[]
-  position: { top: number; left: number }
-}>({
-  show: false,
-  targetEnvId: '',
-  suggestions: [],
-  position: { top: 0, left: 0 }
-})
-
-// 检查是否应该显示建议
-function checkAndShowSuggestion(envId: string) {
-  // 如果当前环境已经有值，不显示建议
-  if (form.value.urls[envId]) {
-    hideSuggestion()
-    return
-  }
-  
-  // 找到所有有值的源环境
-  const sourceEnvs: Array<{ envId: string; url: string; envName: string }> = []
-  
-  for (const [eid, url] of Object.entries(form.value.urls)) {
-    if (eid !== envId && url && url.length > 10) {
-      const env = props.environments.find(e => e.id === eid)
-      sourceEnvs.push({
-        envId: eid,
-        url,
-        envName: env?.name || eid
-      })
-    }
-  }
-  
-  if (sourceEnvs.length === 0) {
-    hideSuggestion()
-    return
-  }
-  
-  // 为每个源环境生成建议
-  const suggestions: SuggestionItem[] = []
-  const seenUrls = new Set<string>()  // 去重
-  
-  for (const source of sourceEnvs) {
-    // 使用新的 API 获取所有可能的 URL
-    const allSuggestions = getAllUrlSuggestions(
-      source.envId,
-      source.url,
-      props.environments.map(e => ({ id: e.id, name: e.name })),
-      appStore.sites
-    )
-    console.log('getAllUrlSuggestions: ', allSuggestions)
-    
-    const urls = allSuggestions[envId]
-    if (!urls || urls.length === 0) continue
-    
-    // 添加所有未重复的 URL
-    for (const suggestedUrl of urls) {
-      if (!seenUrls.has(suggestedUrl)) {
-        suggestions.push({
-          url: suggestedUrl
-        })
-        seenUrls.add(suggestedUrl)
-      }
-    }
-  }
-  
-  if (suggestions.length === 0) {
-    hideSuggestion()
-    return
-  }
-  
-  // 获取当前焦点元素的Position
-  const activeElement = document.activeElement as HTMLElement
-  if (!activeElement || !activeElement.getBoundingClientRect) {
-    return
-  }
-  
-  const rect = activeElement.getBoundingClientRect()
-  
-  suggestionBox.value = {
-    show: true,
-    targetEnvId: envId,
-    suggestions,
-    position: {
-      top: rect.bottom + window.scrollY + 8,
-      left: rect.left + window.scrollX
-    }
-  }
-}
-
-// 监听URL变化，动态显示/隐藏建议
-watch(
-  () => form.value.urls,
-  (newUrls) => {
-    // 检查当前聚焦的环境
-    const activeElement = document.activeElement as HTMLInputElement
-    if (!activeElement || !activeElement.closest('.env-row')) {
-      return
-    }
-    
-    // 找到当前聚焦的环境ID
-    const envRow = activeElement.closest('.env-row')
-    const input = envRow?.querySelector('input')
-    if (!input) return
-    
-    // 通过遍历找到对应的环境ID
-    let currentEnvId: string | undefined
-    for (const env of props.environments) {
-      const envInput = document.querySelector(`.env-row:nth-child(${props.environments.indexOf(env) + 1}) input`)
-      if (envInput === input) {
-        currentEnvId = env.id
-        break
-      }
-    }
-    
-    if (!currentEnvId) return
-    
-    // 如果当前值为空，尝试显示建议
-    const newValue = newUrls[currentEnvId] || ''
-    if (!newValue) {
-      checkAndShowSuggestion(currentEnvId)
-    }
-  },
-  { deep: true }
-)
-
-// 显示建议浮层
-function showSuggestion(envId: string, event: FocusEvent) {
-  checkAndShowSuggestion(envId)
-}
-
-// 隐藏建议浮层
-function hideSuggestion() {
-  suggestionBox.value.show = false
-}
-
-// 应用建议
-function applySuggestion(url: string) {
-  form.value.urls[suggestionBox.value.targetEnvId] = url
-  hideSuggestion()
-}
-
-// 监听点击浮层外部，关闭浮层
-let isClickingSuggestion = false
-
-function handleClickOutside(event: MouseEvent) {
-  const target = event.target as HTMLElement
-  
-  // 如果点击的是建议浮层内部，不关闭
-  if (target.closest('.suggestion-box')) {
-    isClickingSuggestion = true
-    return
-  }
-  
-  // 如果点击的是环境URL输入框，不关闭（因为会重新触发focus）
-  if (target.closest('.env-row input')) {
-    return
-  }
-  
-  // 其他情况关闭浮层
-  if (!isClickingSuggestion) {
-    hideSuggestion()
-  }
-  
-  isClickingSuggestion = false
-}
-
-// 组件挂载时添加点击监听
-onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
-})
-
-// 组件卸载时移除监听
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
 })
 
 // 监听模态框打开，初始化表单
@@ -331,7 +150,6 @@ async function handleSave() {
 
 // 关闭模态框
 function handleClose() {
-  hideSuggestion()
   emit('update:modelValue', false)
 }
 
@@ -493,15 +311,13 @@ async function handleConvertToDataUrl() {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div 
-      class="modal-overlay" 
-      :class="{ open: modelValue }"
-    >
-      <div class="modal">
-        <h2>{{ modalTitle }}</h2>
-        
-        <form @submit.prevent="handleSave">
+  <Dialog 
+    :model-value="modelValue" 
+    @update:model-value="emit('update:modelValue', $event)"
+    :title="modalTitle"
+    :max-width="'480px'"
+  >
+    <form @submit.prevent="handleSave">
           <!-- 网站名称和分类（一行） -->
           <div class="form-row-inline">
             <div class="form-field" style="flex: 2;">
@@ -556,39 +372,18 @@ async function handleConvertToDataUrl() {
               </span> -->
             </label>
             <div class="env-url-list">
-              <div 
+              <EnvUrlRow
                 v-for="env in environments" 
-                :key="env.id" 
-                class="env-row"
-                style="gap: 6px;"
-              >
-                <span 
-                  class="env-label" 
-                  :style="{ color: env.color || 'var(--text-light)' }"
-                >
-                  {{ env.name }}
-                </span>
-                <input 
-                  type="url" 
-                  :placeholder="`输入 ${env.name} 环境链接`"
-                  v-model="form.urls[env.id]"
-                  @focus="(e) => showSuggestion(env.id, e)"
-                  style="flex: 1;"
-                >
-                <button
-                  type="button"
-                  class="btn btn-icon"
-                  @click="handleFetchEnvIcon(env.id)"
-                  :disabled="fetchingEnvIcons[env.id]"
-                  :title="`从 ${env.name} 获取图标`"
-                  style="padding: 4px; min-width: 28px; height: 28px;"
-                >
-                  <Icon 
-                    :icon="fetchingEnvIcons[env.id] ? 'mdi:loading' : 'mdi:download'" 
-                    :class="{ 'animate-spin': fetchingEnvIcons[env.id] }"
-                  />
-                </button>
-              </div>
+                :key="env.id"
+                :env="env"
+                :model-value="form.urls[env.id] || ''"
+                :is-fetching="!!fetchingEnvIcons[env.id] || false"
+                :all-urls="form.urls"
+                :environments="environments"
+                :sites="appStore.sites"
+                @update:model-value="(val) => form.urls[env.id] = val"
+                @fetch-icon="handleFetchEnvIcon"
+              />
             </div>
           </div>
 
@@ -637,48 +432,25 @@ async function handleConvertToDataUrl() {
             </div>
           </div>
 
-          <!-- 操作按钮 -->
-          <div class="modal-actions">
-            <button 
-              type="button" 
-              class="btn" 
-              @click="handleClose"
-              style="background: var(--bg-input); color: var(--text);"
-            >
-              取消
-            </button>
-            <button 
-              type="submit" 
-              class="btn btn-primary"
-            >
-              保存
-            </button>
-          </div>
-        </form>
-      </div>
-      
-      <!-- 建议浮层 -->
-      <Teleport to="body">
-        <div 
-          v-if="suggestionBox.show && suggestionBox.suggestions.length > 0" 
-          class="suggestion-box"
-          :style="{
-            top: `${suggestionBox.position.top}px`,
-            left: `${suggestionBox.position.left}px`
-          }"
+      <!-- 操作按钮 -->
+      <div class="modal-actions">
+        <button 
+          type="button" 
+          class="btn" 
+          @click="handleClose"
+          style="background: var(--bg-input); color: var(--text);"
         >
-          <div 
-            v-for="(item, index) in suggestionBox.suggestions" 
-            :key="index"
-            class="suggestion-item"
-            @click="applySuggestion(item.url)"
-          >
-            <code class="suggestion-url">{{ item.url }}</code>
-          </div>
-        </div>
-      </Teleport>
-    </div>
-  </Teleport>
+          取消
+        </button>
+        <button 
+          type="submit" 
+          class="btn btn-primary"
+        >
+          保存
+        </button>
+      </div>
+    </form>
+  </Dialog>
 </template>
 
 <style scoped>

@@ -3,6 +3,7 @@ import type { Category, Environment } from '~/types/database'
 import { DataService } from '~/services/dataService'
 import ColorPicker from '~/components/common/ColorPicker.vue'
 import { Icon } from '@iconify/vue'
+import Dialog from '~/components/common/Dialog.vue'
 
 // 预设颜色选项（鲜亮且对比明显的颜色）
 const colorOptions = [
@@ -341,15 +342,13 @@ function handleDragEnd(e: DragEvent) {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div 
-      class="modal-overlay" 
-      :class="{ open: modelValue }"
-    >
-      <div class="modal">
-        <h2>设置</h2>
-        
-        <!-- 标签页切换 -->
+  <Dialog 
+    :model-value="modelValue" 
+    @update:model-value="emit('update:modelValue', $event)"
+    title="设置"
+    :max-width="'480px'"
+  >
+    <!-- 标签页切换 -->
         <div style="display: flex; gap: 8px; margin-bottom: 20px;">
           <button
             class="btn"
@@ -539,15 +538,13 @@ function handleDragEnd(e: DragEvent) {
           💡 提示：拖动项目可以调整顺序
         </div>
 
-        <!-- 关闭按钮 -->
-        <div class="modal-actions">
-          <button class="btn btn-primary" @click="handleClose">
-            完成
-          </button>
-        </div>
-      </div>
+    <!-- 完成按钮 -->
+    <div class="modal-actions">
+      <button class="btn btn-primary" @click="handleClose">
+        完成
+      </button>
     </div>
-  </Teleport>
+  </Dialog>
 </template>
 
 <style scoped>
