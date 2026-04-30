@@ -1102,6 +1102,128 @@ body {
 }
 
 /* ================= 右键菜单样式 ================= */
+/* vue3-context-menu 主题适配 - 自定义云笈暗色主题 */
+
+/* 云笈自定义暗色主题 */
+.mx-context-menu.yunji-dark {
+  /* 覆盖默认 CSS 变量 - 大幅增强对比度 */
+  --mx-menu-backgroud: #2d3a4f;  /* 明显比页面亮 */
+  --mx-menu-hover-backgroud: #3d4a5f;
+  --mx-menu-active-backgroud: #3d4a5f;
+  --mx-menu-open-backgroud: #3d4a5f;
+  --mx-menu-open-hover-backgroud: #3d4a5f;
+  --mx-menu-divider: #4e5d6f;
+  --mx-menu-text: #ffffff;
+  --mx-menu-hover-text: #ffffff;
+  --mx-menu-active-text: #ffffff;
+  --mx-menu-open-text: #ffffff;
+  --mx-menu-open-hover-text: #ffffff;
+  --mx-menu-disabled-text: #94a3b8;
+  --mx-menu-shadow-color: rgba(0, 0, 0, 0.7);
+  --mx-menu-backgroud-radius: 12px;
+  --mx-menu-scrollbar-thumb-color: rgba(255, 255, 255, 0.3);
+  --mx-menu-scrollbar-thumb-color-light: rgba(255, 255, 255, 0.5);
+  --mx-menu-scrollbar-thumb-color-pressed: rgba(255, 255, 255, 0.2);
+  --mx-menu-shortcut-backgroud: #3d4a5f;
+  --mx-menu-shortcut-backgroud-hover: #3d4a5f;
+  --mx-menu-shortcut-backgroud-active: #3d4a5f;
+  --mx-menu-shortcut-backgroud-open: #3d4a5f;
+  --mx-menu-shortcut-backgroud-disabled: #3d4a5f;
+  --mx-menu-shortcut-text: #cbd5e1;
+  --mx-menu-shortcut-text-hover: #cbd5e1;
+  --mx-menu-shortcut-text-active: #cbd5e1;
+  --mx-menu-shortcut-text-open: #cbd5e1;
+  --mx-menu-shortcut-text-disabled: #94a3b8;
+  
+  /* 自定义菜单外层样式 */
+  padding: 8px 0;
+  box-shadow: 
+    0 12px 48px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+  border: 1px solid #4e5d6f;
+}
+
+/* 云笈自定义暗色主题 - 子菜单 */
+.mx-context-menu.yunji-dark .mx-context-menu-submenu,
+.mx-context-menu.yunji-dark {
+  background: #2d3a4f;
+  border-color: #4e5d6f;
+  box-shadow: 
+    0 12px 48px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* 分隔符样式 */
+.mx-context-menu-divider {
+  background: var(--border);
+  height: 1px;
+  margin: 4px 0;
+}
+
+/* 菜单项内容布局 */
+.menu-item-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+/* 危险操作（删除） */
+.menu-item-danger {
+  color: var(--danger);
+}
+
+.menu-item-danger:hover {
+  background: rgba(239, 68, 68, 0.15);
+}
+
+/* 子菜单箭头 */
+.submenu-arrow {
+  margin-left: auto;
+}
+
+/* 环境项样式 */
+.env-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.env-color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background-color: var(--env-color);
+  display: block;
+}
+
+.env-name {
+  flex-shrink: 0;
+  min-width: 60px;
+}
+
+.env-url {
+  flex: 1;
+  font-size: 0.8rem;
+  color: var(--text-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 200px;
+}
+
+.env-url-empty {
+  flex: 1;
+  font-size: 0.8rem;
+  color: var(--text-light);
+  font-style: italic;
+}
+
+/* 旧的手动实现样式（保留以防其他地方使用） */
 .context-menu {
   position: fixed;
   background: var(--bg-card);
@@ -1164,36 +1286,6 @@ body {
 .context-menu-item span:first-child:not(.env-color-dot) {
   min-width: 20px;
   text-align: center;
-}
-
-.env-color-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-}
-
-.env-name {
-  font-weight: 500;
-  flex-shrink: 0;
-  min-width: 60px;
-}
-
-.env-url {
-  flex: 1;
-  font-size: 0.8rem;
-  color: var(--text-light);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.env-url-empty {
-  flex: 1;
-  font-size: 0.8rem;
-  color: var(--text-light);
-  font-style: italic;
 }
 
 /* 二级菜单样式 */

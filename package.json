@@ -23,6 +23,7 @@
   "type": "module",
   "dependencies": {
     "@iconify/vue": "^5.0.0",
+    "@imengyu/vue3-context-menu": "^1.5.4",
     "@pinia/nuxt": "^0.11.3",
     "better-sqlite3": "^12.9.0",
     "nuxt": "^4.4.2",
