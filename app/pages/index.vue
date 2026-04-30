@@ -306,8 +306,8 @@ const handleToggleTheme = () => {
       <!-- 左侧：品牌 -->
       <div class="header-left">
         <div class="header-brand">
-          <img src="/logo.svg" alt="云笈 Logo" style="height: 56px; width: 56px; vertical-align: middle; margin-right: 8px; display: inline-block;" />
-          <h1 style="display: inline-block; vertical-align: middle; margin: 0;">云笈</h1>
+          <img class="brand-logo" src="/logo.svg" alt="云笈 Logo" />
+          <h1 class="brand-title desktop-only">云笈</h1>
         </div>
         <!-- 桌面端环境切换 -->
         <div class="header-env desktop-only">

@@ -81,6 +81,20 @@ const handleClick = (e: MouseEvent) => {
   }
 }
 
+// 处理菜单按钮点击
+const handleMenuClick = (e: MouseEvent) => {
+  e.preventDefault()
+  
+  // 激活当前菜单（会自动关闭其他菜单）
+  activateMenu()
+  
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const pos = calculateMenuPosition(rect.right, rect.bottom)
+  contextMenuX.value = pos.x
+  contextMenuY.value = pos.y
+  showContextMenu.value = true
+}
+
 // 复制 URL 到剪贴板
 const copyUrl = async () => {
   if (!currentUrl.value) return
@@ -291,6 +305,16 @@ onUnmounted(() => {
       </div>
     </div>
     <div v-else class="site-name-compact" :title="site.name">{{ site.name }}</div>
+    
+    <!-- 常规模式下的菜单按钮 -->
+    <button 
+      v-if="viewMode !== 'compact'"
+      class="menu-trigger-btn"
+      @click.stop="handleMenuClick"
+      title="更多操作"
+    >
+      <Icon icon="mdi:dots-vertical" :width="18" :height="18" />
+    </button>
     
     <!-- 右键菜单 - 使用 Teleport 渲染到 body -->
     <Teleport to="body">
