@@ -80,6 +80,7 @@ function handleOpenChange(value: boolean) {
   left: 50%;
   transform: translate(-50%, -50%);
   width: 92%;
+  max-width: 480px;
   background: var(--modal-bg);
   border-radius: 16px;
   padding: 24px;
