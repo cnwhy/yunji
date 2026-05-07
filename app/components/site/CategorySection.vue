@@ -3,6 +3,7 @@ import type { Site, Category, Environment } from '~/types/database'
 import { useDragState } from '~/composables/useDragState'
 import AddSiteCard from './AddSiteCard.vue'
 import { Icon } from '@iconify/vue'
+import Draggable from 'vuedraggable'
 
 const props = defineProps<{
   categoryName: string
@@ -25,7 +26,7 @@ const emit = defineEmits<{
 
 // 使用全局拖拽状态
 const { setDragState, clearDragState, getDragState } = useDragState()
-const dragOverSiteId = ref<string | null>(null)  // 当前悬停的站点ID
+
 
 // 视图模式状态 - 使用 localStorage 持久化
 const viewMode = ref<'normal' | 'compact'>('normal')
@@ -50,83 +51,73 @@ const toggleViewMode = () => {
   localStorage.setItem(`category-view-mode-${props.categoryId}`, viewMode.value)
 }
 
-// 处理拖拽开始
-const handleDragStart = (e: DragEvent, id: string, categoryId: string | null) => {
-  setDragState(id, categoryId)
+// Draggable 开始拖拽
+const handleDragStart = (evt: any) => {
+  const siteId = evt.item.getAttribute('data-id')
+  setDragState(siteId, props.categoryId)
 }
 
-// 处理拖拽经过
-const handleDragOver = (e: DragEvent, siteId: string) => {
-  e.preventDefault()
-  dragOverSiteId.value = siteId  // 设置当前悬停的站点
-}
-
-// 处理拖拽离开
-const handleDragLeave = () => {
-  dragOverSiteId.value = null  // 清除悬停状态
-}
-
-// 处理放置
-const handleDrop = (e: DragEvent, targetId: string) => {
-  e.preventDefault()
-  dragOverSiteId.value = null  // 清除悬停状态
-  
-  const { draggedSiteId, draggedSourceCategoryId } = getDragState()
-  
-  if (!draggedSiteId || draggedSiteId === targetId) {
-    return
-  }
-  
-  // 检查是否是跨分类拖拽
-  const isCrossCategory = draggedSourceCategoryId !== props.categoryId
-  
-  if (isCrossCategory) {
-    // 跨分类拖拽：通知父组件处理
-    emit('dropCrossCategory', draggedSiteId, draggedSourceCategoryId, props.categoryId, targetId)
-  } else {
-    // 同分类内拖拽：重新排序
-    const sites = [...props.sites]
-    const fromIndex = sites.findIndex(s => s.id === draggedSiteId)
-    const toIndex = sites.findIndex(s => s.id === targetId)
-    
-    if (fromIndex === -1 || toIndex === -1) return
-    
-    // 移动元素
-    const [moved] = sites.splice(fromIndex, 1)
-    if (moved) {
-      sites.splice(toIndex, 0, moved)
-    }
-    
-    // 触发重排序事件
-    emit('reorderSites', props.categoryId, sites)
-  }
-  
+// Draggable 结束拖拽
+const handleDragEnd = (evt: any) => {
+  // 清除全局拖拽状态
   clearDragState()
 }
 
-// 处理拖拽结束
-const handleDragEnd = () => {
-  // 不在这里清空，让 handleDrop 来处理
-  dragOverSiteId.value = null  // 清除悬停状态
+// Draggable 更新排序（同分类内）
+const handleUpdate = (evt: any) => {
+  // vuedraggable 已经更新了数组顺序，直接触发事件
+  emit('reorderSites', props.categoryId, props.sites)
 }
 
-// 处理在空分类区域放置
-const handleDropOnEmpty = (e: DragEvent) => {
-  e.preventDefault()
-  e.stopPropagation()
-  
+// Draggable 从其他列表添加项目（跨分类拖拽）
+const handleAddFromOtherList = (evt: any) => {
   const { draggedSiteId, draggedSourceCategoryId } = getDragState()
+  debugger
+  console.log('[跨分类拖拽]', {
+    draggedSiteId,
+    draggedSourceCategoryId,
+    categoryId: props.categoryId,
+    sites: props.sites,
+    sitesLength: props.sites.length,
+  })
   
   if (!draggedSiteId) return
   
-  // 检查是否是跨分类拖拽
-  const isCrossCategory = draggedSourceCategoryId !== props.categoryId
+
+
+  // 获取新位置的索引（注意：此时元素已经被添加到数组中）
+  const newIndex = evt.newIndex
   
-  if (isCrossCategory) {
-    // 跨分类拖拽到空分类：添加到末尾
-    // 使用一个特殊的 targetId 表示添加到末尾
-    emit('dropCrossCategory', draggedSiteId, draggedSourceCategoryId, props.categoryId, '__append_to_end__')
+  // 计算目标站点ID
+  // 策略：找到新位置后面的那个站点，表示要插入到它之前
+  let targetSiteId: string
+  
+  if (props.sites.length === 1) {
+    // 只有一个元素（刚拖入的），说明是空分类
+    targetSiteId = '__append_to_end__'
+  } else if (newIndex === 0) {
+    // 插入到第一个位置，targetSiteId 是原来的第一个站点（现在是第二个）
+    targetSiteId = props.sites[1]?.id || '__append_to_end__'
+  } else if (newIndex >= props.sites.length - 1) {
+    // 插入到最后或超出范围
+    targetSiteId = '__append_to_end__'
+  } else {
+    // 插入到中间，targetSiteId 是新位置后面的那个站点
+    targetSiteId = props.sites[newIndex + 1]?.id || '__append_to_end__'
   }
+  
+  console.log('[跨分类拖拽]', {
+    draggedSiteId,
+    sourceCategoryId: draggedSourceCategoryId,
+    targetCategoryId: props.categoryId,
+    newIndex,
+    sitesLength: props.sites.length,
+    targetSiteId,
+    sites: props.sites.map(s => ({ id: s.id, name: s.name }))
+  })
+  
+  // 通知父组件处理跨分类拖拽
+  emit('dropCrossCategory', draggedSiteId, draggedSourceCategoryId, props.categoryId, targetSiteId)
   
   clearDragState()
 }
@@ -164,8 +155,7 @@ const handleGridDragLeave = (e: DragEvent) => {
   }
 }
 
-// 处理在网格容器上放置
-const handleGridDrop = (e: DragEvent) => {
+const appendToEndDrop = (e:DragEvent) => {
   e.preventDefault()
   e.stopPropagation()
   isGridDragOver.value = false
@@ -176,13 +166,18 @@ const handleGridDrop = (e: DragEvent) => {
   
   // 检查是否是跨分类拖拽
   const isCrossCategory = draggedSourceCategoryId !== props.categoryId
-  
+
   if (isCrossCategory) {
     // 跨分类拖拽到网格容器：添加到末尾
     emit('dropCrossCategory', draggedSiteId, draggedSourceCategoryId, props.categoryId, '__append_to_end__')
   }
   
   clearDragState()
+}
+
+// 处理在网格容器上放置
+const handleGridDrop = (e: DragEvent) => {
+  return appendToEndDrop(e);
 }
 
 // 处理拖拽结束（清除所有状态）
@@ -196,7 +191,7 @@ const handleCategoryDragOver = (e: DragEvent) => {
   e.preventDefault()
   
   const { draggedSiteId, draggedSourceCategoryId } = getDragState()
-  
+
   // 只有跨分类拖拽时才显示反馈
   if (draggedSiteId && draggedSourceCategoryId !== props.categoryId) {
     isCategoryDragOver.value = true
@@ -210,23 +205,7 @@ const handleCategoryDragLeave = () => {
 
 // 处理在分类标题上放置
 const handleCategoryDrop = (e: DragEvent) => {
-  e.preventDefault()
-  e.stopPropagation()
-  isCategoryDragOver.value = false
-  
-  const { draggedSiteId, draggedSourceCategoryId } = getDragState()
-  
-  if (!draggedSiteId) return
-  
-  // 检查是否是跨分类拖拽
-  const isCrossCategory = draggedSourceCategoryId !== props.categoryId
-  
-  if (isCrossCategory) {
-    // 跨分类拖拽到分类标题：添加到末尾
-    emit('dropCrossCategory', draggedSiteId, draggedSourceCategoryId, props.categoryId, '__append_to_end__')
-  }
-  
-  clearDragState()
+  return appendToEndDrop(e)
 }
 </script>
 
@@ -258,39 +237,46 @@ const handleCategoryDrop = (e: DragEvent) => {
         </button>
       </div>
     </div>
-    <div 
+    <Draggable
+      v-if="sites.length > 0"
+      :list="sites"
       :class="['sites-grid', viewMode, { 'grid-drag-over': isGridDragOver }]"
+      item-key="id"
+      @start="handleDragStart"
+      @end="handleDragEnd"
+      @update="handleUpdate"
+      @add="handleAddFromOtherList"
+      :animation="200"
+      :ghost-class="'dragging'"
+      group="sites"
+    >
+      <template #item="{ element: site }">
+        <SiteCard
+          :site="site"
+          :current-env-id="currentEnvId"
+          :environments="environments"
+          :categories="categories"
+          :view-mode="viewMode"
+          @edit="(id) => emit('editSite', id)"
+          @delete="(id) => emit('deleteSite', id)"
+          @clone="(site) => emit('cloneSite', site)"
+          @move-to-category="(siteId, targetCatId) => emit('moveToCategory', siteId, targetCatId)"
+        />
+      </template>
+    </Draggable>
+    
+    <!-- 空分类时显示添加卡片 -->
+    <div 
+      v-else
+      :class="['sites-grid', viewMode, 'empty-category', { 'grid-drag-over': isGridDragOver }]"
       @dragover="handleDragOverEmpty"
       @dragleave="handleGridDragLeave"
       @drop="handleGridDrop"
     >
-      <!-- 空分类时显示添加卡片 -->
       <AddSiteCard
-        v-if="sites.length === 0"
         :category-name="categoryName"
         :view-mode="viewMode"
         @click="emit('addSite', categoryId)"
-      />
-      
-      <SiteCard
-        v-for="site in sites"
-        :key="site.id"
-        :site="site"
-        :current-env-id="currentEnvId"
-        :environments="environments"
-        :categories="categories"
-        :view-mode="viewMode"
-        :class="{ 'drag-over': dragOverSiteId === site.id }"
-        @drag-enter-site="isGridDragOver = false"
-        @edit="(id) => emit('editSite', id)"
-        @delete="(id) => emit('deleteSite', id)"
-        @clone="(site) => emit('cloneSite', site)"
-        @drag-start="(e, id, catId) => handleDragStart(e, id, catId)"
-        @drag-over="(e) => handleDragOver(e, site.id)"
-        @drag-leave="handleDragLeave"
-        @drop="(e) => handleDrop(e, site.id)"
-        @drag-end="handleDragEnd"
-        @move-to-category="(siteId, targetCatId) => emit('moveToCategory', siteId, targetCatId)"
       />
     </div>
   </div>

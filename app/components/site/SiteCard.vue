@@ -21,11 +21,6 @@ const emit = defineEmits<{
   edit: [id: string]
   delete: [id: string]
   clone: [site: Site]
-  dragStart: [e: DragEvent, id: string, categoryId: string | null]
-  dragOver: [e: DragEvent, id: string]
-  dragLeave: []
-  drop: [e: DragEvent]
-  dragEnd: [e: DragEvent]
   dragEnterSite: []
   moveToCategory: [siteId: string, targetCategoryId: string | null]
 }>()
@@ -48,30 +43,7 @@ const getUrlForEnv = (envId: string) => {
   const envUrl = urls.find((u: any) => u.environment_id === envId)
   return envUrl?.url || ''
 }
-const handleDragStart = (e: DragEvent) => {
-  if (e.dataTransfer) {
-    e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData('text/plain', props.site.id)
-  }
-  emit('dragStart', e, props.site.id, props.site.category_id)
-}
-
-// 处理拖拽进入（阻止冒泡，避免触发容器反馈）
-const handleDragEnter = (e: DragEvent) => {
-  e.stopPropagation()
-  // 通知父组件清除容器反馈
-  emit('dragEnterSite')
-}
-
-// 处理拖拽经过（阻止冒泡，避免触发容器反馈）
-const handleDragOver = (e: DragEvent) => {
-  e.preventDefault()
-  e.stopPropagation()
-  // 仍然需要通知父组件更新 dragOverSiteId
-  emit('dragOver', e, props.site.id)
-}
-
-// 处理拖拽开始
+// 处理点击
 const handleClick = (e: MouseEvent) => {
   // 执行跳转
   if (currentUrl.value) {
@@ -200,18 +172,11 @@ const handleContextMenu = (e: MouseEvent) => {
 
 <template>
   <div 
-    class="site-card" 
-    :class="{ 'compact': viewMode === 'compact' }"
+    class="site-card"
     draggable="true"
     :data-id="site.id"
-    @dragstart="handleDragStart"
-    @dragenter="handleDragEnter"
-    @dragover="handleDragOver"
-    @dragleave="emit('dragLeave')"
-    @drop="(e) => emit('drop', e)"
-    @dragend="(e) => emit('dragEnd', e)"
-    @contextmenu="handleContextMenu"
     @click="handleClick"
+    @contextmenu="handleContextMenu"
   >
     <SiteIcon 
       :site-name="site.name"
@@ -219,7 +184,7 @@ const handleContextMenu = (e: MouseEvent) => {
       :site-urls="site.site_urls"
       :title="site.remark"
     />
-    <div v-if="viewMode !== 'compact'" class="site-info">
+    <div class="site-info">
       <div class="site-name" :title="site.name">{{ site.name }}</div>
       <div v-if="site.remark" class="site-remark" :title="site.remark">{{ site.remark }}</div>
       <div class="site-url-wrapper">
@@ -237,11 +202,9 @@ const handleContextMenu = (e: MouseEvent) => {
         </button>
       </div>
     </div>
-    <div v-else class="site-name-compact" :title="site.name">{{ site.name }}</div>
     
     <!-- 常规模式下的菜单按钮 -->
     <button 
-      v-if="viewMode !== 'compact'"
       class="menu-trigger-btn"
       @click.stop="handleContextMenu"
       title="更多操作"

@@ -33,17 +33,23 @@ if (process.server) {
 }
 
 // 客户端 hydration
-if (process.client && appStore.sites.length === 0) {
-  await appStore.loadData()
-} else if (process.client) {
-  // 如果数据已从服务端预加载，从localStorage恢复环境ID
-  appStore.initCurrentEnv()
-  
-  // 验证恢复的环境ID是否有效，如果无效则使用第一个环境
-  if (!appStore.currentEnvId || !appStore.environments.some(e => e.id === appStore.currentEnvId)) {
-    const firstEnv = appStore.environments[0]
-    if (firstEnv) {
-      appStore.setCurrentEnv(firstEnv.id)
+if (process.client) {
+  // 如果数据为空,加载数据(loadData 内部会处理环境ID恢复)
+  if (appStore.sites.length === 0) {
+    await appStore.loadData()
+  } else {
+    // 数据已从服务端预加载,确保环境ID已恢复
+    // 如果 currentEnvId 还未设置,立即恢复
+    if (!appStore.currentEnvId) {
+      appStore.initCurrentEnv()
+    }
+    
+    // 验证恢复的环境ID是否有效
+    if (!appStore.currentEnvId || !appStore.environments.some(e => e.id === appStore.currentEnvId)) {
+      const firstEnv = appStore.environments[0]
+      if (firstEnv) {
+        appStore.setCurrentEnv(firstEnv.id)
+      }
     }
   }
 }
@@ -59,27 +65,27 @@ useHead({
 // 按分类分组的网站
 const sitesByCategory = computed(() => {
   const grouped: Record<string, { name: string; sites: typeof appStore.sites }> = {}
-  
+
   // 添加已知分类
   appStore.categories.forEach(cat => {
     grouped[cat.id] = { name: cat.name, sites: [] }
   })
-  
+
   // 添加未分类
   grouped['__uncategorized__'] = { name: '未分类', sites: [] }
-  
+
   // 分配网站到分类
   appStore.sites.forEach(site => {
     const catId = appStore.categories.some(c => c.id === site.category_id)
       ? site.category_id || '__uncategorized__'
       : '__uncategorized__'
-    
+
     if (!grouped[catId]) {
       grouped[catId] = { name: '未知分类', sites: [] }
     }
     grouped[catId].sites.push(site)
   })
-  
+
   return grouped
 })
 
@@ -105,7 +111,7 @@ const handleEditSite = (siteId: string) => {
 // 处理删除网站
 const handleDeleteSite = async (siteId: string) => {
   if (!confirm('确定删除此网站？')) return
-  
+
   try {
     const dataService = new DataService()
     await dataService.deleteSite(siteId)
@@ -129,7 +135,7 @@ const handleCloneSite = (site: typeof appStore.sites[0]) => {
       url: u.url
     })) || []
   }
-  
+
   // 打开添加模态框
   editingSiteId.value = null
   preCategoryId.value = site.category_id
@@ -140,23 +146,27 @@ const handleCloneSite = (site: typeof appStore.sites[0]) => {
 const handleReorderSites = async (categoryId: string, reorderedSites: typeof appStore.sites) => {
   try {
     const dataService = new DataService()
-    
-    // 批量更新排序到服务器
-    await dataService.batchUpdateSortOrder('sites', reorderedSites)
-    
-    // 直接更新本地数据，不重新加载
+
     // 创建一个新的 sites 数组，保持其他分类的站点不变
     const updatedSites = [...appStore.sites]
-    
+
+    reorderedSites.forEach((item, index) => {
+      item.sort_order = index * DRAG_SORT_STEP
+    })
+
     // 找到当前分类的所有站点 ID
     const reorderedIds = new Set(reorderedSites.map(s => s.id))
-    
+
     // 移除当前分类的旧站点
     const otherSites = updatedSites.filter(s => !reorderedIds.has(s.id))
-    
+
     // 合并：其他站点 + 新排序的站点
     appStore.sites = [...otherSites, ...reorderedSites]
-    
+
+    // 批量更新排序到服务器
+    await dataService.batchUpdateSortOrder('sites', reorderedSites)
+
+
     showToast('排序已更新')
   } catch (err: any) {
     showToast(err.message || '排序失败', true)
@@ -170,9 +180,16 @@ const handleDropCrossCategory = async (
   targetCategoryId: string,
   targetSiteId: string
 ) => {
+  console.log('[处理跨分类拖拽]', {
+    draggedSiteId,
+    sourceCategoryId,
+    targetCategoryId,
+    targetSiteId
+  })
+
   try {
     const dataService = new DataService()
-    
+
     // 获取目标分类中的所有站点（按排序）
     const targetSites = appStore.sites.filter(site => {
       if (targetCategoryId === '__uncategorized__') {
@@ -180,14 +197,20 @@ const handleDropCrossCategory = async (
       }
       return site.category_id === targetCategoryId
     }).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
-    
+
+    console.log('[目标分类站点]', targetSites.map(s => ({
+      id: s.id,
+      name: s.name,
+      sort_order: s.sort_order
+    })))
+
     // 计算新的排序值
     let newSortOrder: number
-    
+    debugger
     if (targetSiteId === '__append_to_end__') {
       // 添加到末尾
       if (targetSites.length === 0) {
-        newSortOrder = DRAG_SORT_STEP
+        newSortOrder = 0
       } else {
         const lastSortOrder = targetSites[targetSites.length - 1]?.sort_order || 0
         newSortOrder = lastSortOrder + DRAG_SORT_STEP
@@ -195,38 +218,64 @@ const handleDropCrossCategory = async (
     } else {
       // 插入到指定位置
       const targetIndex = targetSites.findIndex(s => s.id === targetSiteId)
-      
+
       if (targetSites.length === 0) {
-        newSortOrder = DRAG_SORT_STEP
-      } else if (targetIndex === 0) {
-        // 插入到第一个位置之前
-        newSortOrder = (targetSites[0]?.sort_order || 0) - DRAG_SORT_STEP
-      } else if (targetIndex > 0) {
-        // 插入到目标站点之前（即前一个站点之后）
-        const prevSortOrder = targetSites[targetIndex - 1]?.sort_order || 0
-        const currSortOrder = targetSites[targetIndex]?.sort_order || 0
-        newSortOrder = Math.floor((prevSortOrder + currSortOrder) / 2)
-      } else {
+        newSortOrder = 0
+      } else if (targetIndex === -1) {
         // 找不到目标站点，追加到最后
         const lastSortOrder = targetSites[targetSites.length - 1]?.sort_order || 0
         newSortOrder = lastSortOrder + DRAG_SORT_STEP
+      } else if (targetIndex === 0) {
+        // 插入到 targetSiteId 之前（即成为第一个）
+        newSortOrder = (targetSites[0]?.sort_order || 0) - DRAG_SORT_STEP
+      } else {
+        // 插入到 targetSiteId 之前（即前一个站点和 targetSiteId 之间）
+        const prevSortOrder = targetSites[targetIndex - 1]?.sort_order || 0
+        const currSortOrder = targetSites[targetIndex]?.sort_order || 0
+        newSortOrder = Math.floor((prevSortOrder + currSortOrder) / 2)
       }
     }
-    
-    // 更新站点分类和排序到服务器
+    console.log('[计算的新排序值]', newSortOrder)
+
+    // 更新本地数据
+    const activeSite = appStore.sites.find(s => s.id === draggedSiteId)
+    if(!activeSite) return;
+      activeSite.category_id = targetCategoryId === '__uncategorized__' ? null : targetCategoryId
+      activeSite.sort_order = newSortOrder
+
+      // 创建一个新的 sites 数组，保持其他分类的站点不变
+      const updatedSites = [...appStore.sites]
+      const reorderedSites = updatedSites.filter(s => s.category_id === activeSite.category_id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+
+      reorderedSites.forEach((item, index) => {
+        item.sort_order = index * DRAG_SORT_STEP
+      })
+
+      // 找到当前分类的所有站点 ID
+      const reorderedIds = new Set(reorderedSites.map(s => s.id))
+
+      // 移除当前分类的旧站点
+      const otherSites = updatedSites.filter(s => !reorderedIds.has(s.id))
+
+      // 合并：其他站点 + 新排序的站点
+      appStore.sites = [...otherSites, ...reorderedSites]
+
+    // // 更新站点分类和排序到服务器
     await dataService.moveSiteToCategory(
-      draggedSiteId, 
-      targetCategoryId === '__uncategorized__' ? null : targetCategoryId, 
+      draggedSiteId,
+      targetCategoryId === '__uncategorized__' ? null : targetCategoryId,
       newSortOrder
     )
-    
-    // 重新加载数据以确保顺序正确
+    await dataService.batchUpdateSortOrder('sites', reorderedSites)
+        
+
+    // // 重新加载数据以确保顺序正确
     await appStore.refreshData()
-    
-    showToast('站点已移动')
+
+    showToast('操作成功')
   } catch (err: any) {
     console.error('跨分类拖拽失败:', err)
-    showToast(err.message || '移动站点失败', true)
+    showToast(err.message || '操作失败', true)
   }
 }
 
@@ -234,7 +283,7 @@ const handleDropCrossCategory = async (
 const handleMoveToCategory = async (siteId: string, targetCategoryId: string | null) => {
   try {
     const dataService = new DataService()
-    
+
     // 获取目标分类中的所有站点（按排序）
     const targetSites = appStore.sites.filter(site => {
       if (!targetCategoryId) {
@@ -242,7 +291,7 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
       }
       return site.category_id === targetCategoryId
     }).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
-    
+
     // 计算新的排序值（添加到末尾）
     let newSortOrder: number
     if (targetSites.length === 0) {
@@ -251,13 +300,13 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
       const lastSortOrder = targetSites[targetSites.length - 1]?.sort_order || 0
       newSortOrder = lastSortOrder + DRAG_SORT_STEP
     }
-    
+
     // 更新站点分类和排序到服务器
     await dataService.moveSiteToCategory(siteId, targetCategoryId, newSortOrder)
-    
+
     // 重新加载数据
     await appStore.refreshData()
-    
+
     showToast('站点已移动')
   } catch (err: any) {
     console.error('移动站点失败:', err)
@@ -312,61 +361,43 @@ const handleToggleTheme = () => {
         <!-- 桌面端环境切换 -->
         <div class="header-env desktop-only">
           <ClientOnly>
-            <EnvSwitcher
-              :environments="appStore.environments"
-              :current-env-id="appStore.currentEnvId"
-              @change="handleEnvChange"
-            />
+            <EnvSwitcher :environments="appStore.environments" :current-env-id="appStore.currentEnvId"
+              @change="handleEnvChange" />
           </ClientOnly>
         </div>
       </div>
-      
+
       <!-- 中间：移动端环境切换 -->
       <div class="header-center mobile-only">
         <ClientOnly>
-          <EnvSwitcher
-            :environments="appStore.environments"
-            :current-env-id="appStore.currentEnvId"
-            @change="handleEnvChange"
-          />
+          <EnvSwitcher :environments="appStore.environments" :current-env-id="appStore.currentEnvId"
+            @change="handleEnvChange" />
         </ClientOnly>
       </div>
-      
+
       <!-- 右侧：操作按钮 -->
       <div class="header-right">
         <!-- 添加按钮 -->
         <button class="btn btn-primary" @click="handleAddSite('')">
           <Icon icon="mdi:plus" :width="18" :height="18" /><span class="btn-text">添加</span>
         </button>
-        
+
         <!-- 桌面端：直接显示按钮和用户信息 -->
         <div class="header-actions desktop-only">
-          <button 
-            class="btn btn-icon" 
-            @click="handleOpenManage"
-            title="管理分类和环境"
-          >
+          <button class="btn btn-icon" @click="handleOpenManage" title="管理分类和环境">
             <Icon icon="mdi:cog" :width="20" :height="20" />
           </button>
-          <button 
-            class="btn btn-icon" 
-            @click="toggleTheme"
-            :title="theme === 'dark' ? '切换到亮色主题' : '切换到暗色主题'"
-          >
+          <button class="btn btn-icon" @click="toggleTheme" :title="theme === 'dark' ? '切换到亮色主题' : '切换到暗色主题'">
             <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="20" :height="20" />
           </button>
         </div>
-        
+
         <!-- 移动端：更多菜单 -->
         <div class="more-menu-wrapper mobile-only" @click.stop>
-          <button 
-            class="btn btn-icon more-menu-btn" 
-            @click="toggleMoreMenu"
-            title="更多选项"
-          >
+          <button class="btn btn-icon more-menu-btn" @click="toggleMoreMenu" title="更多选项">
             <Icon icon="mdi:dots-vertical" :width="20" :height="20" />
           </button>
-          
+
           <!-- 下拉菜单 -->
           <div v-show="showMoreMenu" class="more-dropdown">
             <button @click="handleOpenManage">
@@ -374,7 +405,8 @@ const handleToggleTheme = () => {
               <span>管理设置</span>
             </button>
             <button @click="handleToggleTheme">
-              <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18" :height="18" />
+              <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18"
+                :height="18" />
               <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
             </button>
           </div>
@@ -387,48 +419,27 @@ const handleToggleTheme = () => {
       <div v-if="appStore.isLoading" class="loading">
         正在加载数据...
       </div>
-      
+
       <div v-else-if="!appStore.sites.length" class="empty">
         暂无数据，点击右上角添加
       </div>
-      
+
       <template v-else>
         <!-- 渲染已知分类 -->
-        <CategorySection
-          v-for="cat in appStore.categories"
-          :key="cat.id"
-          :category-name="cat.name"
-          :category-id="cat.id"
-          :sites="sitesByCategory[cat.id]?.sites || []"
-          :current-env-id="appStore.currentEnvId"
-          :environments="appStore.environments"
-          :categories="appStore.categories"
-          @add-site="handleAddSite"
-          @edit-site="handleEditSite"
-          @delete-site="handleDeleteSite"
-          @clone-site="handleCloneSite"
-          @reorder-sites="handleReorderSites"
-          @drop-cross-category="handleDropCrossCategory"
-          @move-to-category="handleMoveToCategory"
-        />
-        
+        <CategorySection v-for="cat in appStore.categories" :key="cat.id" :category-name="cat.name"
+          :category-id="cat.id" :sites="sitesByCategory[cat.id]?.sites || []" :current-env-id="appStore.currentEnvId"
+          :environments="appStore.environments" :categories="appStore.categories" @add-site="handleAddSite"
+          @edit-site="handleEditSite" @delete-site="handleDeleteSite" @clone-site="handleCloneSite"
+          @reorder-sites="handleReorderSites" @drop-cross-category="handleDropCrossCategory"
+          @move-to-category="handleMoveToCategory" />
+
         <!-- 渲染未分类 -->
-        <CategorySection
-          v-if="sitesByCategory['__uncategorized__']?.sites.length"
-          category-name="未分类"
-          category-id="__uncategorized__"
-          :sites="sitesByCategory['__uncategorized__'].sites"
-          :current-env-id="appStore.currentEnvId"
-          :environments="appStore.environments"
-          :categories="appStore.categories"
-          @add-site="handleAddSite"
-          @edit-site="handleEditSite"
-          @delete-site="handleDeleteSite"
-          @clone-site="handleCloneSite"
-          @reorder-sites="handleReorderSites"
-          @drop-cross-category="handleDropCrossCategory"
-          @move-to-category="handleMoveToCategory"
-        />
+        <CategorySection v-if="sitesByCategory['__uncategorized__']?.sites.length" category-name="未分类"
+          category-id="__uncategorized__" :sites="sitesByCategory['__uncategorized__'].sites"
+          :current-env-id="appStore.currentEnvId" :environments="appStore.environments"
+          :categories="appStore.categories" @add-site="handleAddSite" @edit-site="handleEditSite"
+          @delete-site="handleDeleteSite" @clone-site="handleCloneSite" @reorder-sites="handleReorderSites"
+          @drop-cross-category="handleDropCrossCategory" @move-to-category="handleMoveToCategory" />
       </template>
     </main>
 
@@ -436,21 +447,10 @@ const handleToggleTheme = () => {
     <Toast />
 
     <!-- 网站模态框 -->
-    <SiteModal
-      v-model="showSiteModal"
-      :site-id="editingSiteId"
-      :pre-category-id="preCategoryId"
-      :clone-data="cloneData"
-      :categories="appStore.categories"
-      :environments="appStore.environments"
-      @saved="handleModalSaved"
-    />
+    <SiteModal v-model="showSiteModal" :site-id="editingSiteId" :pre-category-id="preCategoryId" :clone-data="cloneData"
+      :categories="appStore.categories" :environments="appStore.environments" @saved="handleModalSaved" />
 
     <!-- 管理模态框 -->
-    <ManageModal
-      v-model="showManageModal"
-      :categories="appStore.categories"
-      :environments="appStore.environments"
-    />
+    <ManageModal v-model="showManageModal" :categories="appStore.categories" :environments="appStore.environments" />
   </div>
 </template>

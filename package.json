@@ -29,7 +29,8 @@
     "fluid-dnd": "^2.6.3",
     "nuxt": "^4.4.2",
     "pinia": "^3.0.4",
-    "reka-ui": "^2.9.6"
+    "reka-ui": "^2.9.6",
+    "vuedraggable": "^4.1.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
