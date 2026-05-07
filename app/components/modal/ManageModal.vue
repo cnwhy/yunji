@@ -4,7 +4,7 @@ import { DataService } from '~/services/dataService'
 import ColorPicker from '~/components/common/ColorPicker.vue'
 import { Icon } from '@iconify/vue'
 import Dialog from '~/components/common/Dialog.vue'
-import { useDragAndDrop } from 'fluid-dnd/vue'
+import draggable from 'vuedraggable'
 
 // 预设颜色选项（鲜亮且对比明显的颜色）
 const colorOptions = [
@@ -147,46 +147,9 @@ const editingId = ref<string | null>(null)
 const editingName = ref('')
 const editingColor = ref('#6366f1')
 
-// 使用 fluid-dnd 的本地响应式数据
+// 使用本地响应式数据
 const localCategories = ref<Category[]>([])
 const localEnvironments = ref<Environment[]>([])
-
-// 初始化 fluid-dnd（使用 draggingClass 而不是改变 DOM 结构）
-const [categoryListRef] = useDragAndDrop(localCategories, {
-  direction: 'vertical',
-  animationDuration: 200, // 动画持续时间
-  draggingClass: 'dragging', // 拖拽时添加的 CSS 类
-  handlerSelector: '.draggable', // 明确指定可拖拽元素的 CSS 选择器
-  onDragEnd: async () => {
-    // 拖拽结束后批量更新排序
-    try {
-      const dataService = new DataService()
-      await dataService.batchUpdateSortOrder('categories', localCategories.value)
-      await appStore.refreshData()
-      showToast('分类排序已更新')
-    } catch (err: any) {
-      showToast(err.message || '排序失败', true)
-    }
-  }
-})
-
-const [envListRef] = useDragAndDrop(localEnvironments, {
-  direction: 'vertical',
-  animationDuration: 200, // 动画持续时间
-  draggingClass: 'dragging', // 拖拽时添加的 CSS 类
-  handlerSelector: '.draggable', // 明确指定可拖拽元素的 CSS 选择器
-  onDragEnd: async () => {
-    // 拖拽结束后批量更新排序
-    try {
-      const dataService = new DataService()
-      await dataService.batchUpdateSortOrder('environments', localEnvironments.value)
-      await appStore.refreshData()
-      showToast('环境排序已更新')
-    } catch (err: any) {
-      showToast(err.message || '排序失败', true)
-    }
-  }
-})
 
 // 监听 props 变化，同步到本地数据
 watch(() => props.categories, (newVal) => {
@@ -196,6 +159,30 @@ watch(() => props.categories, (newVal) => {
 watch(() => props.environments, (newVal) => {
   localEnvironments.value = [...newVal]
 }, { immediate: true, deep: true })
+
+// vuedraggable 拖拽结束处理 - 分类
+async function onCategoryDragEnd() {
+  try {
+    const dataService = new DataService()
+    await dataService.batchUpdateSortOrder('categories', localCategories.value)
+    await appStore.refreshData()
+    showToast('分类排序已更新')
+  } catch (err: any) {
+    showToast(err.message || '排序失败', true)
+  }
+}
+
+// vuedraggable 拖拽结束处理 - 环境
+async function onEnvDragEnd() {
+  try {
+    const dataService = new DataService()
+    await dataService.batchUpdateSortOrder('environments', localEnvironments.value)
+    await appStore.refreshData()
+    showToast('环境排序已更新')
+  } catch (err: any) {
+    showToast(err.message || '排序失败', true)
+  }
+}
 
 // 关闭模态框
 function handleClose() {
@@ -377,83 +364,95 @@ async function handleDeleteItem(type: 'category' | 'env', id: string, name: stri
         
           <!-- 分类列表 -->
           <template v-if="activeTab === 'categories'">
-            <div ref="categoryListRef" class="manage-list">
-              <div 
-                v-for="(cat, index) in localCategories" 
-                :key="cat.id"
-                :index="index"
-                class="manage-item draggable"
-              >
-                <template v-if="editingId === cat.id">
-                  <input 
-                    v-model="editingName" 
-                    class="item-input" 
-                    type="text"
-                    @keyup.enter="saveRename(cat.id)"
-                    @keyup.escape="cancelRename"
-                    autofocus
-                  >
-                  <div class="item-actions" style="opacity: 1;">
-                    <button class="action-btn" @click="saveRename(cat.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
-                    <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
-                  </div>
-                </template>
-                <template v-else>
-                  <span class="item-name">{{ cat.name }}</span>
-                  <div class="item-actions">
-                    <button class="action-btn" @click="startRename(cat.id, cat.name)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
-                    <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
-                  </div>
-                </template>
-              </div>
-            </div>
-          </template>
-
-          <!-- 环境列表 -->
-          <template v-else-if="activeTab === 'environments'">
-            <div ref="envListRef" class="manage-list">
-              <div 
-                v-for="(env, index) in localEnvironments" 
-                :key="env.id"
-                :index="index"
-                class="manage-item draggable"
-              >
-                <template v-if="editingId === env.id">
-                  <div style="display: flex; gap: 8px; align-items: center; flex: 1;">
-                    <!-- 颜色选择（放在左边） -->
-                    <ColorPicker 
-                      v-model="editingColor"
-                      :color-options="colorOptions"
-                      style="--color-picker-size: 30px"
-                    />
-                    
+            <draggable
+              v-model="localCategories"
+              item-key="id"
+              class="manage-list"
+              @end="onCategoryDragEnd"
+              :animation="200"
+              handle=".draggable"
+            >
+              <template #item="{ element: cat, index }">
+                <div 
+                  class="manage-item draggable"
+                >
+                  <template v-if="editingId === cat.id">
                     <input 
                       v-model="editingName" 
                       class="item-input" 
                       type="text"
-                      @keyup.enter="saveRename(env.id)"
+                      @keyup.enter="saveRename(cat.id)"
                       @keyup.escape="cancelRename"
                       autofocus
-                      style="flex: 1;"
                     >
-                  </div>
-                  <div class="item-actions" style="opacity: 1;">
-                    <button class="action-btn" @click="saveRename(env.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
-                    <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
-                  </div>
-                </template>
-                <template v-else>
-                  <span class="item-name">
-                    <span :style="{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '50%', background: env.color, marginRight: '8px' }"></span>
-                    {{ env.name }}
-                  </span>
-                  <div class="item-actions">
-                    <button class="action-btn" @click="startRename(env.id, env.name, env.color)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
-                    <button class="action-btn del" @click="handleDeleteItem('env', env.id, env.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
-                  </div>
-                </template>
-              </div>
-            </div>
+                    <div class="item-actions" style="opacity: 1;">
+                      <button class="action-btn" @click="saveRename(cat.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
+                      <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <span class="item-name">{{ cat.name }}</span>
+                    <div class="item-actions">
+                      <button class="action-btn" @click="startRename(cat.id, cat.name)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
+                      <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+                    </div>
+                  </template>
+                </div>
+              </template>
+            </draggable>
+          </template>
+
+          <!-- 环境列表 -->
+          <template v-else-if="activeTab === 'environments'">
+            <draggable
+              v-model="localEnvironments"
+              item-key="id"
+              class="manage-list"
+              @end="onEnvDragEnd"
+              :animation="200"
+              handle=".draggable"
+            >
+              <template #item="{ element: env, index }">
+                <div 
+                  class="manage-item draggable"
+                >
+                  <template v-if="editingId === env.id">
+                    <div style="display: flex; gap: 8px; align-items: center; flex: 1;">
+                      <!-- 颜色选择（放在左边） -->
+                      <ColorPicker 
+                        v-model="editingColor"
+                        :color-options="colorOptions"
+                        style="--color-picker-size: 30px"
+                      />
+                      
+                      <input 
+                        v-model="editingName" 
+                        class="item-input" 
+                        type="text"
+                        @keyup.enter="saveRename(env.id)"
+                        @keyup.escape="cancelRename"
+                        autofocus
+                        style="flex: 1;"
+                      >
+                    </div>
+                    <div class="item-actions" style="opacity: 1;">
+                      <button class="action-btn" @click="saveRename(env.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
+                      <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <span class="item-name">
+                      <span :style="{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '50%', background: env.color, marginRight: '8px' }"></span>
+                      {{ env.name }}
+                    </span>
+                    <div class="item-actions">
+                      <button class="action-btn" @click="startRename(env.id, env.name, env.color)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
+                      <button class="action-btn del" @click="handleDeleteItem('env', env.id, env.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+                    </div>
+                  </template>
+                </div>
+              </template>
+            </draggable>
           </template>
 
         <!-- 添加新项目（只在分类和环境标签页显示） -->
@@ -534,13 +533,12 @@ async function handleDeleteItem(type: 'category' | 'env', id: string, name: stri
 </template>
 
 <style scoped>
-/* fluid-dnd 拖拽样式 */
+/* vuedraggable 拖拽样式 */
 /* .draggable 和 .dragging 的样式已在全局 main.css 中定义 */
 
-/* 拖拽列表容器 - 创建独立的坐标系统 */
+/* 拖拽列表容器 */
 .manage-list {
-  /* 使用 transform: translateZ(0) 创建新的层叠上下文 */
-  /* 这样可以隔离父级 Dialog 的 transform 影响 */
-  transform: translateZ(0);
+  /* 确保拖拽正常工作 */
+  min-height: 50px;
 }
 </style>

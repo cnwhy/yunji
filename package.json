@@ -26,7 +26,6 @@
     "@imengyu/vue3-context-menu": "^1.5.4",
     "@pinia/nuxt": "^0.11.3",
     "better-sqlite3": "^12.9.0",
-    "fluid-dnd": "^2.6.3",
     "nuxt": "^4.4.2",
     "pinia": "^3.0.4",
     "reka-ui": "^2.9.6",

@@ -1120,7 +1120,6 @@ body {
   gap: 10px;
   cursor: grab;
   border: 1px solid var(--border);
-  /* 移除 transition，避免干扰 fluid-dnd 动画 */
   position: relative; /* 确保拖拽定位正确 */
 }
 
@@ -1131,6 +1130,24 @@ body {
 .manage-item.dragging {
   opacity: 0.4;
   border: 2px dashed var(--primary);
+  background: rgba(59, 130, 246, 0.05);
+}
+
+/* vuedraggable 拖拽时的样式 */
+.manage-item.sortable-ghost {
+  opacity: 0.5;
+  background: var(--bg-input);
+  border: 2px dashed var(--primary);
+  margin: -1px 0;
+}
+
+.manage-item.sortable-drag {
+  opacity: 0.9;
+  background: var(--bg-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  transform: scale(1.02);
+  cursor: grabbing;
+  z-index: 1000;
 }
 
 .manage-item .item-name {
