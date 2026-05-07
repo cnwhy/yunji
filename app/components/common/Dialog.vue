@@ -54,7 +54,13 @@ function handleOpenChange(value: boolean) {
           {{ title }}
         </DialogTitle>
         
-        <slot />
+        <div class="dialog-body">
+          <slot />
+        </div>
+        
+        <div v-if="$slots.footer" class="dialog-footer">
+          <slot name="footer" />
+        </div>
         
         <DialogClose class="dialog-close-btn" aria-label="关闭">
           <Icon icon="mdi:close" :width="20" :height="20" />
@@ -87,7 +93,8 @@ function handleOpenChange(value: boolean) {
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
   border: 1px solid var(--border);
   max-height: 90vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   animation: contentShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 101;
 }
@@ -102,6 +109,20 @@ function handleOpenChange(value: boolean) {
   font-weight: 600;
   color: var(--text);
   padding-right: 32px;
+  flex-shrink: 0;
+}
+
+.dialog-body {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.dialog-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .dialog-close-btn {

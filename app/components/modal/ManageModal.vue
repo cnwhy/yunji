@@ -522,12 +522,14 @@ async function handleDeleteItem(type: 'category' | 'env', id: string, name: stri
           💡 提示：拖动项目可以调整顺序
         </div>
 
-    <!-- 完成按钮 -->
-    <div class="modal-actions">
-      <button class="btn btn-primary" @click="handleClose">
-        完成
-      </button>
-    </div>
+    <template #footer>
+      <!-- 完成按钮 -->
+      <div class="modal-actions">
+        <button class="btn btn-primary" @click="handleClose">
+          完成
+        </button>
+      </div>
+    </template>
   </Dialog>
 </template>
 

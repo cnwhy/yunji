@@ -431,25 +431,27 @@ async function handleConvertToDataUrl() {
               </button>
             </div>
           </div>
+      </form>
 
-      <!-- 操作按钮 -->
-      <div class="modal-actions">
-        <button 
-          type="button" 
-          class="btn" 
-          @click="handleClose"
-          style="background: var(--bg-input); color: var(--text);"
-        >
-          取消
-        </button>
-        <button 
-          type="submit" 
-          class="btn btn-primary"
-        >
-          保存
-        </button>
-      </div>
-    </form>
+      <template #footer>
+        <div class="modal-actions">
+          <button 
+            type="button" 
+            class="btn" 
+            @click="handleClose"
+            style="background: var(--bg-input); color: var(--text);"
+          >
+            取消
+          </button>
+          <button 
+            type="submit" 
+            class="btn btn-primary"
+            @click="handleSave"
+          >
+            保存
+          </button>
+        </div>
+      </template>
   </Dialog>
 </template>
 

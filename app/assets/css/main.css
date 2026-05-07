@@ -672,7 +672,7 @@ body {
 
 .site-card.dragging {
   opacity: 0.5;
-  outline: 3px dashed var(--primary);
+  outline: 2px dashed var(--primary);
   transform: scale(0.95) rotate(1deg);
   cursor: grabbing;
   box-shadow: 0 12px 24px rgba(59, 130, 246, 0.3);
@@ -1102,7 +1102,6 @@ body {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 24px;
 }
 
 .manage-list {
