@@ -34,5 +34,18 @@ export default defineNuxtConfig({
         { name: 'description', content: '云笈 - 一个现代化的动态导航管理工具，收藏珍贵网络资源的数字书箱' }
       ]
     }
+  },
+  
+  // Vite 配置 - 生产环境移除 debug 代码
+  vite: {
+    build: {
+      minify: 'terser',
+      terserOptions: {
+        compress: {
+          drop_console: true,  // 移除 console.log
+          drop_debugger: true  // 移除 debugger
+        }
+      }
+    }
   }
 })

@@ -7,7 +7,7 @@
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
-    "preview": "nuxt preview",
+    "preview": "nuxt preview --port 4000",
     "postinstall": "nuxt prepare",
     "init-db": "node init-db.mjs",
     "test-db": "node test-db.mjs",
@@ -34,6 +34,7 @@
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^25.6.0",
+    "terser": "^5.47.1",
     "typescript": "^6.0.2"
   }
 }
