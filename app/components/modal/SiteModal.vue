@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { Site, Category, Environment } from '~/types/database'
-import { getFavicon } from '~/composables/useUtils'
 import { DataService } from '~/services/dataService'
 import { getAllUrlSuggestions } from '~/composables/useUrlAutoFill'
 import { useIconAnalyzer } from '~/composables/useIconAnalyzer'
 import { Icon } from '@iconify/vue'
 import Dialog from '~/components/common/Dialog.vue'
 import EnvUrlRow from '~/components/common/EnvUrlRow.vue'
+import IconifyPicker from '~/components/common/IconifyPicker.vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -49,6 +49,82 @@ const form = ref({
 const iconPreview = computed(() => {
   // return form.value.icon || getFavicon(form.value.urls[appStore.currentEnvId || ''] || '')
   return form.value.icon
+})
+
+// 解析预览图标（用于区分 Iconify、SVG 和普通图片）
+const previewIconType = computed(() => {
+  const icon = form.value.icon
+  
+  if (!icon) {
+    return 'default'
+  }
+  
+  // 检查是否是 SVG data URL
+  if (icon.startsWith('data:image/svg+xml')) {
+    return 'svg'
+  }
+  
+  if (icon.startsWith('data:') || icon.startsWith('http')) {
+    return 'image'
+  }
+  
+  const parts = icon.split(':')
+  if (parts.length >= 2) {
+    const commonPrefixes = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'carbon', 'ph', 'lucide', 'emojione', 'twemoji', 'noto']
+    const prefix = parts[0]?.toLowerCase() || ''
+    
+    // 只要有 prefix:name 格式，且不是 URL，就认为是 Iconify
+    if (parts.length === 3 || commonPrefixes.includes(prefix) || !icon.includes('/')) {
+      return 'iconify'
+    }
+  }
+  
+  return 'image'
+})
+
+const previewIconName = computed(() => {
+  if (previewIconType.value === 'iconify') {
+    return form.value.icon.split(':').slice(0, 2).join(':')
+  }
+  return ''
+})
+
+const previewIconColor = computed(() => {
+  if (previewIconType.value === 'iconify') {
+    const parts = form.value.icon.split(':')
+    return parts[2] || ''
+  }
+  return ''
+})
+
+// 提取 SVG 内容（如果是 SVG data URL）
+const previewSvgContent = computed(() => {
+  if (previewIconType.value !== 'svg') {
+    return ''
+  }
+  
+  const icon = form.value.icon
+  let svgContent = ''
+  
+  if (icon.includes('base64,')) {
+    // base64 编码的 SVG
+    const parts = icon.split('base64,')
+    if (parts.length > 1 && parts[1]) {
+      try {
+        svgContent = atob(parts[1])
+      } catch (e) {
+        console.warn('[SiteModal] Base64 SVG 解码失败:', e)
+      }
+    }
+  } else {
+    // URL 编码的 SVG
+    const prefixEnd = icon.indexOf(',')
+    if (prefixEnd !== -1) {
+      svgContent = decodeURIComponent(icon.substring(prefixEnd + 1))
+    }
+  }
+  
+  return svgContent
 })
 
 // 默认图标
@@ -394,16 +470,46 @@ async function handleConvertToDataUrl() {
               <input 
                 id="siteIcon"
                 v-model="form.icon" 
-                type="url" 
-                placeholder="留空则自动获取"
+                type="text" 
+                placeholder="留空则自动获取，或使用 Iconify 图标"
                 style="flex: 1;"
               >
-              <img 
-                :src="iconPreview || defaultIcon" 
-                class="icon-preview"
-                alt="图标预览"
-                style="margin-left: 0;"
-              >
+              
+              <!-- 图标预览 -->
+              <IconifyPicker v-model="form.icon">
+                <template #trigger="{ openModal }">
+                  <div class="icon-preview-wrapper" @click="openModal" style="cursor: pointer;" title="点击选择 Iconify 图标">
+                    <!-- Iconify 图标预览 -->
+                    <div 
+                      v-if="previewIconType === 'iconify'"
+                      class="icon-preview iconify-preview"
+                    >
+                      <Icon 
+                        :icon="previewIconName" 
+                        width="100%" 
+                        height="100%" 
+                        :style="{ color: previewIconColor || undefined }"
+                      />
+                    </div>
+                    
+                    <!-- SVG Data URL 预览 - 直接嵌入 SVG -->
+                    <div 
+                      v-else-if="previewIconType === 'svg'"
+                      class="icon-preview svg-preview"
+                      v-html="previewSvgContent"
+                    />
+                    
+                    <!-- 普通图片预览 -->
+                    <img 
+                      v-else
+                      :src="iconPreview || defaultIcon" 
+                      class="icon-preview"
+                      alt="图标预览"
+                    >
+                  </div>
+                </template>
+              </IconifyPicker>
+              
               <button
                 type="button"
                 class="btn"
@@ -429,6 +535,9 @@ async function handleConvertToDataUrl() {
                   :class="{ 'animate-spin': isConvertingIcon }"
                 />
               </button>
+            </div>
+            <div class="form-hint">
+              💡 提示：点击预览图标可选择 Iconify 图标，格式为 图标名:颜色
             </div>
           </div>
       </form>
@@ -457,4 +566,53 @@ async function handleConvertToDataUrl() {
 
 <style scoped>
 /* 样式已在 main.css 中定义 */
+
+.icon-preview-wrapper {
+  position: relative;
+}
+
+.icon-preview {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  padding: 4px;
+  object-fit: contain;
+}
+
+.iconify-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  padding: 4px;
+  background: transparent;
+}
+
+/* SVG 预览容器 */
+.svg-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  padding: 4px;
+  background: transparent;
+}
+
+/* SVG 内容自适应 */
+.svg-preview :deep(svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.form-hint {
+  font-size: 0.8em;
+  color: var(--text-light);
+  margin-top: 4px;
+}
 </style>

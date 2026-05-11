@@ -1,3 +1,0 @@
-iconify
-reka-ui
-tailwindcss

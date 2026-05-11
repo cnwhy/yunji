@@ -7,12 +7,16 @@ const props = withDefaults(defineProps<{
   title?: string
   description?: string
   maxWidth?: string
+  height?: string
+  scrollable?: boolean
   closeOnOverlayClick?: boolean
 }>(), {
   modelValue: false,
   title: '',
   description: '',
   maxWidth: '480px',
+  height: 'auto',
+  scrollable: true,
   closeOnOverlayClick: false
 })
 
@@ -43,7 +47,7 @@ function handleOpenChange(value: boolean) {
       <DialogOverlay class="dialog-overlay" />
       <DialogContent 
         class="dialog-content" 
-        :style="{ maxWidth }"
+        :style="{ maxWidth, height: height !== 'auto' ? height : undefined }"
         @pointer-down-outside="(event) => {
           if (!closeOnOverlayClick) {
             event.preventDefault()
@@ -54,7 +58,7 @@ function handleOpenChange(value: boolean) {
           {{ title }}
         </DialogTitle>
         
-        <div class="dialog-body">
+        <div class="dialog-body" :class="{ 'dialog-body-scrollable': scrollable }">
           <slot />
         </div>
         
@@ -99,6 +103,11 @@ function handleOpenChange(value: boolean) {
   z-index: 101;
 }
 
+/* 当设置了固定高度时，覆盖 max-height */
+.dialog-content[style*="height"] {
+  max-height: none;
+}
+
 .dialog-content:focus {
   outline: none;
 }
@@ -114,8 +123,12 @@ function handleOpenChange(value: boolean) {
 
 .dialog-body {
   flex: 1;
-  overflow-y: auto;
   min-height: 0;
+}
+
+/* 只有当 scrollable 为 true 时才允许滚动 */
+.dialog-body-scrollable {
+  overflow-y: auto;
 }
 
 .dialog-footer {

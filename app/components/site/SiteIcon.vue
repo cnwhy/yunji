@@ -3,6 +3,7 @@ import { getFavicon } from '~/composables/useUtils'
 import { useTheme } from '~/composables/useTheme'
 import { useIconAnalyzer } from '~/composables/useIconAnalyzer'
 import { watch, ref, computed } from 'vue'
+import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
   siteName: string
@@ -67,6 +68,72 @@ const generateLetterIcon = (name: string, currentTheme: 'light' | 'dark'): strin
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
+// 解析 icon 字段，判断是否为 Iconify 格式
+const parsedIcon = computed(() => {
+  const icon = props.siteIcon
+  
+  if (!icon) {
+    return { type: 'none', name: '', color: '', svgContent: '' }
+  }
+  
+  // 如果是 data URL，检查是否是 SVG
+  if (icon.startsWith('data:')) {
+    // 检查是否是 SVG 格式
+    if (icon.startsWith('data:image/svg+xml')) {
+      // 提取 SVG 内容（去掉 data:image/svg+xml;base64, 或 data:image/svg+xml, 前缀）
+      let svgContent = ''
+      if (icon.includes('base64,')) {
+        // base64 编码的 SVG
+        const parts = icon.split('base64,')
+        if (parts.length > 1 && parts[1]) {
+          try {
+            svgContent = atob(parts[1])
+          } catch (e) {
+            console.warn('[SiteIcon] Base64 SVG 解码失败:', e)
+          }
+        }
+      } else {
+        // URL 编码的 SVG
+        const prefixEnd = icon.indexOf(',')
+        if (prefixEnd !== -1) {
+          svgContent = decodeURIComponent(icon.substring(prefixEnd + 1))
+        }
+      }
+      
+      if (svgContent) {
+        return { type: 'svg', name: '', color: '', svgContent }
+      }
+    }
+    // 其他格式的 data URL，当作普通图片
+    return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
+  }
+  
+  // 如果是 http URL，当作普通图片
+  if (icon.startsWith('http')) {
+    return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
+  }
+  
+  // 尝试解析 Iconify 格式: iconName:color 或 iconName
+  const parts = icon.split(':')
+  if (parts.length >= 2) {
+    // 检查是否是有效的 iconify 格式 (prefix:name 或 prefix:name:color)
+    const potentialIconName = parts.slice(0, 2).join(':')
+    const color = parts[2] || ''
+    
+    // 验证：如果有3个部分（带颜色），或者是常见的前缀，都认为是 Iconify 格式
+    const commonPrefixes = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'carbon', 'ph', 'lucide', 'emojione', 'twemoji', 'noto']
+    const prefix = parts[0]?.toLowerCase() || ''
+    
+    // 只要有 prefix:name 格式，且不是 URL，就认为是 Iconify
+    if (parts.length === 3 || commonPrefixes.includes(prefix) || !icon.includes('/')) {
+      return { type: 'iconify', name: potentialIconName, color, svgContent: '' }
+    }
+  }
+  
+  // 如果不是标准格式，当作普通 URL 处理
+  return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
+})
+
 // 计算最终显示的图标 - 响应式，会根据主题变化而更新
 const displayIcon = ref<string>('')
 const notDefIcon = ref<boolean>(false);
@@ -78,6 +145,11 @@ const letterIcon = computed(() => {
 
 // 异步加载图标的函数
 const loadIconAsync = async () => {
+  
+  // 如果是 Iconify 图标，不需要异步加载
+  if (parsedIcon.value.type === 'iconify') {
+    return
+  }
   
   // 首先显示垫底图标
   if (props.siteIcon) {
@@ -92,7 +164,7 @@ const loadIconAsync = async () => {
     let iconToTry: string | null = null
     
     // 优先级1: 如果有自定义图标，直接使用
-    if (props.siteIcon) {
+    if (props.siteIcon && parsedIcon.value.type === 'image') {
       iconToTry = props.siteIcon
     } 
     // 优先级2: 如果有 URLs，并发请求，取最快成功的那个
@@ -200,7 +272,29 @@ watch(
 </script>
 
 <template>
+  <!-- Iconify 图标 -->
+  <div 
+    v-if="parsedIcon.type === 'iconify'"
+    class="site-icon iconify-wrapper"
+  >
+    <Icon 
+      :icon="parsedIcon.name" 
+      width="100%" 
+      height="100%" 
+      :style="{ color: parsedIcon.color || undefined }"
+    />
+  </div>
+  
+  <!-- SVG Data URL - 直接嵌入 SVG -->
+  <div 
+    v-else-if="parsedIcon.type === 'svg'"
+    class="site-icon svg-wrapper"
+    v-html="parsedIcon.svgContent"
+  />
+  
+  <!-- 普通图片 -->
   <img 
+    v-else
     :src="displayIcon" 
     class="site-icon"
     alt="" 
@@ -216,5 +310,49 @@ watch(
   flex-shrink: 0;
   object-fit: contain;
   transition: all 0.3s ease;
+}
+
+.iconify-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 4px;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+  width: 52px;
+  height: 52px;
+}
+
+/* SVG 容器样式 */
+.svg-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 4px;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+  width: 52px;
+  height: 52px;
+}
+
+/* SVG 内容自适应 */
+.svg-wrapper :deep(svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 紧凑模式下的 Iconify 图标容器 */
+.sites-grid.compact .iconify-wrapper {
+  width: 64px;
+  height: 64px;
+}
+
+/* 紧凑模式下的 SVG 容器 */
+.sites-grid.compact .svg-wrapper {
+  width: 64px;
+  height: 64px;
 }
 </style>
