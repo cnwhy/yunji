@@ -5,6 +5,7 @@ import CategorySection from '~/components/site/CategorySection.vue'
 import Toast from '~/components/common/Toast.vue'
 import SiteModal from '~/components/modal/SiteModal.vue'
 import ManageModal from '~/components/modal/ManageModal.vue'
+import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
 import { Icon } from '@iconify/vue'
 
 const DRAG_SORT_STEP = 100
@@ -17,6 +18,8 @@ const { theme, toggleTheme } = useTheme()
 // 模态框状态
 const showSiteModal = ref(false)
 const showManageModal = ref(false)
+const showDeleteConfirm = ref(false)
+const deletingSiteId = ref<string | null>(null)
 const editingSiteId = ref<string | null>(null)
 const preCategoryId = ref<string | null>(null)
 const cloneData = ref<{
@@ -109,16 +112,25 @@ const handleEditSite = (siteId: string) => {
 }
 
 // 处理删除网站
-const handleDeleteSite = async (siteId: string) => {
-  if (!confirm('确定删除此网站？')) return
+const handleDeleteSite = (siteId: string) => {
+  deletingSiteId.value = siteId
+  showDeleteConfirm.value = true
+}
 
+// 确认删除网站
+const confirmDeleteSite = async () => {
+  if (!deletingSiteId.value) return
+  
   try {
     const dataService = new DataService()
-    await dataService.deleteSite(siteId)
+    await dataService.deleteSite(deletingSiteId.value)
     await appStore.refreshData()
     showToast('已删除')
   } catch (err: any) {
     showToast(err.message || '删除失败', true)
+  } finally {
+    showDeleteConfirm.value = false
+    deletingSiteId.value = null
   }
 }
 
@@ -452,5 +464,15 @@ const handleToggleTheme = () => {
 
     <!-- 管理模态框 -->
     <ManageModal v-model="showManageModal" :categories="appStore.categories" :environments="appStore.environments" />
+
+    <!-- 删除确认对话框 -->
+    <ConfirmDialog
+      v-model="showDeleteConfirm"
+      title="删除确认"
+      message="确定要删除此网站吗？此操作不可恢复。"
+      type="danger"
+      confirm-text="删除"
+      @confirm="confirmDeleteSite"
+    />
   </div>
 </template>

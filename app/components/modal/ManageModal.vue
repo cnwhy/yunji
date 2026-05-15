@@ -2,6 +2,7 @@
 import type { Category, Environment } from '~/types/database'
 import { DataService } from '~/services/dataService'
 import ColorPicker from '~/components/common/ColorPicker.vue'
+import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
 import { Icon } from '@iconify/vue'
 import Dialog from '~/components/common/Dialog.vue'
 import draggable from 'vuedraggable'
@@ -36,6 +37,7 @@ const { showToast } = useToast()
 
 // 备份和恢复功能
 const backupFileInput = ref<HTMLInputElement | null>(null)
+const showRestoreConfirm = ref(false)
 
 // 触发文件选择
 function triggerFileSelect() {
@@ -68,9 +70,19 @@ async function handleRestore(event: Event) {
     return
   }
   
-  if (!confirm('恢复数据库将覆盖当前所有数据，确定继续吗？')) {
-    return
-  }
+  // 显示确认对话框
+  pendingRestoreFile.value = file
+  showRestoreConfirm.value = true
+}
+
+// 待恢复的文件
+const pendingRestoreFile = ref<File | null>(null)
+
+// 确认恢复
+async function confirmRestore() {
+  if (!pendingRestoreFile.value) return
+  
+  const file = pendingRestoreFile.value
   
   try {
     // 读取文件内容为 ArrayBuffer
@@ -104,6 +116,9 @@ async function handleRestore(event: Event) {
     }, 1500)
   } catch (err: any) {
     showToast(err.message || '恢复失败', true)
+  } finally {
+    showRestoreConfirm.value = false
+    pendingRestoreFile.value = null
   }
 }
 
@@ -298,10 +313,24 @@ function cancelRename() {
 }
 
 // 删除项目
+const deletingItem = ref<{ type: 'category' | 'env'; id: string; name: string } | null>(null)
+const showDeleteConfirm = ref(false)
+
+// 删除确认消息
+const deleteConfirmMessage = computed(() => {
+  return deletingItem.value ? `确定要删除"${deletingItem.value.name}"吗？此操作不可恢复。` : ''
+})
+
 async function handleDeleteItem(type: 'category' | 'env', id: string, name: string) {
-  if (!confirm(`确定删除"${name}"？此操作不可恢复。`)) {
-    return
-  }
+  deletingItem.value = { type, id, name }
+  showDeleteConfirm.value = true
+}
+
+// 确认删除
+async function confirmDeleteItem() {
+  if (!deletingItem.value) return
+
+  const { type, id, name } = deletingItem.value
 
   try {
     const dataService = new DataService()
@@ -313,6 +342,9 @@ async function handleDeleteItem(type: 'category' | 'env', id: string, name: stri
     showToast('已删除')
   } catch (err: any) {
     showToast(err.message || '删除失败', true)
+  } finally {
+    showDeleteConfirm.value = false
+    deletingItem.value = null
   }
 }
 
@@ -530,6 +562,26 @@ async function handleDeleteItem(type: 'category' | 'env', id: string, name: stri
       </div>
     </template>
   </Dialog>
+
+  <!-- 恢复确认对话框 -->
+  <ConfirmDialog
+    v-model="showRestoreConfirm"
+    title="恢复数据库"
+    message="恢复数据库将覆盖当前所有数据，确定继续吗？"
+    type="warning"
+    confirm-text="恢复"
+    @confirm="confirmRestore"
+  />
+
+  <!-- 删除确认对话框 -->
+  <ConfirmDialog
+    v-model="showDeleteConfirm"
+    title="删除确认"
+    :message="deleteConfirmMessage"
+    type="danger"
+    confirm-text="删除"
+    @confirm="confirmDeleteItem"
+  />
 </template>
 
 <style scoped>

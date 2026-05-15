@@ -4,6 +4,7 @@ import SiteIcon from './SiteIcon.vue'
 import { Icon } from '@iconify/vue'
 import ContextMenu from '@imengyu/vue3-context-menu'
 import '@imengyu/vue3-context-menu/lib/vue3-context-menu.css'
+import { watch } from 'vue'
 
 const { showToast } = useToast()
 
@@ -25,6 +26,29 @@ const emit = defineEmits<{
   moveToCategory: [siteId: string, targetCategoryId: string | null]
 }>()
 
+// Ping相关状态
+const pingValue = ref<number | null>(null)
+const lastPingTime = ref<string | null>(null)
+const isPinging = ref(false)
+const pingError = ref<string | null>(null)
+const autoPingTimer = ref<NodeJS.Timeout | null>(null)
+const pingCheckTimer = ref<NodeJS.Timeout | null>(null)
+
+// 清除自动ping定时器
+const clearAutoPingTimer = () => {
+  if (autoPingTimer.value) {
+    clearTimeout(autoPingTimer.value)
+    autoPingTimer.value = null
+  }
+}
+
+// 重置ping状态
+const resetPingState = () => {
+  pingValue.value = null
+  lastPingTime.value = null
+  pingError.value = null
+}
+
 
 // 获取当前环境的 URL
 const currentUrl = computed(() => {
@@ -43,7 +67,107 @@ const getUrlForEnv = (envId: string) => {
   const envUrl = urls.find((u: any) => u.environment_id === envId)
   return envUrl?.url || ''
 }
-// 处理点击
+
+// 纯前端Ping检测函数 - 使用Fetch API
+const checkPing = async () => {
+  if (!currentUrl.value || isPinging.value) return
+  
+  isPinging.value = true
+  pingError.value = null
+  
+  const startTime = performance.now()
+  let timedOut = false
+  
+  // 使用fetch发送HEAD请求
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, 5000)
+  
+  try {
+    await fetch(currentUrl.value, {
+      method: 'HEAD',
+      signal: controller.signal,
+      mode: 'no-cors', // 处理CORS问题
+      cache: 'no-cache'
+    })
+    
+    clearTimeout(timeoutId)
+    
+    // 如果超时了，不显示ping值
+    if (timedOut) {
+      pingError.value = 'Timeout'
+      pingValue.value = null
+      return
+    }
+    
+    const endTime = performance.now()
+    const pingTime = Math.round(endTime - startTime)
+    
+    pingValue.value = pingTime
+    lastPingTime.value = new Date().toISOString()
+    
+  } catch (error: any) {
+    clearTimeout(timeoutId)
+    
+    // 区分超时和其他错误
+    if (timedOut || error.name === 'AbortError') {
+      pingError.value = 'Timeout'
+      pingValue.value = null
+    } else {
+      pingError.value = error.message || 'Ping failed'
+      pingValue.value = null
+    }
+  } finally {
+    isPinging.value = false
+  }
+}
+
+
+
+// 自动检测ping（延迟执行，避免页面加载时大量请求）
+const scheduleAutoPing = () => {
+  // 如果当前已经有ping值且不超过5分钟，不自动检测
+  if (pingValue.value !== null && lastPingTime.value) {
+    const lastPingDate = new Date(lastPingTime.value)
+    const now = new Date()
+    const minutesDiff = (now.getTime() - lastPingDate.getTime()) / (1000 * 60)
+    
+    if (minutesDiff < 5) {
+      return
+    }
+  }
+  
+  // 延迟 2-5 秒随机时间后自动检测，避免同时发起大量请求
+  const delay = 2000 + Math.random() * 3000
+  autoPingTimer.value = setTimeout(() => {
+    if (currentUrl.value && !isPinging.value) {
+      checkPing()
+    }
+  }, delay)
+}
+// 格式化ping值显示
+const formattedPing = computed(() => {
+  if (isPinging.value) return '...'
+  if (pingError.value) return 'Failed'
+  if (pingValue.value === null) return '-'
+  
+  if (pingValue.value < 100) return `${pingValue.value}ms`
+  if (pingValue.value < 1000) return `${(pingValue.value / 1000).toFixed(1)}s`
+  return `${(pingValue.value / 1000).toFixed(2)}s`
+})
+
+// Ping状态样式类
+const pingStatusClass = computed(() => {
+  if (isPinging.value) return 'ping-status-loading'
+  if (pingError.value) return 'ping-status-error'
+  if (pingValue.value === null) return 'ping-status-none'
+  
+  if (pingValue.value < 200) return 'ping-status-good'
+  if (pingValue.value < 500) return 'ping-status-medium'
+  return 'ping-status-slow'
+})
 const handleClick = (e: MouseEvent) => {
   // 执行跳转
   if (currentUrl.value) {
@@ -141,6 +265,11 @@ const handleContextMenu = (e: MouseEvent) => {
           }] : [])
         ]
       },
+      {
+        label: '检测延迟',
+        icon: () => h(Icon, { icon: 'mdi:speedometer' }),
+        onClick: () => checkPing()
+      },
       ...(props.environments && props.environments.length > 0 ? [
         {
           divided: 'self' as const
@@ -168,6 +297,44 @@ const handleContextMenu = (e: MouseEvent) => {
     ]
   })
 }
+// 组件挂载时安排自动检测
+onMounted(() => {
+  scheduleAutoPing()
+})
+
+// 监听视图模式变化，从紧凑模式切换到正常模式时重新调度
+watch(() => props.viewMode, (newMode, oldMode) => {
+  if (oldMode === 'compact' && newMode !== 'compact') {
+    // 从紧凑模式切换到正常模式，清除之前的定时器并重新调度
+    clearAutoPingTimer()
+    scheduleAutoPing()
+  }
+})
+
+// 监听URL变化，当URL改变时重新检测ping
+watch(currentUrl, (newUrl, oldUrl) => {
+  // URL确实发生变化时才重新检测
+  if (newUrl && newUrl !== oldUrl) {
+    // 清除之前的定时器并重置状态
+    clearAutoPingTimer()
+    resetPingState()
+    // 延迟后重新检测
+    const delay = 1000 + Math.random() * 2000
+    autoPingTimer.value = setTimeout(() => {
+      if (currentUrl.value && !isPinging.value) {
+        checkPing()
+      }
+    }, delay)
+  }
+})
+
+// 组件卸载时清除定时器
+onUnmounted(() => {
+  clearAutoPingTimer()
+  if (pingCheckTimer.value) {
+    clearTimeout(pingCheckTimer.value)
+  }
+})
 </script>
 
 <template>
@@ -201,6 +368,25 @@ const handleContextMenu = (e: MouseEvent) => {
           <Icon icon="mdi:content-copy" :width="14" :height="14" />
         </button>
       </div>
+      
+      <!-- Ping值显示（常规模式：完整显示，紧凑模式：仅颜色指示） -->
+      <div v-if="currentUrl && (isPinging || pingError || pingValue !== null)" class="ping-display" :class="[pingStatusClass, { 'ping-compact': viewMode === 'compact' }]" @click.stop="checkPing" :title="formattedPing">
+        <!-- 常规模式：显示图标和数值 -->
+        <template v-if="viewMode !== 'compact'">
+          <Icon v-if="isPinging" icon="mdi:loading" :width="12" :height="12" class="ping-icon-loading" />
+          <Icon v-else-if="pingError" icon="mdi:alert-circle" :width="12" :height="12" class="ping-icon-error" />
+          <Icon v-else-if="pingValue !== null" icon="mdi:speedometer" :width="12" :height="12" class="ping-icon" />
+          <Icon v-else icon="mdi:speedometer-outline" :width="12" :height="12" class="ping-icon" />
+          <span class="ping-value">{{ formattedPing }}</span>
+        </template>
+        <!-- 紧凑模式：仅显示测速仪图标 -->
+        <template v-else>
+          <Icon v-if="isPinging" icon="mdi:loading" :width="10" :height="10" class="ping-compact-icon-loading" />
+          <Icon v-else-if="pingError" icon="mdi:alert-circle" :width="10" :height="10" class="ping-compact-icon-error" />
+          <Icon v-else-if="pingValue !== null" icon="mdi:speedometer" :width="10" :height="10" class="ping-compact-icon" />
+          <Icon v-else icon="mdi:speedometer-outline" :width="10" :height="10" class="ping-compact-icon" />
+        </template>
+      </div>
     </div>
     
     <!-- 常规模式下的菜单按钮 -->
@@ -215,5 +401,239 @@ const handleContextMenu = (e: MouseEvent) => {
 </template>
 
 <style scoped>
-/* 样式已在 main.css 中定义 */
+/* Ping显示样式 - 奶油溢出效果 */
+.ping-display {
+  position: absolute;
+  top: 0;
+  right: 32px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  padding: 0px 5px 2px 5px;
+  border-radius: 0 0 8px 8px;
+  background: rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(1px);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  z-index: 10;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transform-origin: top center;
+  transform: scale(0.83);
+}
+
+/* 左侧奶油溢出效果 - 平滑过渡 */
+.ping-display::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -6px;
+  width: 6px;
+  height: 6px;
+  background: inherit;
+  clip-path: path('M 6,0 L 6,6 Q 6,0 0,0 L 6,0 Z');
+}
+
+/* 右侧奶油溢出效果 - 平滑过渡 */
+.ping-display::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -6px;
+  width: 6px;
+  height: 6px;
+  background: inherit;
+  clip-path: path('M 0,0 L 0,6 Q 0,0 6,0 L 0,0 Z');
+}
+
+.ping-display:hover {
+  background: rgba(0, 0, 0, 0.15);
+  transform: scale(0.83);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* 紧凑模式下的 Ping 显示 */
+.ping-display.ping-compact {
+  right: 8px;
+  left: auto;
+  padding: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: rotateX(20deg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ping-display.ping-compact::before,
+.ping-display.ping-compact::after {
+  display: none;
+}
+
+.ping-display.ping-compact:hover {
+  transform: rotateX(20deg) scale(1.2);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* 紧凑模式下的测速仪图标 */
+.ping-compact-icon,
+.ping-compact-icon-loading,
+.ping-compact-icon-error {
+  color: inherit;
+}
+
+.ping-compact-icon-loading {
+  animation: spin 1s linear infinite;
+}
+
+.ping-value {
+  font-weight: 600;
+  min-width: 28px;
+  text-align: center;
+  letter-spacing: 0.3px;
+}
+
+.ping-icon {
+  opacity: 0.7;
+}
+
+.ping-icon-loading {
+  animation: spin 1s linear infinite;
+  color: #3b82f6;
+}
+
+.ping-icon-error {
+  color: #ef4444;
+}
+
+/* Ping状态颜色 */
+.ping-status-good {
+  background: rgba(34, 197, 94, 0.1);
+  color: #16a34a;
+}
+
+.ping-status-good:hover {
+  background: rgba(34, 197, 94, 0.2);
+}
+
+.ping-status-medium {
+  background: rgba(245, 158, 11, 0.1);
+  color: #d97706;
+}
+
+.ping-status-medium:hover {
+  background: rgba(245, 158, 11, 0.2);
+}
+
+.ping-status-slow {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+
+.ping-status-slow:hover {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.ping-status-error {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+
+.ping-status-error:hover {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.ping-status-loading {
+  background: rgba(59, 130, 246, 0.1);
+  color: #2563eb;
+}
+
+.ping-status-loading:hover {
+  background: rgba(59, 130, 246, 0.2);
+}
+
+.ping-status-none {
+  background: rgba(107, 114, 128, 0.1);
+  color: #6b7280;
+}
+
+.ping-status-none:hover {
+  background: rgba(107, 114, 128, 0.2);
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 暗色主题适配 */
+:global([data-theme="dark"]) .ping-display {
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+:global([data-theme="dark"]) .ping-display:hover {
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+}
+
+:global([data-theme="dark"]) .ping-status-good {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+}
+
+:global([data-theme="dark"]) .ping-status-good:hover {
+  background: rgba(34, 197, 94, 0.25);
+}
+
+:global([data-theme="dark"]) .ping-status-medium {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+:global([data-theme="dark"]) .ping-status-medium:hover {
+  background: rgba(245, 158, 11, 0.25);
+}
+
+:global([data-theme="dark"]) .ping-status-slow {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+:global([data-theme="dark"]) .ping-status-slow:hover {
+  background: rgba(239, 68, 68, 0.25);
+}
+
+:global([data-theme="dark"]) .ping-status-error {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+:global([data-theme="dark"]) .ping-status-error:hover {
+  background: rgba(239, 68, 68, 0.25);
+}
+
+:global([data-theme="dark"]) .ping-status-loading {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+}
+
+:global([data-theme="dark"]) .ping-status-loading:hover {
+  background: rgba(59, 130, 246, 0.25);
+}
+
+:global([data-theme="dark"]) .ping-status-none {
+  background: rgba(156, 163, 175, 0.15);
+  color: #9ca3af;
+}
+
+:global([data-theme="dark"]) .ping-status-none:hover {
+  background: rgba(156, 163, 175, 0.25);
+}
 </style>
