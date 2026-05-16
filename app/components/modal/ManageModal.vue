@@ -584,9 +584,9 @@ async function confirmDeleteItem() {
   />
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 /* vuedraggable 拖拽样式 */
-/* .draggable 和 .dragging 的样式已在全局 main.css 中定义 */
+/* .draggable 和 .dragging 的样式已在全局 main.scss 中定义 */
 
 /* 拖拽列表容器 */
 .manage-list {

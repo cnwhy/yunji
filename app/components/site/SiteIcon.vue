@@ -24,24 +24,24 @@ const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 // 根据名称首字母生成 SVG 图标
 const generateLetterIcon = (name: string, currentTheme: 'light' | 'dark'): string => {
   if (!name) return defaultIcon
-  
+
   // 获取第一个字符（支持中文和英文）
   const firstChar = name.trim().charAt(0).toUpperCase()
-  
+
   // 如果没有有效字符，返回默认图标
   if (!firstChar) return defaultIcon
-  
+
   // 生成渐变色背景（基于字符的Unicode值）
   const charCode = firstChar.charCodeAt(0)
   const hue1 = (charCode * 137.508) % 360 // 黄金角度
   const hue2 = (hue1 + 60) % 360
-  
+
   // 根据主题调整饱和度和亮度
   const isDark = currentTheme === 'dark'
   const saturation = isDark ? 65 : 70  // 暗色主题稍微降低饱和度
   const lightness1 = isDark ? 45 : 60  // 暗色主题更暗
   const lightness2 = isDark ? 35 : 50  // 暗色主题更暗
-  
+
   // 创建 SVG data URI
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
@@ -64,18 +64,18 @@ const generateLetterIcon = (name: string, currentTheme: 'light' | 'dark'): strin
       >${firstChar}</text>
     </svg>
   `.trim()
-  
+
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
 // 解析 icon 字段，判断是否为 Iconify 格式
 const parsedIcon = computed(() => {
   const icon = props.siteIcon
-  
+
   if (!icon) {
     return { type: 'none', name: '', color: '', svgContent: '' }
   }
-  
+
   // 如果是 data URL，检查是否是 SVG
   if (icon.startsWith('data:')) {
     // 检查是否是 SVG 格式
@@ -99,7 +99,7 @@ const parsedIcon = computed(() => {
           svgContent = decodeURIComponent(icon.substring(prefixEnd + 1))
         }
       }
-      
+
       if (svgContent) {
         return { type: 'svg', name: '', color: '', svgContent }
       }
@@ -107,29 +107,29 @@ const parsedIcon = computed(() => {
     // 其他格式的 data URL，当作普通图片
     return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
   }
-  
+
   // 如果是 http URL，当作普通图片
   if (icon.startsWith('http')) {
     return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
   }
-  
+
   // 尝试解析 Iconify 格式: iconName:color 或 iconName
   const parts = icon.split(':')
   if (parts.length >= 2) {
     // 检查是否是有效的 iconify 格式 (prefix:name 或 prefix:name:color)
     const potentialIconName = parts.slice(0, 2).join(':')
     const color = parts[2] || ''
-    
+
     // 验证：如果有3个部分（带颜色），或者是常见的前缀，都认为是 Iconify 格式
     const commonPrefixes = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'carbon', 'ph', 'lucide', 'emojione', 'twemoji', 'noto']
     const prefix = parts[0]?.toLowerCase() || ''
-    
+
     // 只要有 prefix:name 格式，且不是 URL，就认为是 Iconify
     if (parts.length === 3 || commonPrefixes.includes(prefix) || !icon.includes('/')) {
       return { type: 'iconify', name: potentialIconName, color, svgContent: '' }
     }
   }
-  
+
   // 如果不是标准格式，当作普通 URL 处理
   return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
 })
@@ -145,12 +145,12 @@ const letterIcon = computed(() => {
 
 // 异步加载图标的函数
 const loadIconAsync = async () => {
-  
+
   // 如果是 Iconify 图标，不需要异步加载
   if (parsedIcon.value.type === 'iconify') {
     return
   }
-  
+
   // 首先显示垫底图标
   if (props.siteIcon) {
     displayIcon.value = props.siteIcon
@@ -158,20 +158,20 @@ const loadIconAsync = async () => {
     displayIcon.value = letterIcon.value
     notDefIcon.value = false
   }
-  
+
   // 在内存中尝试可能的图标
   try {
     let iconToTry: string | null = null
-    
+
     // 优先级1: 如果有自定义图标，直接使用
     if (props.siteIcon && parsedIcon.value.type === 'image') {
       iconToTry = props.siteIcon
-    } 
+    }
     // 优先级2: 如果有 URLs，并发请求，取最快成功的那个
     else if (props.siteUrls && props.siteUrls.length > 0) {
       // 过滤出有值的 URL
       const validUrls = props.siteUrls.filter(item => item.url && item.url.trim())
-      
+
       if (validUrls.length > 0) {
         // 创建竞态 Promise
         const racePromises = validUrls.map(({ environment_id, url }) => {
@@ -189,7 +189,7 @@ const loadIconAsync = async () => {
               })
           })
         })
-        
+
         // 使用 Promise.any 获取第一个成功的结果
         try {
           const winner = await Promise.any(racePromises)
@@ -200,7 +200,7 @@ const loadIconAsync = async () => {
         }
       }
     }
-    
+
     // 如果有要尝试的图标，进行预加载测试
     if (iconToTry) {
       await testIconLoad(iconToTry)
@@ -222,7 +222,7 @@ const testIconLoad = (iconUrl: string): Promise<void> => {
     img.onload = () => resolve()
     img.onerror = () => reject(new Error('图标加载失败'))
     img.src = iconUrl
-    
+
     // 设置超时，避免长时间等待
     setTimeout(() => reject(new Error('图标加载超时')), 5000)
   })
@@ -236,7 +236,7 @@ watch(
     const nameChanged = newName !== oldName
     const iconChanged = newIcon !== oldIcon
     const themeChanged = newTheme !== oldTheme
-    
+
     // 检查 URLs 是否真的变化了（比较内容和顺序）
     let urlsChanged = false
     if (newUrls && oldUrls) {
@@ -248,8 +248,8 @@ watch(
         for (let i = 0; i < newUrls.length; i++) {
           const newUrl = newUrls[i]
           const oldUrl = oldUrls[i]
-          if (newUrl && oldUrl && (newUrl.url !== oldUrl.url || 
-              newUrl.environment_id !== oldUrl.environment_id)) {
+          if (newUrl && oldUrl && (newUrl.url !== oldUrl.url ||
+            newUrl.environment_id !== oldUrl.environment_id)) {
             urlsChanged = true
             break
           }
@@ -259,7 +259,7 @@ watch(
       // 一个有值一个没值
       urlsChanged = true
     }
-    
+
     // 只有在真正需要时才重新加载图标
     if (iconChanged || urlsChanged) {
       loadIconAsync()
@@ -273,36 +273,18 @@ watch(
 
 <template>
   <!-- Iconify 图标 -->
-  <div 
-    v-if="parsedIcon.type === 'iconify'"
-    class="site-icon iconify-wrapper"
-  >
-    <Icon 
-      :icon="parsedIcon.name" 
-      width="100%" 
-      height="100%" 
-      :style="{ color: parsedIcon.color || undefined }"
-    />
+  <div v-if="parsedIcon.type === 'iconify'" class="site-icon iconify-wrapper">
+    <Icon :icon="parsedIcon.name" width="100%" height="100%" :style="{ color: parsedIcon.color || undefined }" />
   </div>
-  
+
   <!-- SVG Data URL - 直接嵌入 SVG -->
-  <div 
-    v-else-if="parsedIcon.type === 'svg'"
-    class="site-icon svg-wrapper"
-    v-html="parsedIcon.svgContent"
-  />
-  
+  <div v-else-if="parsedIcon.type === 'svg'" class="site-icon svg-wrapper" v-html="parsedIcon.svgContent" />
+
   <!-- 普通图片 -->
-  <img 
-    v-else
-    :src="displayIcon" 
-    class="site-icon"
-    alt="" 
-    loading="lazy"
-  >
+  <img v-else :src="displayIcon" class="site-icon" alt="" loading="lazy">
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .site-icon {
   border-radius: 8px;
   background: var(--bg-input);
@@ -312,19 +294,8 @@ watch(
   transition: all 0.3s ease;
 }
 
-.iconify-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  padding: 4px;
-  flex-shrink: 0;
-  transition: all 0.3s ease;
-  width: 52px;
-  height: 52px;
-}
 
-/* SVG 容器样式 */
+.iconify-wrapper,
 .svg-wrapper {
   display: flex;
   align-items: center;
@@ -344,15 +315,14 @@ watch(
   object-fit: contain;
 }
 
-/* 紧凑模式下的 Iconify 图标容器 */
-.sites-grid.compact .iconify-wrapper {
-  width: 64px;
-  height: 64px;
-}
+.sites-grid.compact & {
 
-/* 紧凑模式下的 SVG 容器 */
-.sites-grid.compact .svg-wrapper {
-  width: 64px;
-  height: 64px;
+  /* 紧凑模式下的 Iconify 图标容器 */
+  /* 紧凑模式下的 SVG 容器 */
+  .iconify-wrapper,
+  .svg-wrapper {
+    width: 64px;
+    height: 64px;
+  }
 }
 </style>

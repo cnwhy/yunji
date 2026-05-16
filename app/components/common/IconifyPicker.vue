@@ -486,7 +486,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
   </Dialog>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 /* Flex 容器包裹所有内容 */
 .picker-content {
   display: flex;
@@ -505,10 +505,10 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
   cursor: pointer;
   transition: all 0.2s ease;
   color: var(--text);
-}
 
-.iconify-picker-trigger:hover {
-  border-color: var(--primary);
+  &:hover {
+    border-color: var(--primary);
+  }
 }
 
 /* 顶部工具栏 */
@@ -542,11 +542,11 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
   color: var(--text);
   font-size: 0.9em;
   min-width: 0;
-}
 
-.picker-search:focus {
-  outline: none;
-  border-color: var(--primary);
+  &:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
 }
 
 .btn-clear {
@@ -564,12 +564,12 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
   cursor: pointer;
   transition: all 0.2s;
   flex-shrink: 0;
-}
 
-.btn-clear:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-  transform: scale(1.1);
+  &:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+    transform: scale(1.1);
+  }
 }
 
 .collection-filter-inline {
@@ -585,11 +585,11 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
   color: var(--text);
   font-size: 0.85em;
   cursor: pointer;
-}
 
-.collection-select:focus {
-  outline: none;
-  border-color: var(--primary);
+  &:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
 }
 
 .icons-container {
@@ -641,11 +641,11 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
   cursor: pointer;
   transition: all 0.2s;
   text-align: center;
-}
 
-.collection-btn:hover {
-  background: var(--bg-hover);
-  border-color: var(--primary);
+  &:hover {
+    background: var(--bg-hover);
+    border-color: var(--primary);
+  }
 }
 
 .collection-prefix {
@@ -669,19 +669,15 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: 6px;
-}
 
-/* 平板端：6列 */
-@media (max-width: 768px) {
-  .icon-grid {
+  /* 平板端：6列 */
+  @media (max-width: 768px) {
     grid-template-columns: repeat(6, 1fr);
     gap: 8px;
   }
-}
 
-/* 手机端：4列 */
-@media (max-width: 480px) {
-  .icon-grid {
+  /* 手机端：4列 */
+  @media (max-width: 480px) {
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
   }
@@ -698,23 +694,23 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
   cursor: pointer;
   transition: all 0.2s;
   padding: 15%;
-}
 
-.icon-btn :deep(svg),
-.icon-btn :deep(iconify-icon) {
-  width: 70% !important;
-  height: 70% !important;
-}
+  :deep(svg),
+  :deep(iconify-icon) {
+    width: 70% !important;
+    height: 70% !important;
+  }
 
-.icon-btn:hover {
-  background: var(--bg-hover);
-  border-color: var(--primary);
-  transform: scale(1.05);
-}
+  &:hover {
+    background: var(--bg-hover);
+    border-color: var(--primary);
+    transform: scale(1.05);
+  }
 
-.icon-btn.selected {
-  border-color: var(--primary);
-  background: var(--bg-hover);
+  &.selected {
+    border-color: var(--primary);
+    background: var(--bg-hover);
+  }
 }
 
 /* 加载更多提示 */
@@ -811,20 +807,20 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
 .btn-cancel {
   background: transparent;
   color: var(--text);
-}
 
-.btn-cancel:hover {
-  background: var(--bg-hover);
+  &:hover {
+    background: var(--bg-hover);
+  }
 }
 
 .btn-confirm {
   background: var(--primary);
   color: white;
   border-color: var(--primary);
-}
 
-.btn-confirm:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
+  &:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+  }
 }
 </style>

@@ -145,7 +145,7 @@ const handleSelect = (envId: string) => {
 }
 </style>
 
-<style scoped>
+<style scoped lang="scss">
 .env-switcher-desktop {
   padding: 2px;
   display: flex;
@@ -169,11 +169,11 @@ const handleSelect = (envId: string) => {
   font-size: 0.9rem;
   cursor: pointer;
   transition: all 0.2s;
-}
 
-.env-mobile-btn:hover {
-  border-color: var(--primary);
-  background-color: color-mix(in srgb, var(--env-color, #6366f1) 35%, transparent);
+  &:hover {
+    border-color: var(--primary);
+    background-color: color-mix(in srgb, var(--env-color, #6366f1) 35%, transparent);
+  }
 }
 
 .env-current {

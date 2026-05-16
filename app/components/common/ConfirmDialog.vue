@@ -122,7 +122,7 @@ watch(() => props.modelValue, (newValue) => {
   </Dialog>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .confirm-dialog-content {
   display: flex;
   align-items: center;
@@ -163,57 +163,57 @@ watch(() => props.modelValue, (newValue) => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-}
 
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 
 .btn-cancel {
   background: var(--bg-secondary);
   color: var(--text);
   border-color: var(--border);
-}
 
-.btn-cancel:hover:not(:disabled) {
-  background: var(--hover-bg);
-  border-color: var(--border-hover);
+  &:hover:not(:disabled) {
+    background: var(--hover-bg);
+    border-color: var(--border-hover);
+  }
 }
 
 .btn-confirm {
   background: var(--primary);
   color: white;
-}
 
-.btn-confirm:hover:not(:disabled) {
-  background: var(--primary-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  &:hover:not(:disabled) {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
 }
 
 .btn-danger {
   background: #ef4444;
-}
 
-.btn-danger:hover:not(:disabled) {
-  background: #dc2626;
+  &:hover:not(:disabled) {
+    background: #dc2626;
+  }
 }
 
 .btn-warning {
   background: #f59e0b;
-}
 
-.btn-warning:hover:not(:disabled) {
-  background: #d97706;
+  &:hover:not(:disabled) {
+    background: #d97706;
+  }
 }
 
 .btn-info {
   background: #3b82f6;
-}
 
-.btn-info:hover:not(:disabled) {
-  background: #2563eb;
+  &:hover:not(:disabled) {
+    background: #2563eb;
+  }
 }
 
 .loading-spinner {

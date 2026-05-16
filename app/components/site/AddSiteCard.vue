@@ -28,32 +28,32 @@ const emit = defineEmits<{
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .add-site-card {
   cursor: pointer;
   border: 2px dashed var(--border);
-}
 
-.add-site-card.compact {
-  padding: 6px;
-  flex-direction: column;
-  text-align: center;
-  gap: 4px;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  min-width: 90px;
-  flex: 0 0 auto;
-}
+  &.compact {
+    padding: 6px;
+    flex-direction: column;
+    text-align: center;
+    gap: 4px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    min-width: 90px;
+    flex: 0 0 auto;
 
-.add-site-card.compact:hover {
-  background: var(--hover-bg);
-  border-radius: 8px;
-}
+    &:hover {
+      background: var(--hover-bg);
+      border-radius: 8px;
+    }
+  }
 
-.add-site-card:not(.compact):hover {
-  border-color: var(--primary);
-  background: rgba(59, 130, 246, 0.05);
+  &:not(.compact):hover {
+    border-color: var(--primary);
+    background: rgba(59, 130, 246, 0.05);
+  }
 }
 
 .add-icon {
@@ -62,24 +62,24 @@ const emit = defineEmits<{
   justify-content: center;
   color: var(--text-secondary);
   transition: all 0.2s ease;
-}
 
-.add-site-card.compact .add-icon {
-  width: 64px;
-  height: 64px;
-}
+  .add-site-card.compact & {
+    width: 64px;
+    height: 64px;
+  }
 
-.add-site-card:hover .add-icon {
-  color: var(--primary);
-  transform: scale(1.1);
+  .add-site-card:hover & {
+    color: var(--primary);
+    transform: scale(1.1);
+  }
 }
 
 .add-site-card .site-name {
   color: var(--text-secondary);
-}
 
-.add-site-card:hover .site-name {
-  color: var(--primary);
+  .add-site-card:hover & {
+    color: var(--primary);
+  }
 }
 
 .add-site-card .site-url {
@@ -89,9 +89,9 @@ const emit = defineEmits<{
 .site-name-compact {
   color: var(--text-secondary);
   font-size: 12px;
-}
 
-.add-site-card.compact:hover .site-name-compact {
-  color: var(--primary);
+  .add-site-card.compact:hover & {
+    color: var(--primary);
+  }
 }
 </style>

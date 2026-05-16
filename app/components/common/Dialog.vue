@@ -74,7 +74,7 @@ function handleOpenChange(value: boolean) {
   </DialogRoot>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .dialog-overlay {
   position: fixed;
   inset: 0;
@@ -101,15 +101,15 @@ function handleOpenChange(value: boolean) {
   flex-direction: column;
   animation: contentShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 101;
-}
 
-/* 当设置了固定高度时，覆盖 max-height */
-.dialog-content[style*="height"] {
-  max-height: none;
-}
+  /* 当设置了固定高度时，覆盖 max-height */
+  &[style*="height"] {
+    max-height: none;
+  }
 
-.dialog-content:focus {
-  outline: none;
+  &:focus {
+    outline: none;
+  }
 }
 
 .dialog-title {
@@ -124,11 +124,11 @@ function handleOpenChange(value: boolean) {
 .dialog-body {
   flex: 1;
   min-height: 0;
-}
 
-/* 只有当 scrollable 为 true 时才允许滚动 */
-.dialog-body-scrollable {
-  overflow-y: auto;
+  /* 只有当 scrollable 为 true 时才允许滚动 */
+  &.dialog-body-scrollable {
+    overflow-y: auto;
+  }
 }
 
 .dialog-footer {
@@ -153,11 +153,11 @@ function handleOpenChange(value: boolean) {
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
-}
 
-.dialog-close-btn:hover {
-  background: var(--hover-bg);
-  color: var(--text);
+  &:hover {
+    background: var(--hover-bg);
+    color: var(--text);
+  }
 }
 
 @keyframes overlayShow {

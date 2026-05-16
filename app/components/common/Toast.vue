@@ -14,6 +14,6 @@ const { message, isVisible, isError } = useToast()
   </Teleport>
 </template>
 
-<style scoped>
-/* 样式已在 main.css 中定义 */
+<style scoped lang="scss">
+/* 样式已在 main.scss 中定义 */
 </style>

@@ -14,7 +14,7 @@ export default defineNuxtConfig({
   },
   
   // CSS
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/scss/main.scss'],
   
   // 模块
   modules: [

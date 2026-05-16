@@ -181,11 +181,11 @@ watch(() => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 /* 样式继承自父组件 */
 </style>
 
-<style>
+<style lang="scss">
 /* Reka UI Popover 需要全局样式，因为使用 Portal 渲染到 body */
 .suggestion-popover.reka-popover-content {
   background: var(--bg-card);
@@ -198,10 +198,34 @@ watch(() => {
   max-height: 300px;
   overflow-y: auto;
   animation: popoverShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
-}
 
-.suggestion-popover.reka-popover-content:focus {
-  outline: none;
+  &:focus {
+    outline: none;
+  }
+
+  .suggestion-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:hover,
+    &.is-selected {
+      background-color: color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+  }
+
+  .suggestion-url {
+    font-size: 0.85em;
+    color: var(--text);
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 @keyframes popoverShow {
@@ -214,29 +238,5 @@ watch(() => {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-.suggestion-popover .suggestion-item {
-  padding: 8px 12px;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.2s;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.suggestion-popover .suggestion-item:hover,
-.suggestion-popover .suggestion-item.is-selected {
-  background-color: color-mix(in srgb, var(--primary) 20%, transparent);
-}
-
-.suggestion-popover .suggestion-url {
-  font-size: 0.85em;
-  color: var(--text);
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 </style>

@@ -61,8 +61,8 @@ const selectColor = (color: string) => {
   </PopoverRoot>
 </template>
 
-<style>
-/* Reka UI Popover 需要全局样式，因为使用 Portal 渲染到 body */
+<style lang="scss">
+/* Reka UI Popover 需要全局样式,因为使用 Portal 渲染到 body */
 .color-picker-popup.reka-popover-content {
   background: var(--bg-card) !important;
   border: 1px solid var(--border) !important;
@@ -72,18 +72,56 @@ const selectColor = (color: string) => {
   z-index: 9999 !important;
   animation: popoverShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   transform-origin: var(--reka-popover-content-transform-origin, center);
-}
 
-.color-picker-popup.reka-popover-content:focus {
-  outline: none;
-}
+  &:focus {
+    outline: none;
+  }
 
-.color-picker-popup.reka-popover-content[data-side="top"] {
-  animation: popoverShowFromBottom 150ms cubic-bezier(0.16, 1, 0.3, 1);
-}
+  &[data-side="top"] {
+    animation: popoverShowFromBottom 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
 
-.color-picker-popup.reka-popover-content[data-side="bottom"] {
-  animation: popoverShowFromTop 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  &[data-side="bottom"] {
+    animation: popoverShowFromTop 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .color-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  /* 颜色选项按钮 */
+  .color-option-btn {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    border: 3px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      transform: scale(1.1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    &.selected {
+      border-color: white;
+      transform: scale(1.05);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+  }
+
+  .color-check {
+    color: white;
+    font-size: 1.2rem;
+    font-weight: bold;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
 }
 
 @keyframes popoverShow {
@@ -119,57 +157,21 @@ const selectColor = (color: string) => {
   }
 }
 
-.color-picker-popup .color-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-}
-
-/* 颜色选项按钮 */
-.color-picker-popup .color-option-btn {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  border: 3px solid transparent;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.color-picker-popup .color-option-btn:hover {
-  transform: scale(1.1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.color-picker-popup .color-option-btn.selected {
-  border-color: white;
-  transform: scale(1.05);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.color-picker-popup .color-check {
-  color: white;
-  font-size: 1.2rem;
-  font-weight: bold;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
 @media (max-width: 768px) {
-  .color-picker-popup .color-picker-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  
-  .color-picker-popup .color-option-btn {
-    width: 44px;
-    height: 44px;
+  .color-picker-popup {
+    .color-picker-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    
+    .color-option-btn {
+      width: 44px;
+      height: 44px;
+    }
   }
 }
 </style>
 
-<style scoped>
+<style scoped lang="scss">
 .color-picker-trigger {
   width: var(--color-picker-size, 40px);
   height: var(--color-picker-size, 40px);
@@ -183,19 +185,19 @@ const selectColor = (color: string) => {
   flex-shrink: 0;
   /* 保持稳定的布局，避免 hover 状态变化导致尺寸改变 */
   box-sizing: border-box;
-}
 
-.color-picker-trigger:hover {
-  border-color: var(--primary);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  /* 移除 transform，避免影响 Popover 定位 */
-}
+  &:hover {
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    /* 移除 transform，避免影响 Popover 定位 */
+  }
 
-/* 当 Popover 打开时，保持触发按钮的激活状态样式 */
-.color-picker-trigger:active,
-.color-picker-trigger:focus {
-  border-color: var(--primary);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  outline: none;
+  /* 当 Popover 打开时，保持触发按钮的激活状态样式 */
+  &:active,
+  &:focus {
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    outline: none;
+  }
 }
 </style>
