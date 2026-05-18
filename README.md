@@ -13,14 +13,17 @@
 - 📱 响应式设计：支持桌面和移动端
 - 💾 本地存储：使用 SQLite 数据库，数据存储在本地
 - 🚀 拖拽排序：支持拖拽调整分类和网站顺序
-- 📦 数据导入导出：支持备份和恢复数据
+- 📦 数据备份恢复：支持数据导入导出
+- 🎯 Iconify 图标：支持丰富的图标库，可自定义图标
 
 ## 技术栈
 
 - **前端框架**: Nuxt 3 (Vue 3)
 - **状态管理**: Pinia
+- **UI 组件**: Reka UI
 - **数据库**: SQLite (通过 better-sqlite3)
-- **样式**: 原生 CSS
+- **样式**: SCSS
+- **图标**: Iconify
 - **类型安全**: TypeScript
 
 ## 安装和运行
@@ -56,41 +59,168 @@ npm run preview
 ### 快速开始
 
 ```bash
-# 构建镜像
-npm run docker:build
-
-# 启动服务
-npm run docker:up
-
-# 查看日志
-npm run docker:logs
+docker run -d --name yunji -p 3000:3000 -v yunji-data:/app/data ghcr.io/cnwhy/yunji:latest
 ```
 
-应用将在 http://localhost:3000 运行
+### 前置说明
 
-详细 Docker 部署说明请查看 [DOCKER.md](DOCKER.md)
+本项目采用双服务架构：
+- **主应用服务 (yunji)**: 提供导航管理界面，默认端口 3000
+- **可选的 Iconify 代理服务 (yunji-iconify)**: 提供图标代理服务，默认端口 3100
+
+根据网络环境选择对应的部署方式：
+
+---
+
+### 场景一：容器无外网，客户端有外网
+
+**说明**: Iconify 图标直接从官方 CDN 加载
+
+**关键点**: `NUXT_PUBLIC_USE_ICONIFY_PROXY=false`（默认值）
+
+```yaml
+# docker-compose.yml
+version: '3.8'
+services:
+  yunji:
+    image: ghcr.io/cnwhy/yunji:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - NUXT_PUBLIC_USE_ICONIFY_PROXY=false
+    volumes:
+      - yunji-data:/app/data
+```
+
+或使用 docker run:
+
+```bash
+docker run -d --name yunji -p 3000:3000 -v yunji-data:/app/data ghcr.io/cnwhy/yunji:latest
+```
+
+---
+
+### 场景二：容器有外网，客户端无外网
+
+**说明**: 服务端代理 Iconify API，客户端通过服务器获取图标
+
+**关键点**: `NUXT_PUBLIC_USE_ICONIFY_PROXY=true`
+
+```yaml
+# docker-compose.yml
+version: '3.8'
+services:
+  yunji:
+    image: ghcr.io/cnwhy/yunji:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - NUXT_PUBLIC_USE_ICONIFY_PROXY=true
+    volumes:
+      - yunji-data:/app/data
+```
+
+或使用 docker run:
+
+```bash
+docker run -d --name yunji -p 3000:3000 -e NUXT_PUBLIC_USE_ICONIFY_PROXY=true -v yunji-data:/app/data ghcr.io/cnwhy/yunji:latest
+```
+
+---
+
+### 场景三：容器和客户端都无外网（纯内网）
+
+**说明**: 不依赖第三方服务
+
+**关键点**: 部署 Iconify API 服务
+
+```yaml
+#docker-compose.yml
+version: '3.8'
+services:
+  yunji:
+    image: ghcr.io/cnwhy/yunji:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - NUXT_PUBLIC_ICONIFY_API_URL=http://yunji-iconify:3100
+      - NUXT_PUBLIC_USE_ICONIFY_PROXY=true
+    volumes:
+      - yunji-data:/app/data
+    depends_on:
+      - yunji-iconify
+    networks:
+      - yunji-network
+
+  yunji-iconify:
+    image: ghcr.io/cnwhy/yunji:iconify-latest
+    expose:
+      - "3100"
+    networks:
+      - yunji-network
+
+volumes:
+  yunji-data:
+
+networks:
+  yunji-network:
+```
+
+**说明**: 
+- Iconify 代理服务需要从外网预先拉取镜像
+- 后续访问使用自建Iconify服务，无需外网
+
+---
+
+### 数据持久化
+
+**重要**: 所有场景都必须挂载数据卷，否则容器重启后数据将丢失！
+
+数据存储在 `/app/data/navigation.db`
+
+---
+
+## 环境变量
+
+项目支持以下环境变量配置：
+
+### 基础配置
+
+| 变量名 | 说明 | 默认值 | 示例 |
+|--------|------|--------|------|
+| `NUXT_PUBLIC_SITE_URL` | 站点访问地址 | `http://localhost:3000` | `https://nav.example.com` |
+| `PORT` | 服务端口 | `3000` | `8080` |
+
+### Iconify 图标配置
+
+| 变量名 | 说明 | 默认值 | 示例 |
+|--------|------|--------|------|
+| `NUXT_PUBLIC_ICONIFY_API_URL` | Iconify API 地址 | `https://api.iconify.design` | `http://yunji-iconify:3100` |
+| `NUXT_PUBLIC_USE_ICONIFY_PROXY` | 启用服务端代理模式 | `false` | `true` |
+
+### 环境变量组合行为
+
+#### 模式 1：前端直连（默认）
+```bash
+NUXT_PUBLIC_USE_ICONIFY_PROXY=false
+```
+- 前端直接调用 `NUXT_PUBLIC_ICONIFY_API_URL` 指定的地址
+- 如果未设置 `NUXT_PUBLIC_ICONIFY_API_URL`，则使用 Iconify 官方 CDN
+- 适用于客户端可以访问外网或自建 Iconify 服务的场景
+
+#### 模式 2：服务端代理
+```bash
+NUXT_PUBLIC_USE_ICONIFY_PROXY=true
+```
+- 前端通过后端 `/api/iconify-proxy` 接口获取图标
+- 后端服务器代为请求 Iconify API 并返回数据
+- 适用于客户端无法访问 Iconify API，但服务器可以访问的场景
+
+
 
 ## 数据库
 
 项目使用 SQLite 数据库，数据库文件位于 `data/navigation.db`。首次运行时会自动创建数据库文件和所需的表结构。
-
-### Docker 数据持久化
-
-**重要**：使用 Docker 运行时，必须挂载数据卷以确保持久化存储：
-
-```bash
-# 使用 Docker Compose（推荐）- 已配置数据卷
-docker compose up -d
-
-# 或使用 docker run 命令
-docker run -d \
-  --name yunji \
-  -p 3000:3000 \
-  -v yunji-data:/app/data \  # 挂载数据卷
-  ghcr.io/cnwhy/yunji:latest
-```
-
-如果不挂载数据卷，容器重启后所有数据将会丢失！
 
 ### 数据库表结构
 
@@ -123,8 +253,6 @@ docker run -d \
 - `idx_sites_category_id`: sites 表的 category_id 字段索引
 - `idx_site_urls_site_id`: site_urls 表的 site_id 字段索引
 - `idx_site_urls_environment_id`: site_urls 表的 environment_id 字段索引
-
-## 环境变量
 
 ## 许可证
 
