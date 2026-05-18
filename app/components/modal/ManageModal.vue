@@ -3,7 +3,6 @@ import type { Category, Environment } from '~/types/database'
 import { DataService } from '~/services/dataService'
 import ColorPicker from '~/components/common/ColorPicker.vue'
 import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
-import { Icon } from '@iconify/vue'
 import Dialog from '~/components/common/Dialog.vue'
 import draggable from 'vuedraggable'
 

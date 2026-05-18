@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { Icon } from '@iconify/vue'
 import ColorPicker from './ColorPicker.vue'
 import Dialog from './Dialog.vue'
 import { useTheme } from '~/composables/useTheme'
 import { useToast } from '~/composables/useToast'
+import { useIconifyApi } from '~/composables/useIconifyApi'
 
 const props = defineProps<{
   modelValue: string
@@ -13,6 +13,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
+
+// 获取 Iconify API 配置
+const { iconifyApiUrl } = useIconifyApi()
 
 // 获取主题
 const { theme } = useTheme()
@@ -101,7 +104,7 @@ async function loadCollections() {
   
   isLoadingCollections.value = true
   try {
-    const response = await fetch('https://api.iconify.design/collections')
+    const response = await fetch(`${iconifyApiUrl.value}/collections`)
     const data = await response.json()
     
     // 转换为数组并排序（按图标数量）
@@ -153,7 +156,7 @@ async function performSearch(query: string, page: number = 1, append: boolean = 
     const start = (page - 1) * pageSize
     // limit 应该是累计值，但最大不超过 999
     const cumulativeLimit = Math.min(page * pageSize, 999)
-    let url = `https://api.iconify.design/search?query=${encodeURIComponent(query)}&limit=${cumulativeLimit}&start=${start}`
+    let url = `${iconifyApiUrl.value}/search?query=${encodeURIComponent(query)}&limit=${cumulativeLimit}&start=${start}`
     
     // 如果选择了特定集合，添加集合过滤
     if (selectedCollection.value) {

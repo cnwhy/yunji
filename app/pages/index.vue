@@ -6,7 +6,6 @@ import Toast from '~/components/common/Toast.vue'
 import SiteModal from '~/components/modal/SiteModal.vue'
 import ManageModal from '~/components/modal/ManageModal.vue'
 import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
-import { Icon } from '@iconify/vue'
 
 const DRAG_SORT_STEP = 100
 

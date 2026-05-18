@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogClose, DialogTitle } from 'reka-ui'
-import { Icon } from '@iconify/vue'
 
 const props = withDefaults(defineProps<{
   modelValue: boolean

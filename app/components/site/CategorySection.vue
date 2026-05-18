@@ -2,7 +2,6 @@
 import type { Site, Category, Environment } from '~/types/database'
 import { useDragState } from '~/composables/useDragState'
 import AddSiteCard from './AddSiteCard.vue'
-import { Icon } from '@iconify/vue'
 import Draggable from 'vuedraggable'
 
 const props = defineProps<{

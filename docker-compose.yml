@@ -1,27 +1,43 @@
 version: '3.8'
 
 services:
-  yunji:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: yunji-app
+  # Yunji 主应用服务（开发模式）
+  yunji-dev:
+    image: node:22-alpine
+    container_name: yunji-app-dev
+    working_dir: /app
     ports:
       - "3000:3000"
     environment:
-      - NODE_ENV=production
-      - NUXT_PUBLIC_SITE_URL=${NUXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      - NODE_ENV=development
+      - NUXT_PUBLIC_ICONIFY_API_URL=http://yunji-iconify-dev:3100
+      - NUXT_PUBLIC_USE_ICONIFY_PROXY=true
+    depends_on:
+      - yunji-iconify-dev
     volumes:
-      # 挂载数据目录，确保持久化存储
-      - yunji-data:/app/data
+      # 挂载源代码目录，支持热重载
+      - .:/app
+      # 排除 node_modules 和 .nuxt
+      - /app/node_modules
+      - /app/.nuxt
+      - /app/.output
+      # 数据持久化
+      - ./data:/app/data
+    command: sh -c "npm install && npm run dev"
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
+    networks:
+      - yunji-network-dev
 
-volumes:
-  yunji-data:
-    driver: local
+  # Iconify 代理服务（开发模式）
+  yunji-iconify-dev:
+    build:
+      context: .
+      dockerfile: iconify-Dockerfile
+    container_name: yunji-iconify-dev
+    restart: unless-stopped
+    networks:
+      - yunji-network-dev
+
+networks:
+  yunji-network-dev:
+    driver: bridge

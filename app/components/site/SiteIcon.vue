@@ -3,7 +3,6 @@ import { getFavicon } from '~/composables/useUtils'
 import { useTheme } from '~/composables/useTheme'
 import { useIconAnalyzer } from '~/composables/useIconAnalyzer'
 import { watch, ref, computed } from 'vue'
-import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
   siteName: string

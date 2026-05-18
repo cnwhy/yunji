@@ -5,7 +5,16 @@ const props = defineProps<{
   icon: string
   size?: number | string
   color?: string
+  style?: unknown
 }>()
+
+const style = computed(() => {
+  return {
+    color: props.color,
+    ...(props.style || {})
+  }
+})
+
 </script>
 
 <template>
@@ -13,6 +22,6 @@ const props = defineProps<{
     :icon="icon" 
     :width="size || '1em'" 
     :height="size || '1em'"
-    :style="{ color: color }"
+    :style="style"
   />
 </template>

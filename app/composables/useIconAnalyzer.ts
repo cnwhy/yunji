@@ -2,6 +2,16 @@
  * 自动分析网站图标
  */
 export const useIconAnalyzer = () => {
+  const { iconifyApiUrl } = useIconifyApi()
+  /**
+   * 判断是否是 Iconify 图标名称格式
+   * 格式: prefix:name 或 prefix:name:color (颜色可以是 #RRGGBB 或 RRGGBB)
+   */
+  function isIconifyIcon(iconName: string): boolean {
+    // 支持两种颜色格式：带 # 和不带 #
+    return /^[a-z0-9-]+:[a-z0-9-]+(:#?[a-fA-F0-9]{6})?$/.test(iconName)
+  }
+
   /**
    * 分析 URL 并获取图标地址
    * @param url 网站 URL
@@ -23,10 +33,18 @@ export const useIconAnalyzer = () => {
 
   /**
    * 将图标 URL 转换为 data URL
-   * @param iconUrl 图标 URL
+   * - Iconify 图标名称：在前端通过 Iconify API 获取 SVG 并转换
+   * - 普通图片 URL：调用后端 API 转换
+   * @param iconUrl 图标 URL 或 Iconify 名称
    * @returns data URL，如果失败返回 null
    */
   const convertIconToDataUrl = async (iconUrl: string): Promise<string | null> => {
+    // 如果是 Iconify 图标名称，在前端转换
+    if (isIconifyIcon(iconUrl)) {
+      return await convertIconifyToDataUrl(iconUrl)
+    }
+
+    // 普通 URL，调用后端 API
     try {
       const result = await $fetch<{ dataUrl: string; size: number; contentType: string }>('/api/icon-to-dataurl', {
         method: 'POST',
@@ -41,8 +59,61 @@ export const useIconAnalyzer = () => {
     }
   }
 
+  /**
+   * 将 Iconify 图标名称转换为 data URL（前端实现）
+   */
+  async function convertIconifyToDataUrl(iconName: string): Promise<string | null> {
+    try {
+      const config = useRuntimeConfig()
+      
+      // 解析 Iconify 图标名称
+      const parts = iconName.split(':')
+      const prefix = parts[0]
+      const name = parts[1]
+      const color = parts[2]
+      
+      if (!prefix || !name) {
+        throw new Error('无效的 Iconify 图标名称格式')
+      }
+      
+      // 构建 Iconify API URL
+      const apiUrl = color 
+        ? `${iconifyApiUrl.value}/${prefix}/${name}.svg?color=${encodeURIComponent(color.startsWith('#') ? color : `#${color}`)}`
+        : `${iconifyApiUrl.value}/${prefix}/${name}.svg`
+      
+      console.log('[Icon Converter] 从 Iconify 获取图标:', apiUrl)
+      
+      // 获取 SVG 内容
+      const response = await fetch(apiUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'image/svg+xml,*/*;q=0.8'
+        }
+      })
+      
+      if (!response.ok) {
+        throw new Error(`获取 Iconify 图标失败: ${response.status} ${response.statusText}`)
+      }
+      
+      // 获取 SVG 文本
+      const svgText = await response.text()
+      
+      // 将 SVG 转换为 DataURL
+      const base64 = btoa(unescape(encodeURIComponent(svgText)))
+      const dataUrl = `data:image/svg+xml;base64,${base64}`
+      
+      console.log(`[Icon Converter] Iconify 图标转换成功，大小: ${(svgText.length / 1024).toFixed(2)} KB`)
+      
+      return dataUrl
+    } catch (error) {
+      console.error('转换 Iconify 图标失败:', error)
+      return null
+    }
+  }
+
   return {
     analyzeIcon,
-    convertIconToDataUrl
+    convertIconToDataUrl,
+    isIconifyIcon
   }
 }

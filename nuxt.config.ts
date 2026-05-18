@@ -9,7 +9,9 @@ export default defineNuxtConfig({
   // 运行时配置
   runtimeConfig: {
     public: {
-      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+      siteUrl: 'http://localhost:3000',
+      iconifyApiUrl: '', // 自定义 Iconify API 地址
+      useIconifyProxy: false // 是否启用本地反代
     }
   },
   

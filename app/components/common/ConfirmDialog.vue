@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import Dialog from './Dialog.vue'
-import { Icon } from '@iconify/vue'
 
 const props = withDefaults(defineProps<{
   modelValue: boolean

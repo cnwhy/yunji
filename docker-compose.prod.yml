@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  # Yunji 主应用服务（生产模式）
+  yunji:
+    image: ghcr.io/cnwhy/yunji:latest
+    container_name: yunji-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NUXT_PUBLIC_ICONIFY_API_URL=http://yunji-iconify:3100
+      - NUXT_PUBLIC_USE_ICONIFY_PROXY=true
+    depends_on:
+      - yunji-iconify
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - yunji-network
+
+  # Iconify 代理服务（生产模式）
+  yunji-iconify:
+    image: ghcr.io/cnwhy/yunji:iconify-latest
+    container_name: yunji-iconify
+    restart: unless-stopped
+    networks:
+      - yunji-network
+
+networks:
+  yunji-network:
+    driver: bridge

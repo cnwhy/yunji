@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { Icon } from '@iconify/vue'
 import { PopoverRoot, PopoverTrigger, PopoverContent, PopoverPortal } from 'reka-ui'
 import type { Environment, Site } from '~/types/database'
 import { getAllUrlSuggestions } from '~/composables/useUrlAutoFill'

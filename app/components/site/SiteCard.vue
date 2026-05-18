@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { Site, Environment, Category } from '~/types/database'
 import SiteIcon from './SiteIcon.vue'
-import { Icon } from '@iconify/vue'
 import ContextMenu from '@imengyu/vue3-context-menu'
 import '@imengyu/vue3-context-menu/lib/vue3-context-menu.css'
-import { watch } from 'vue'
+import { watch, h } from 'vue'
+import Icon from '~/components/Icon.vue'
 
 const { showToast } = useToast()
 

@@ -3,7 +3,6 @@ import type { Site, Category, Environment } from '~/types/database'
 import { DataService } from '~/services/dataService'
 import { getAllUrlSuggestions } from '~/composables/useUrlAutoFill'
 import { useIconAnalyzer } from '~/composables/useIconAnalyzer'
-import { Icon } from '@iconify/vue'
 import Dialog from '~/components/common/Dialog.vue'
 import EnvUrlRow from '~/components/common/EnvUrlRow.vue'
 import IconifyPicker from '~/components/common/IconifyPicker.vue'
@@ -30,7 +29,7 @@ const emit = defineEmits<{
 
 const appStore = useAppStore()
 const { showToast } = useToast()
-const { analyzeIcon, convertIconToDataUrl } = useIconAnalyzer()
+const { analyzeIcon, convertIconToDataUrl, isIconifyIcon } = useIconAnalyzer()
 
 // 加载状态
 const isAnalyzingIcon = ref(false)
@@ -525,7 +524,7 @@ async function handleConvertToDataUrl() {
                 class="btn btn-icon"
                 @click="handleConvertToDataUrl"
                 :disabled="isConvertingIcon"
-                title="将图标 URL 转换为 Data URL"
+                title="将图标转换为 Data URL（支持 Iconify 和普通图片）"
                 style="padding: 4px; min-width: 28px; height: 28px;"
               >
                 <Icon 
