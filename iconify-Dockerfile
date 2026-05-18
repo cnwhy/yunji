@@ -1,0 +1,20 @@
+# 1. 使用官方指定的 Node.js 22 镜像作为基础环境
+FROM node:22-alpine
+
+# 2. 设置环境变量
+ENV NODE_ENV=production
+ENV PORT=3100
+
+# 3. 创建并设置工作目录为 /work
+WORKDIR /work
+
+# 4. 全局安装 @iconify/api
+# 使用 --omit=dev 减少不必要的开发依赖体积
+RUN npm install -g @iconify/api --omit=dev
+
+# 5. 暴露服务端口
+EXPOSE 3100
+
+# 6. 启动命令
+# 注意：全局安装的模块在镜像中的物理路径通常在 /usr/local/lib/node_modules/
+CMD ["node", "--expose-gc", "/usr/local/lib/node_modules/@iconify/api/lib/index.js"]
