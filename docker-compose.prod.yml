@@ -8,7 +8,6 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - NODE_ENV=production
       - NUXT_PUBLIC_ICONIFY_API_URL=http://yunji-iconify:3100
       - NUXT_PUBLIC_USE_ICONIFY_PROXY=true
     depends_on:

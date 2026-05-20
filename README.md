@@ -68,6 +68,10 @@ docker run -d --name yunji -p 3000:3000 -v yunji-data:/app/data ghcr.io/cnwhy/yu
 - **主应用服务 (yunji)**: 提供导航管理界面，默认端口 3000
 - **可选的 Iconify 代理服务 (yunji-iconify)**: 提供图标代理服务，默认端口 3100
 
+> Iconify服务是给站点提供 Icon 支持, 默认使用的是官方提供的 API, 也可以通过 `NUXT_PUBLIC_ICONIFY_API_URL` 环境变量指定自建的 [iconfiy/api](https://github.com/iconify/api) 服务;
+> 由于官方的 `iconfiy api` 没有构建 arm64 的镜像，所以我这里简单加了一个 yunji-iconify 标签的镜像，支持 amd64 和 arm64 的环境, 以应对少量纯内网需求的况。
+
+
 根据网络环境选择对应的部署方式：
 
 ---
@@ -76,7 +80,7 @@ docker run -d --name yunji -p 3000:3000 -v yunji-data:/app/data ghcr.io/cnwhy/yu
 
 **说明**: Iconify 图标直接从官方 CDN 加载
 
-**关键点**: `NUXT_PUBLIC_USE_ICONIFY_PROXY=false`（默认值）
+**关键点**: `NUXT_PUBLIC_USE_ICONIFY_PROXY=false`（默认值 false）
 
 ```yaml
 # docker-compose.yml
@@ -102,7 +106,7 @@ docker run -d --name yunji -p 3000:3000 -v yunji-data:/app/data ghcr.io/cnwhy/yu
 
 ### 场景二：容器有外网，客户端无外网
 
-**说明**: 服务端代理 Iconify API，客户端通过服务器获取图标
+**说明**: 客户端使用服务端代理的 Iconify API
 
 **关键点**: `NUXT_PUBLIC_USE_ICONIFY_PROXY=true`
 
@@ -132,7 +136,7 @@ docker run -d --name yunji -p 3000:3000 -e NUXT_PUBLIC_USE_ICONIFY_PROXY=true -v
 
 **说明**: 不依赖第三方服务
 
-**关键点**: 部署 Iconify API 服务
+**关键点**: 使用 `yunji:iconify-latest` 自行部署 Iconify API 服务
 
 ```yaml
 #docker-compose.yml
