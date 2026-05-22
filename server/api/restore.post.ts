@@ -3,9 +3,13 @@ import fs from 'fs'
 import path from 'path'
 import { closeDatabase, reinitializeDatabase } from '../database'
 import Database from 'better-sqlite3'
+import { requireAdmin } from '../utils/auth'
 
 export default defineEventHandler(async (event) => {
   try {
+    // 验证管理员权限（中间件已验证登录，这里只验证角色）
+    requireAdmin(event)
+
     // 获取上传的文件数据
     const body = await readRawBody(event, false) // false 表示不转换为字符串
     if (!body) {

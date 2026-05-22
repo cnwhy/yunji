@@ -2,9 +2,13 @@ import { defineEventHandler, createError, sendStream } from 'h3'
 import fs from 'fs'
 import path from 'path'
 import { closeDatabase, reinitializeDatabase } from '../database'
+import { requireAdmin } from '../utils/auth'
 
 export default defineEventHandler(async (event) => {
   try {
+    // 验证管理员权限（中间件已验证登录，这里只验证角色）
+    requireAdmin(event)
+
     const dbPath = path.join(process.cwd(), 'data', 'navigation.db')
     
     // 检查数据库文件是否存在

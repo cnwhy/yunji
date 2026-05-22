@@ -1,9 +1,21 @@
 // 数据库类型定义
 
+export interface User {
+  id: string
+  username: string
+  role: 'admin' | 'user'
+  isLoggedIn?: boolean  // 是否已登录：true=已登录，false=匿名访问
+  is_disabled?: number  // 0: 启用, 1: 禁用
+  is_public?: number    // 0: 私有, 1: 公开
+  is_default?: number   // 0: 非默认, 1: 默认用户
+  created_at?: string
+}
+
 export interface Category {
   id: string
   name: string
   sort_order: number
+  user_id?: string
   created_at?: string
 }
 
@@ -12,6 +24,7 @@ export interface Environment {
   name: string
   color: string
   sort_order: number
+  user_id?: string
   created_at?: string
 }
 
@@ -20,6 +33,7 @@ export interface SiteUrl {
   site_id?: string
   environment_id: string
   url: string
+  user_id?: string
 }
 
 export interface Site {
@@ -29,6 +43,7 @@ export interface Site {
   icon: string | null
   sort_order: number
   remark?: string
+  user_id?: string
   created_at?: string
   category?: { name: string }
   site_urls?: SiteUrl[]

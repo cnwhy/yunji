@@ -2,12 +2,23 @@ import type { Category, Environment, Site } from '~/types/database'
 
 const DRAG_SORT_STEP = 100
 
+// 定义 fetch 函数的类型，兼容 $fetch 和 useRequestFetch
+type FetchFunction = <T = any>(url: string, options?: any) => Promise<T>
+
 export class DataService {
+  private fetch: FetchFunction
+
+  constructor(fetchFn?: FetchFunction) {
+    // 如果传入了自定义 fetch 函数（如 useRequestFetch），则使用它
+    // 否则使用全局的 $fetch
+    this.fetch = fetchFn || $fetch
+  }
+
   /**
    * 加载分类数据
    */
   async loadCategories(): Promise<Category[]> {
-    const data = await $fetch<Category[]>('/api/categories')
+    const data = await this.fetch<Category[]>('/api/categories')
     return data
   }
 
@@ -15,7 +26,7 @@ export class DataService {
    * 加载环境数据
    */
   async loadEnvironments(): Promise<Environment[]> {
-    const data = await $fetch<Environment[]>('/api/environments')
+    const data = await this.fetch<Environment[]>('/api/environments')
     return data
   }
 
@@ -23,7 +34,7 @@ export class DataService {
    * 加载网站数据（包含关联的URL）
    */
   async loadSites(): Promise<Site[]> {
-    const data = await $fetch<Site[]>('/api/sites')
+    const data = await this.fetch<Site[]>('/api/sites')
     return data
   }
 
@@ -70,14 +81,14 @@ export class DataService {
 
     if (siteId) {
       // 更新现有网站
-      await $fetch(`/api/sites/${siteId}`, {
+      await this.fetch(`/api/sites/${siteId}`, {
         method: 'PUT',
         body: payload
       })
       return siteId
     } else {
       // 新增网站
-      const result = await $fetch<{ id: string }>('/api/sites', {
+      const result = await this.fetch<{ id: string }>('/api/sites', {
         method: 'POST',
         body: payload
       })
@@ -89,7 +100,7 @@ export class DataService {
    * 删除网站及其关联的URL
    */
   async deleteSite(id: string): Promise<void> {
-    await $fetch(`/api/sites/${id}`, {
+    await this.fetch(`/api/sites/${id}`, {
       method: 'DELETE'
     })
   }
@@ -98,7 +109,7 @@ export class DataService {
    * 批量更新排序
    */
   async batchUpdateSortOrder(table: string, items: { id: string }[]): Promise<void> {
-    await $fetch('/api/sort-order', {
+    await this.fetch('/api/sort-order', {
       method: 'POST',
       body: { table, items }
     })
@@ -108,7 +119,7 @@ export class DataService {
    * 重命名分类或环境
    */
   async renameItem(type: 'category' | 'env', id: string, newName: string): Promise<void> {
-    await $fetch(`/api/${type === 'category' ? 'categories' : 'environments'}/${id}`, {
+    await this.fetch(`/api/${type === 'category' ? 'categories' : 'environments'}/${id}`, {
       method: 'PUT',
       body: { name: newName }
     })
@@ -118,7 +129,7 @@ export class DataService {
    * 更新环境（名称和颜色）
    */
   async updateEnvironment(id: string, name: string, color: string): Promise<void> {
-    await $fetch(`/api/environments/${id}`, {
+    await this.fetch(`/api/environments/${id}`, {
       method: 'PUT',
       body: { name, color }
     })
@@ -130,7 +141,7 @@ export class DataService {
   async createItem(type: 'category' | 'env', name: string, sortOrder: number, color?: string): Promise<void> {
     const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6']
     
-    await $fetch(`/api/${type === 'category' ? 'categories' : 'environments'}`, {
+    await this.fetch(`/api/${type === 'category' ? 'categories' : 'environments'}`, {
       method: 'POST',
       body: {
         name: name.trim(),
@@ -144,7 +155,7 @@ export class DataService {
    * 删除项目（分类或环境）
    */
   async deleteItem(type: 'category' | 'env', id: string): Promise<void> {
-    await $fetch(`/api/${type === 'category' ? 'categories' : 'environments'}/${id}`, {
+    await this.fetch(`/api/${type === 'category' ? 'categories' : 'environments'}/${id}`, {
       method: 'DELETE'
     })
   }
@@ -169,7 +180,7 @@ export class DataService {
     targetCategoryId: string | null,
     targetSortOrder: number
   ): Promise<void> {
-    await $fetch(`/api/sites/${siteId}/move`, {
+    await this.fetch(`/api/sites/${siteId}/move`, {
       method: 'POST',
       body: {
         category_id: targetCategoryId || null,

@@ -4,6 +4,8 @@ import { useDragState } from '~/composables/useDragState'
 import AddSiteCard from './AddSiteCard.vue'
 import Draggable from 'vuedraggable'
 
+const { runAutoLogin, autoOpenLogin } = useAuth()
+
 const props = defineProps<{
   categoryName: string
   categoryId: string
@@ -65,13 +67,12 @@ const handleDragEnd = (evt: any) => {
 // Draggable 更新排序（同分类内）
 const handleUpdate = (evt: any) => {
   // vuedraggable 已经更新了数组顺序，直接触发事件
-  emit('reorderSites', props.categoryId, props.sites)
+  autoOpenLogin().then(() => emit('reorderSites', props.categoryId, props.sites))
 }
 
 // Draggable 从其他列表添加项目（跨分类拖拽）
 const handleAddFromOtherList = (evt: any) => {
   const { draggedSiteId, draggedSourceCategoryId } = getDragState()
-  debugger
   console.log('[跨分类拖拽]', {
     draggedSiteId,
     draggedSourceCategoryId,
@@ -116,7 +117,7 @@ const handleAddFromOtherList = (evt: any) => {
   })
   
   // 通知父组件处理跨分类拖拽
-  emit('dropCrossCategory', draggedSiteId, draggedSourceCategoryId, props.categoryId, targetSiteId)
+  autoOpenLogin().then(() => emit('dropCrossCategory', draggedSiteId, draggedSourceCategoryId, props.categoryId, targetSiteId))
   
   clearDragState()
 }
@@ -168,7 +169,7 @@ const appendToEndDrop = (e:DragEvent) => {
 
   if (isCrossCategory) {
     // 跨分类拖拽到网格容器：添加到末尾
-    emit('dropCrossCategory', draggedSiteId, draggedSourceCategoryId, props.categoryId, '__append_to_end__')
+    autoOpenLogin().then(() => emit('dropCrossCategory', draggedSiteId, draggedSourceCategoryId, props.categoryId, '__append_to_end__'))
   }
   
   clearDragState()
@@ -206,6 +207,32 @@ const handleCategoryDragLeave = () => {
 const handleCategoryDrop = (e: DragEvent) => {
   return appendToEndDrop(e)
 }
+
+// 包装 emit 事件以支持 autoLogin
+const handleAddSite = async (categoryId: string) => {
+  await autoOpenLogin();
+  emit('addSite', categoryId)
+}
+
+const handleEditSite = async (siteId: string) => {
+  await autoOpenLogin();
+  emit('editSite', siteId)
+}
+
+const handleDeleteSite = async (siteId: string) => {
+  await autoOpenLogin();
+  emit('deleteSite', siteId)
+}
+
+const handleCloneSite = async (site: Site) => {
+  await autoOpenLogin();
+  emit('cloneSite', site)
+}
+
+const handleMoveToCategory = async (siteId: string, targetCategoryId: string | null) => {
+  await autoOpenLogin();
+  emit('moveToCategory', siteId, targetCategoryId)
+}
 </script>
 
 <template>
@@ -229,7 +256,7 @@ const handleCategoryDrop = (e: DragEvent) => {
         </button>
         <button 
           class="add-cat-btn" 
-          @click="emit('addSite', categoryId)" 
+          @click="handleAddSite(categoryId)" 
           :title="`在 ${categoryName} 分类中添加`"
         >
           <Icon icon="mdi:plus" :width="16" :height="16" />
@@ -256,10 +283,10 @@ const handleCategoryDrop = (e: DragEvent) => {
           :environments="environments"
           :categories="categories"
           :view-mode="viewMode"
-          @edit="(id) => emit('editSite', id)"
-          @delete="(id) => emit('deleteSite', id)"
-          @clone="(site) => emit('cloneSite', site)"
-          @move-to-category="(siteId, targetCatId) => emit('moveToCategory', siteId, targetCatId)"
+          @edit="handleEditSite"
+          @delete="handleDeleteSite"
+          @clone="handleCloneSite"
+          @move-to-category="handleMoveToCategory"
         />
       </template>
     </Draggable>
@@ -275,7 +302,7 @@ const handleCategoryDrop = (e: DragEvent) => {
       <AddSiteCard
         :category-name="categoryName"
         :view-mode="viewMode"
-        @click="emit('addSite', categoryId)"
+        @click="handleAddSite(categoryId)"
       />
     </div>
   </div>

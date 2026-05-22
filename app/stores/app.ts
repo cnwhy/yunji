@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
-import type { Category, Environment, Site } from '~/types/database'
+import type { Category, Environment, Site, User } from '~/types/database'
 import { DataService } from '~/services/dataService'
+import { AuthService } from '~/services/authService'
+import { useRequestFetch } from '#app'
 
 export const useAppStore = defineStore('app', {
   state: () => ({
@@ -9,7 +11,10 @@ export const useAppStore = defineStore('app', {
     environments: [] as Environment[],
     currentEnvId: null as string | null,
     isLoading: false,
-    isInitialLoad: true // 标记是否为首次加载
+    isInitialLoad: true, // 标记是否为首次加载
+    currentUser: null as User | null,
+    showLoginModal: false, // 控制登录模态框显示
+    loginCallback: null as ((error?: any) => void | Promise<void>) | null // 登录成功后的回调
   }),
 
   getters: {
@@ -39,14 +44,16 @@ export const useAppStore = defineStore('app', {
     /**
      * 加载所有数据
      */
-    async loadData() {
+    async loadData(fetchFn?: any) {
       // 只在首次加载时显示加载状态
       if (this.isInitialLoad) {
         this.isLoading = true
       }
       
       try {
-        const dataService = new DataService()
+        // SSR 阶段使用 useRequestFetch 以确保 Cookie 正确传递
+        // const fetchFn = import.meta.server ? useRequestFetch() : $fetch
+        const dataService = new DataService(fetchFn)
         const data = await dataService.loadAllData()
         this.categories = data.categories
         this.environments = data.environments
@@ -97,11 +104,81 @@ export const useAppStore = defineStore('app', {
      * 初始化当前环境（从本地存储恢复）
      */
     initCurrentEnv() {
-      if (process.client) {
+      if (import.meta.client) {
         const savedEnvId = localStorage.getItem('currentEnvId')
         if (savedEnvId) {
           this.currentEnvId = savedEnvId
         }
+      }
+    },
+
+    /**
+     * 用户登录
+     */
+    async login(username: string, password: string) {
+      const authService = new AuthService()
+      const res = await authService.login(username, password)
+      
+      this.currentUser = res.user
+      // 登录后加载数据
+      await this.checkAuth()
+    },
+
+    /**
+     * 用户注销
+     */
+    async logout() {
+      const authService = new AuthService()
+      await authService.logout()
+      // 清空所有状态
+      this.currentUser = null
+      this.sites = []
+      this.categories = []
+      this.environments = []
+      this.currentEnvId = null
+      this.isLoading = false
+      this.isInitialLoad = true
+      this.showLoginModal = false
+      this.loginCallback = null
+      await this.checkAuth();
+    },
+
+    /**
+     * 检查当前会话状态
+     */
+    async checkAuth(fetchFn?: any) {
+      try {
+        const authService = new AuthService(fetchFn)
+        const res = await authService.getCurrentUser()
+        this.currentUser = res.user
+        // 只有当用户存在且已登录时才加载数据
+        if (this.currentUser) {
+          await this.loadData(fetchFn)
+        }
+      } catch (e: any) {
+        // 未登录或会话过期，不加载数据
+        this.currentUser = null
+        console.log('[Auth] 未登录，等待用户手动登录')
+      }
+    },
+
+    /**
+     * 打开登录模态框
+     */
+    openLoginModal(callback?: (error: any) => void | Promise<void>) {
+      this.loginCallback = callback || null
+      this.showLoginModal = true
+    },
+
+    /**
+     * 关闭登录模态框
+     */
+    closeLoginModal(status: 'success' | 'cancel' = 'cancel') {
+      console.log('[App] Closing login modal', status)
+      this.showLoginModal = false
+      if(this.loginCallback) {
+        this.loginCallback(status == 'success'? undefined: 'cancel')
+        this.loginCallback = null
       }
     }
   }

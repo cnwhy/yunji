@@ -1,4 +1,4 @@
-import { execute, queryOne } from './server/database.ts'
+import { execute, queryOne, hashPassword } from './server/database.ts'
 
 function initializeData() {
   console.log('初始化数据库...')
@@ -13,6 +13,12 @@ function initializeData() {
   
   console.log('创建初始数据...')
   
+  // 创建默认管理员
+  const adminId = 'admin-init-' + Date.now()
+  const defaultPassword = hashPassword('password')
+  execute('INSERT INTO users (id, username, password_hash, role) VALUES (?, ?, ?, ?)', 
+    [adminId, 'admin', defaultPassword, 'admin'])
+  
   // 创建默认环境
   const environments = [
     { id: 'env-dev', name: '开发', color: '#10b981', sort_order: 100 },
@@ -21,8 +27,8 @@ function initializeData() {
   ]
   
   for (const env of environments) {
-    execute('INSERT INTO environments (id, name, color, sort_order) VALUES (?, ?, ?, ?)', 
-      [env.id, env.name, env.color, env.sort_order])
+    execute('INSERT INTO environments (id, name, color, sort_order, user_id) VALUES (?, ?, ?, ?, ?)', 
+      [env.id, env.name, env.color, env.sort_order, adminId])
   }
   
   // 创建默认分类
@@ -33,8 +39,8 @@ function initializeData() {
   ]
   
   for (const cat of categories) {
-    execute('INSERT INTO categories (id, name, sort_order) VALUES (?, ?, ?)', 
-      [cat.id, cat.name, cat.sort_order])
+    execute('INSERT INTO categories (id, name, sort_order, user_id) VALUES (?, ?, ?, ?)', 
+      [cat.id, cat.name, cat.sort_order, adminId])
   }
   
   console.log('✅ 初始化完成！')

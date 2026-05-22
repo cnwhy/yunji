@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { DataService } from '~/services/dataService'
-import EnvSwitcher from '~/components/common/EnvSwitcher.vue'
+import AppHeader from '~/components/layout/AppHeader.vue'
 import CategorySection from '~/components/site/CategorySection.vue'
 import Toast from '~/components/common/Toast.vue'
 import SiteModal from '~/components/modal/SiteModal.vue'
 import ManageModal from '~/components/modal/ManageModal.vue'
 import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
 
+const { dataService } = useDataService()
+
 const DRAG_SORT_STEP = 100
 
 // 首页 - SSR 数据预加载
 const appStore = useAppStore()
+const { isAuthenticated, canDisplayData } = useAuth()
 const { showToast } = useToast()
 const { theme, toggleTheme } = useTheme()
 
@@ -18,6 +21,7 @@ const { theme, toggleTheme } = useTheme()
 const showSiteModal = ref(false)
 const showManageModal = ref(false)
 const showDeleteConfirm = ref(false)
+const showLogoutConfirm = ref(false)  // 退出登录确认对话框
 const deletingSiteId = ref<string | null>(null)
 const editingSiteId = ref<string | null>(null)
 const preCategoryId = ref<string | null>(null)
@@ -29,23 +33,23 @@ const cloneData = ref<{
   urls: Array<{ environment_id: string; url: string }>
 } | null>(null)
 
-// 服务端预加载数据
-if (process.server) {
-  await appStore.loadData()
+// 服务端预加载数据（仅在已登录时执行）
+if (import.meta.server) {
+  // await appStore.loadData()
+  console.log('[server] page index')
 }
 
 // 客户端 hydration
-if (process.client) {
-  // 如果数据为空,加载数据(loadData 内部会处理环境ID恢复)
-  if (appStore.sites.length === 0) {
+if (import.meta.client) {
+  // 如果用户已登录且数据为空，加载数据
+  if (appStore.currentUser && appStore.sites.length === 0) {
+    console.log('[Auth] User is logged in. Loading data...')
     await appStore.loadData()
   } else {
-    // 数据已从服务端预加载,确保环境ID已恢复
-    // 如果 currentEnvId 还未设置,立即恢复
+    // 数据已从服务端预加载，确保环境ID已恢复
     if (!appStore.currentEnvId) {
       appStore.initCurrentEnv()
     }
-    
     // 验证恢复的环境ID是否有效
     if (!appStore.currentEnvId || !appStore.environments.some(e => e.id === appStore.currentEnvId)) {
       const firstEnv = appStore.environments[0]
@@ -54,6 +58,7 @@ if (process.client) {
       }
     }
   }
+  // 如果 currentUser 为 null，等待 layout 中的 checkAuth 完成后会自动加载数据
 }
 
 // 页面标题
@@ -119,7 +124,7 @@ const handleDeleteSite = (siteId: string) => {
 // 确认删除网站
 const confirmDeleteSite = async () => {
   if (!deletingSiteId.value) return
-  
+
   try {
     const dataService = new DataService()
     await dataService.deleteSite(deletingSiteId.value)
@@ -217,7 +222,6 @@ const handleDropCrossCategory = async (
 
     // 计算新的排序值
     let newSortOrder: number
-    debugger
     if (targetSiteId === '__append_to_end__') {
       // 添加到末尾
       if (targetSites.length === 0) {
@@ -250,26 +254,26 @@ const handleDropCrossCategory = async (
 
     // 更新本地数据
     const activeSite = appStore.sites.find(s => s.id === draggedSiteId)
-    if(!activeSite) return;
-      activeSite.category_id = targetCategoryId === '__uncategorized__' ? null : targetCategoryId
-      activeSite.sort_order = newSortOrder
+    if (!activeSite) return;
+    activeSite.category_id = targetCategoryId === '__uncategorized__' ? null : targetCategoryId
+    activeSite.sort_order = newSortOrder
 
-      // 创建一个新的 sites 数组，保持其他分类的站点不变
-      const updatedSites = [...appStore.sites]
-      const reorderedSites = updatedSites.filter(s => s.category_id === activeSite.category_id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+    // 创建一个新的 sites 数组，保持其他分类的站点不变
+    const updatedSites = [...appStore.sites]
+    const reorderedSites = updatedSites.filter(s => s.category_id === activeSite.category_id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
 
-      reorderedSites.forEach((item, index) => {
-        item.sort_order = index * DRAG_SORT_STEP
-      })
+    reorderedSites.forEach((item, index) => {
+      item.sort_order = index * DRAG_SORT_STEP
+    })
 
-      // 找到当前分类的所有站点 ID
-      const reorderedIds = new Set(reorderedSites.map(s => s.id))
+    // 找到当前分类的所有站点 ID
+    const reorderedIds = new Set(reorderedSites.map(s => s.id))
 
-      // 移除当前分类的旧站点
-      const otherSites = updatedSites.filter(s => !reorderedIds.has(s.id))
+    // 移除当前分类的旧站点
+    const otherSites = updatedSites.filter(s => !reorderedIds.has(s.id))
 
-      // 合并：其他站点 + 新排序的站点
-      appStore.sites = [...otherSites, ...reorderedSites]
+    // 合并：其他站点 + 新排序的站点
+    appStore.sites = [...otherSites, ...reorderedSites]
 
     // // 更新站点分类和排序到服务器
     await dataService.moveSiteToCategory(
@@ -278,7 +282,7 @@ const handleDropCrossCategory = async (
       newSortOrder
     )
     await dataService.batchUpdateSortOrder('sites', reorderedSites)
-        
+
 
     // // 重新加载数据以确保顺序正确
     await appStore.refreshData()
@@ -336,106 +340,45 @@ const handleModalSaved = () => {
 // 打开管理模态框
 const handleOpenManage = () => {
   showManageModal.value = true
-  showMoreMenu.value = false
 }
 
-// 更多菜单状态
-const showMoreMenu = ref(false)
-
-// 切换更多菜单
-const toggleMoreMenu = () => {
-  showMoreMenu.value = !showMoreMenu.value
+// 退出登录
+const handleLogout = async () => {
+  try {
+    await appStore.logout()
+    showToast('已退出登录')
+    // 不需要刷新页面，状态已经清空
+  } catch (err: any) {
+    console.error('退出登录失败:', err)
+    showToast('退出登录失败', true)
+  }
 }
 
-// 点击外部关闭菜单
-const closeMoreMenu = () => {
-  showMoreMenu.value = false
+// 打开登录模态框
+const handleOpenLogin = () => {
+  // 示例：传递回调函数，在登录成功后执行
+  appStore.openLoginModal(async (error) => {
+    if (error) return
+    console.log('✅ 登录成功！可以在此执行自定义逻辑')
+    // 例如：显示欢迎消息、加载特定数据等
+    showToast(`欢迎回来，${appStore.currentUser?.username || '用户'}！`)
+  })
 }
 
-// 主题切换并关闭菜单
-const handleToggleTheme = () => {
-  toggleTheme()
-  showMoreMenu.value = false
-}
 </script>
 
 <template>
-  <div @click="closeMoreMenu">
+  <div>
     <!-- 头部 -->
-    <header class="app-header">
-      <!-- 左侧：品牌 -->
-      <div class="header-left">
-        <div class="header-brand">
-          <img class="brand-logo" src="/logo.svg" alt="云笈 Logo" />
-          <h1 class="brand-title desktop-only">云笈</h1>
-        </div>
-        <!-- 桌面端环境切换 -->
-        <div class="header-env desktop-only">
-          <ClientOnly>
-            <EnvSwitcher :environments="appStore.environments" :current-env-id="appStore.currentEnvId"
-              @change="handleEnvChange" />
-          </ClientOnly>
-        </div>
-      </div>
-
-      <!-- 中间：移动端环境切换 -->
-      <div class="header-center mobile-only">
-        <ClientOnly>
-          <EnvSwitcher :environments="appStore.environments" :current-env-id="appStore.currentEnvId"
-            @change="handleEnvChange" />
-        </ClientOnly>
-      </div>
-
-      <!-- 右侧：操作按钮 -->
-      <div class="header-right">
-        <!-- 添加按钮 -->
-        <button class="btn btn-primary" @click="handleAddSite('')">
-          <Icon icon="mdi:plus" :width="18" :height="18" /><span class="btn-text">添加</span>
-        </button>
-
-        <!-- 桌面端：直接显示按钮和用户信息 -->
-        <div class="header-actions desktop-only">
-          <button class="btn btn-icon" @click="handleOpenManage" title="管理分类和环境">
-            <Icon icon="mdi:cog" :width="20" :height="20" />
-          </button>
-          <button class="btn btn-icon" @click="toggleTheme" :title="theme === 'dark' ? '切换到亮色主题' : '切换到暗色主题'">
-            <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="20" :height="20" />
-          </button>
-        </div>
-
-        <!-- 移动端：更多菜单 -->
-        <div class="more-menu-wrapper mobile-only" @click.stop>
-          <button class="btn btn-icon more-menu-btn" @click="toggleMoreMenu" title="更多选项">
-            <Icon icon="mdi:dots-vertical" :width="20" :height="20" />
-          </button>
-
-          <!-- 下拉菜单 -->
-          <div v-show="showMoreMenu" class="more-dropdown">
-            <button @click="handleOpenManage">
-              <Icon icon="mdi:cog" :width="18" :height="18" />
-              <span>管理设置</span>
-            </button>
-            <button @click="handleToggleTheme">
-              <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18"
-                :height="18" />
-              <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </header>
+    <AppHeader @add-site="handleAddSite" @open-manage="handleOpenManage" @open-login="handleOpenLogin"
+      @logout="handleLogout" />
 
     <!-- 主体内容 -->
     <main id="app">
       <div v-if="appStore.isLoading" class="loading">
         正在加载数据...
       </div>
-
-      <div v-else-if="!appStore.sites.length" class="empty">
-        暂无数据，点击右上角添加
-      </div>
-
-      <template v-else>
+      <template v-else-if="appStore.sites.length">
         <!-- 渲染已知分类 -->
         <CategorySection v-for="cat in appStore.categories" :key="cat.id" :category-name="cat.name"
           :category-id="cat.id" :sites="sitesByCategory[cat.id]?.sites || []" :current-env-id="appStore.currentEnvId"
@@ -452,6 +395,13 @@ const handleToggleTheme = () => {
           @delete-site="handleDeleteSite" @clone-site="handleCloneSite" @reorder-sites="handleReorderSites"
           @drop-cross-category="handleDropCrossCategory" @move-to-category="handleMoveToCategory" />
       </template>
+      <div v-else-if="!appStore.currentUser" class="empty">
+        <p>请先登录以查看您的导航数据</p>
+      </div>
+      <div v-else-if="!appStore.sites.length" class="empty">
+        <p v-if="isAuthenticated">暂无数据，点击右上角添加</p>
+        <p v-else>暂无公开导航数据</p>
+      </div>
     </main>
 
     <!-- Toast 提示 -->
@@ -465,13 +415,11 @@ const handleToggleTheme = () => {
     <ManageModal v-model="showManageModal" :categories="appStore.categories" :environments="appStore.environments" />
 
     <!-- 删除确认对话框 -->
-    <ConfirmDialog
-      v-model="showDeleteConfirm"
-      title="删除确认"
-      message="确定要删除此网站吗？此操作不可恢复。"
-      type="danger"
-      confirm-text="删除"
-      @confirm="confirmDeleteSite"
-    />
+    <ConfirmDialog v-model="showDeleteConfirm" title="删除确认" message="确定要删除此网站吗？此操作不可恢复。" type="danger" confirm-text="删除"
+      @confirm="confirmDeleteSite" />
+
+    <!-- 退出登录确认对话框 -->
+    <ConfirmDialog v-model="showLogoutConfirm" title="退出登录" message="确定要退出登录吗？" type="warning" confirm-text="退出"
+      @confirm="handleLogout" />
   </div>
 </template>

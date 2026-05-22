@@ -219,6 +219,49 @@ body {
   gap: 12px;
 }
 
+/* 用户信息区域 */
+.user-info-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.1);
+  }
+}
+
+.username {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logout-btn {
+  width: 28px;
+  height: 28px;
+  
+  &:hover {
+    color: var(--danger);
+    background: rgba(239, 68, 68, 0.1);
+  }
+}
+
+.login-btn {
+  padding: 6px 14px;
+  font-size: 14px;
+  gap: 6px;
+}
+
 .btn {
   padding: 8px 16px;
   border: none;
@@ -302,6 +345,14 @@ body {
 
     span:first-child {
       font-size: 1.2rem;
+    }
+
+    &.logout-item {
+      color: var(--danger);
+      
+      &:hover {
+        background: rgba(239, 68, 68, 0.1);
+      }
     }
   }
 }

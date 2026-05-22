@@ -5,7 +5,8 @@ import { parseCookies } from 'h3'
 
 export default defineNuxtRouteMiddleware((to, from) => {
   // 只在服务端执行
-  if (process.server) {
+  if (import.meta.server) {
+    console.log('[server] middleware theme');
     const event = useRequestEvent()
     if (event) {
       // 从请求头中获取 cookie

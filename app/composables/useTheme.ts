@@ -35,7 +35,7 @@ export const useTheme = () => {
     let finalTheme: 'light' | 'dark' = 'light'
     
     // SSR 时从 payload 中获取主题（middleware 已经设置了 htmlAttrs）
-    if (process.server) {
+    if (import.meta.server) {
       const nuxtApp = useNuxtApp()
       const payloadTheme = nuxtApp.payload.theme as 'light' | 'dark' | undefined
       if (payloadTheme && (payloadTheme === 'light' || payloadTheme === 'dark')) {

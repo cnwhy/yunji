@@ -269,7 +269,7 @@ async function handleAutoFetchIcon() {
       
       if (iconUrl) {
         form.value.icon = iconUrl
-        showToast(`图标已获取 (${firstUrl.envId})`)
+        showToast(`图标已获取`)
       } else {
         showToast('未能找到图标，请手动输入', true)
       }
@@ -304,7 +304,7 @@ async function handleAutoFetchIcon() {
       const winner = await Promise.any(racePromises)
       if (winner.icon) {
         form.value.icon = winner.icon
-        showToast(`图标已获取 (${winner.envId})`)
+        showToast(`图标已获取`)
         console.log(`[Icon Fetch] 🏆 获胜者: ${winner.envId}`)
       } else {
         showToast('未能找到图标，请手动输入', true)
