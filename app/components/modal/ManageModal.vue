@@ -487,311 +487,321 @@ async function confirmDeleteItem() {
     :model-value="modelValue" 
     @update:model-value="emit('update:modelValue', $event)"
     title="设置"
-    :max-width="'480px'"
+    :max-width="'600px'"
+    :scrollable="true"
   >
-    <!-- 标签页切换 -->
-        <div style="display: flex; gap: 8px; margin-bottom: 20px;">
-          <button
-            class="btn"
-            :style="{
-              background: activeTab === 'categories' ? 'var(--primary)' : 'var(--bg-input)',
-              color: activeTab === 'categories' ? '#fff' : 'var(--text)'
-            }"
-            @click="activeTab = 'categories'"
-          >
-            分类 ({{ categories.length }})
-          </button>
-          <button
-            class="btn"
-            :style="{
-              background: activeTab === 'environments' ? 'var(--primary)' : 'var(--bg-input)',
-              color: activeTab === 'environments' ? '#fff' : 'var(--text)'
-            }"
-            @click="activeTab = 'environments'"
-          >
-            环境 ({{ environments.length }})
-          </button>
-          <button
-            class="btn"
-            :style="{
-              background: activeTab === 'backup' ? 'var(--primary)' : 'var(--bg-input)',
-              color: activeTab === 'backup' ? '#fff' : 'var(--text)'
-            }"
-            @click="activeTab = 'backup'"
-          >
-            备份与恢复
-          </button>
-          <button
-            v-if="appStore.currentUser?.role === 'admin'"
-            class="btn"
-            :style="{
-              background: activeTab === 'users' ? 'var(--primary)' : 'var(--bg-input)',
-              color: activeTab === 'users' ? '#fff' : 'var(--text)'
-            }"
-            @click="activeTab = 'users'"
-          >
-            用户管理 ({{ users.length }})
-          </button>
-        </div>
+    <!-- 标签页导航 -->
+    <div class="tabs-nav">
+      <button
+        class="tab-btn"
+        :class="{ active: activeTab === 'categories' }"
+        @click="activeTab = 'categories'"
+      >
+        <Icon icon="mdi:folder-outline" :width="18" :height="18" />
+        <span>分类</span>
+        <span class="tab-badge">{{ categories.length }}</span>
+      </button>
+      <button
+        class="tab-btn"
+        :class="{ active: activeTab === 'environments' }"
+        @click="activeTab = 'environments'"
+      >
+        <Icon icon="mdi:server-outline" :width="18" :height="18" />
+        <span>环境</span>
+        <span class="tab-badge">{{ environments.length }}</span>
+      </button>
+      <button
+        class="tab-btn"
+        :class="{ active: activeTab === 'backup' }"
+        @click="activeTab = 'backup'"
+      >
+        <Icon icon="mdi:database-outline" :width="18" :height="18" />
+        <span>备份恢复</span>
+      </button>
+      <button
+        v-if="appStore.currentUser?.role === 'admin'"
+        class="tab-btn"
+        :class="{ active: activeTab === 'users' }"
+        @click="activeTab = 'users'"
+      >
+        <Icon icon="mdi:account-group-outline" :width="18" :height="18" />
+        <span>用户管理</span>
+        <span class="tab-badge">{{ users.length }}</span>
+      </button>
+    </div>
 
-        <!-- 列表（只在分类和环境标签页显示） -->
-        
-          <!-- 分类列表 -->
-          <template v-if="activeTab === 'categories'">
-            <draggable
-              v-model="localCategories"
-              item-key="id"
-              class="manage-list"
-              @end="onCategoryDragEnd"
-              :animation="200"
-              handle=".draggable"
+    <!-- 标签内容区域 -->
+    <div class="tab-content">
+      <!-- 分类列表 -->
+      <template v-if="activeTab === 'categories'">
+        <draggable
+          v-model="localCategories"
+          item-key="id"
+          class="manage-list"
+          @end="onCategoryDragEnd"
+          :animation="200"
+          handle=".draggable"
+        >
+          <template #item="{ element: cat, index }">
+            <div 
+              class="manage-item draggable"
             >
-              <template #item="{ element: cat, index }">
-                <div 
-                  class="manage-item draggable"
-                >
-                  <template v-if="editingId === cat.id">
-                    <input 
-                      v-model="editingName" 
-                      class="item-input" 
-                      type="text"
-                      @keyup.enter="saveRename(cat.id)"
-                      @keyup.escape="cancelRename"
-                      autofocus
-                    >
-                    <div class="item-actions" style="opacity: 1;">
-                      <button class="action-btn" @click="saveRename(cat.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
-                      <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
-                    </div>
-                  </template>
-                  <template v-else>
-                    <span class="item-name">{{ cat.name }}</span>
-                    <div class="item-actions">
-                      <button class="action-btn" @click="startRename(cat.id, cat.name)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
-                      <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
-                    </div>
-                  </template>
+              <template v-if="editingId === cat.id">
+                <div style="display: flex; gap: 8px; align-items: center; flex: 1;">
+                  <input 
+                    v-model="editingName" 
+                    class="item-input" 
+                    type="text"
+                    @keyup.enter="saveRename(cat.id)"
+                    @keyup.escape="cancelRename"
+                    autofocus
+                  >
+                </div>
+                <div class="item-actions" style="opacity: 1;">
+                  <button class="action-btn" @click="saveRename(cat.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
+                  <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
                 </div>
               </template>
-            </draggable>
-          </template>
-
-          <!-- 环境列表 -->
-          <template v-else-if="activeTab === 'environments'">
-            <draggable
-              v-model="localEnvironments"
-              item-key="id"
-              class="manage-list"
-              @end="onEnvDragEnd"
-              :animation="200"
-              handle=".draggable"
-            >
-              <template #item="{ element: env, index }">
-                <div 
-                  class="manage-item draggable"
-                >
-                  <template v-if="editingId === env.id">
-                    <div style="display: flex; gap: 8px; align-items: center; flex: 1;">
-                      <!-- 颜色选择（放在左边） -->
-                      <ColorPicker 
-                        v-model="editingColor"
-                        :color-options="colorOptions"
-                        style="--color-picker-size: 30px"
-                      />
-                      
-                      <input 
-                        v-model="editingName" 
-                        class="item-input" 
-                        type="text"
-                        @keyup.enter="saveRename(env.id)"
-                        @keyup.escape="cancelRename"
-                        autofocus
-                        style="flex: 1;"
-                      >
-                    </div>
-                    <div class="item-actions" style="opacity: 1;">
-                      <button class="action-btn" @click="saveRename(env.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
-                      <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
-                    </div>
-                  </template>
-                  <template v-else>
-                    <span class="item-name">
-                      <span :style="{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '50%', background: env.color, marginRight: '8px' }"></span>
-                      {{ env.name }}
-                    </span>
-                    <div class="item-actions">
-                      <button class="action-btn" @click="startRename(env.id, env.name, env.color)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
-                      <button class="action-btn del" @click="handleDeleteItem('env', env.id, env.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
-                    </div>
-                  </template>
+              <template v-else>
+                <div class="item-name">{{ cat.name }}</div>
+                <div class="item-actions">
+                  <button class="action-btn" @click="startRename(cat.id, cat.name)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
+                  <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
                 </div>
               </template>
-            </draggable>
+            </div>
           </template>
+        </draggable>
+      </template>
 
-        <!-- 添加新项目（只在分类和环境标签页显示） -->
-        <div v-if="activeTab === 'categories' || activeTab === 'environments'" class="form-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
-          <label>添加新{{ activeTab === 'categories' ? '分类' : '环境' }}</label>
-          <div style="display: flex; gap: 8px; align-items: center;">
-            <!-- 环境颜色选择（放在左边） -->
-            <ColorPicker 
-              v-if="activeTab === 'environments'"
-              v-model="newItemColor"
-              :color-options="colorOptions"
-            />
-            
-            <input 
-              v-model="newItemName" 
-              type="text" 
-              :placeholder="`输入${activeTab === 'categories' ? '分类' : '环境'}名称`"
-              @keyup.enter="handleAddItem"
-              style="flex: 1;"
+      <!-- 环境列表 -->
+      <template v-else-if="activeTab === 'environments'">
+        <draggable
+          v-model="localEnvironments"
+          item-key="id"
+          class="manage-list"
+          @end="onEnvDragEnd"
+          :animation="200"
+          handle=".draggable"
+        >
+          <template #item="{ element: env, index }">
+            <div 
+              class="manage-item draggable"
             >
-            <button class="btn btn-primary" @click="handleAddItem">
-              添加
-            </button>
-          </div>
-          <div style="font-size: 0.85rem; color: var(--text-light); margin-top: 12px;">
-            💡 提示：拖动项目可以调整顺序
-          </div>
+              <template v-if="editingId === env.id">
+                <div style="display: flex; gap: 8px; align-items: center; flex: 1; min-height: 32px;">
+                  <!-- 颜色选择（放在左边） -->
+                  <ColorPicker 
+                    v-model="editingColor"
+                    :color-options="colorOptions"
+                    style="--color-picker-size: 30px"
+                  />
+                  
+                  <input 
+                    v-model="editingName" 
+                    class="item-input" 
+                    type="text"
+                    @keyup.enter="saveRename(env.id)"
+                    @keyup.escape="cancelRename"
+                    autofocus
+                    style="flex: 1;"
+                  >
+                </div>
+                <div class="item-actions" style="opacity: 1;">
+                  <button class="action-btn" @click="saveRename(env.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
+                  <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+                </div>
+              </template>
+              <template v-else>
+                <div class="item-name">
+                  <span :style="{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '50%', background: env.color, marginRight: '8px' }"></span>
+                  {{ env.name }}
+                </div>
+                <div class="item-actions">
+                  <button class="action-btn" @click="startRename(env.id, env.name, env.color)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
+                  <button class="action-btn del" @click="handleDeleteItem('env', env.id, env.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+                </div>
+              </template>
+            </div>
+          </template>
+        </draggable>
+      </template>
+
+      <!-- 添加新项目 -->
+      <div v-if="activeTab === 'categories' || activeTab === 'environments'" class="add-item-section">
+        <div class="section-header">
+          <Icon icon="mdi:plus-circle-outline" :width="18" :height="18" />
+          <span>添加新{{ activeTab === 'categories' ? '分类' : '环境' }}</span>
         </div>
+        <div class="add-item-form">
+          <!-- 环境颜色选择 -->
+          <ColorPicker 
+            v-if="activeTab === 'environments'"
+            v-model="newItemColor"
+            :color-options="colorOptions"
+          />
+          
+          <input 
+            v-model="newItemName" 
+            type="text" 
+            :placeholder="`输入${activeTab === 'categories' ? '分类' : '环境'}名称`"
+            @keyup.enter="handleAddItem"
+            class="item-input-field"
+          >
+          <button class="btn btn-primary add-btn" @click="handleAddItem">
+            <Icon icon="mdi:plus" :width="18" :height="18" />
+            <span>添加</span>
+          </button>
+        </div>
+        <div class="form-hint">
+          <Icon icon="mdi:lightbulb-outline" :width="14" :height="14" />
+          <span>提示：拖动项目可以调整顺序</span>
+        </div>
+      </div>
 
-        <!-- 备份与恢复标签页 -->
-        <template v-if="activeTab === 'backup'">
-          <div>
-            <div style="margin-bottom: 15px;">
-              <label style="display: block; margin-bottom: 12px; font-weight: 500;">备份数据</label>
-              <p style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 12px;">
-                下载当前数据库文件，用于备份或迁移数据。
-              </p>
-              <button class="btn btn-primary" @click="handleBackup">
-                <Icon icon="mdi:download" :width="16" :height="16" />
-                <span style="margin-left: 4px;">下载备份</span>
-              </button>
-            </div>
-
-            <div style="border-top: 1px solid var(--border); padding-top: 15px;">
-              <label style="display: block; margin-bottom: 12px; font-weight: 500;">恢复数据</label>
-              <p style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 12px;">
-                上传之前备份的数据库文件，将覆盖当前所有数据。
-              </p>
-              <button class="btn" @click="triggerFileSelect" style="cursor: pointer;">
-                <Icon icon="mdi:upload" :width="16" :height="16" />
-                <span style="margin-left: 4px;">选择文件</span>
-              </button>
-              <input 
-                ref="backupFileInput"
-                type="file" 
-                accept=".db" 
-                style="display: none;"
-                @change="handleRestore"
-              />
-              <p style="font-size: 0.75rem; color: var(--warning); margin-top: 12px;">
-                ⚠️ 警告：恢复操作将永久覆盖当前数据，请谨慎操作！
-              </p>
-            </div>
-          </div>
-        </template>
-
-        <!-- 用户管理标签页 -->
-        <template v-else-if="activeTab === 'users'">
-          <div class="user-management">
-            <button class="btn btn-primary" @click="openAddUserDialog" style="width: 100%; margin-bottom: 16px;">
-              <Icon icon="mdi:account-plus" :width="18" :height="18" style="margin-right: 8px;" />
-              添加用户
-            </button>
-
-            <div class="user-table-container">
-              <table class="user-table">
-                <thead>
-                  <tr>
-                    <th>用户名</th>
-                    <th>角色</th>
-                    <th>状态</th>
-                    <th>创建时间</th>
-                    <th style="width: 200px;">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="user in users" :key="user.id">
-                    <td>
-                      <div class="user-cell">
-                        <span class="user-name">{{ user.username }}</span>
-                        <span v-if="user.is_default === 1" class="badge default-badge">默认</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span class="user-role" :class="user.role">
-                        {{ user.role === 'admin' ? '管理员' : '普通用户' }}
-                      </span>
-                    </td>
-                    <td>
-                      <div class="status-badges">
-                        <span v-if="user.is_disabled === 1" class="badge disabled-badge">已禁用</span>
-                        <span v-if="user.is_public === 1" class="badge public-badge">公开</span>
-                        <span v-if="user.is_disabled === 0 && user.is_public === 0" class="text-muted">私有</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span class="create-time">{{ formatCreateTime(user.created_at) }}</span>
-                    </td>
-                    <td>
-                      <div class="action-buttons">
-                        <button
-                          class="action-btn-sm"
-                          :class="{ active: user.is_disabled === 1 }"
-                          @click="handleUpdateUser(user, 'is_disabled', user.is_disabled === 0)"
-                          :title="user.is_disabled === 1 ? '启用' : '禁用'"
-                        >
-                          <Icon :icon="user.is_disabled === 1 ? 'mdi:check-circle' : 'mdi:block-helper'" :width="16" :height="16" />
-                        </button>
-                        
-                        <button
-                          class="action-btn-sm"
-                          :class="{ active: user.is_public === 1 }"
-                          @click="handleUpdateUser(user, 'is_public', user.is_public === 0)"
-                          :title="user.is_public === 1 ? '设为私有' : '设为公开'"
-                        >
-                          <Icon :icon="user.is_public === 1 ? 'mdi:eye' : 'mdi:eye-off'" :width="16" :height="16" />
-                        </button>
-                        
-                        <button
-                          class="action-btn-sm"
-                          :class="{ active: user.is_default === 1 }"
-                          @click="handleUpdateUser(user, 'is_default', user.is_default === 0)"
-                          :title="user.is_default === 1 ? '取消默认' : '设为默认'"
-                        >
-                          <Icon :icon="user.is_default === 1 ? 'mdi:star' : 'mdi:star-outline'" :width="16" :height="16" />
-                        </button>
-                        
-                        <button
-                          v-if="user.id !== appStore.currentUser?.id"
-                          class="action-btn-sm danger"
-                          @click="handleDeleteUser(user)"
-                          title="删除用户"
-                        >
-                          <Icon icon="mdi:delete" :width="16" :height="16" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <div v-if="users.length === 0" class="empty-state">
-                <p>暂无用户</p>
+      <!-- 备份与恢复 -->
+      <template v-if="activeTab === 'backup'">
+        <div class="backup-section">
+          <div class="backup-card">
+            <div class="card-header">
+              <Icon icon="mdi:download-outline" :width="20" :height="20" />
+              <div class="header-text">
+                <h4>备份数据</h4>
+                <p>下载当前数据库文件，用于备份或迁移数据</p>
               </div>
             </div>
+            <button class="btn btn-primary backup-btn" @click="handleBackup">
+              <Icon icon="mdi:download" :width="18" :height="18" />
+              <span>下载备份</span>
+            </button>
           </div>
-        </template>
 
+          <div class="backup-card restore-card">
+            <div class="card-header">
+              <Icon icon="mdi:upload-outline" :width="20" :height="20" />
+              <div class="header-text">
+                <h4>恢复数据</h4>
+                <p>上传之前备份的数据库文件，将覆盖当前所有数据</p>
+              </div>
+            </div>
+            <button class="btn restore-btn" @click="triggerFileSelect">
+              <Icon icon="mdi:upload" :width="18" :height="18" />
+              <span>选择文件</span>
+            </button>
+            <input 
+              ref="backupFileInput"
+              type="file" 
+              accept=".db" 
+              class="file-input-hidden"
+              @change="handleRestore"
+            />
+            <div class="warning-tip">
+              <Icon icon="mdi:alert-outline" :width="16" :height="16" />
+              <span>警告：恢复操作将永久覆盖当前数据，请谨慎操作！</span>
+            </div>
+          </div>
+        </div>
+      </template>
 
+      <!-- 用户管理 -->
+      <template v-else-if="activeTab === 'users'">
+        <div class="user-management">
+          <button class="btn btn-primary add-user-btn" @click="openAddUserDialog">
+            <Icon icon="mdi:account-plus" :width="18" :height="18" />
+            <span>添加用户</span>
+          </button>
+
+          <div class="user-table-container">
+            <table class="user-table">
+              <thead>
+                <tr>
+                  <th>用户名</th>
+                  <th>角色</th>
+                  <th>状态</th>
+                  <th>创建时间</th>
+                  <th style="width: 200px;">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="user in users" :key="user.id">
+                  <td>
+                    <div class="user-cell">
+                      <span class="user-name">{{ user.username }}</span>
+                      <span v-if="user.is_default === 1" class="badge default-badge">默认</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="user-role" :class="user.role">
+                      {{ user.role === 'admin' ? '管理员' : '普通用户' }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="status-badges">
+                      <span v-if="user.is_disabled === 1" class="badge disabled-badge">已禁用</span>
+                      <span v-if="user.is_public === 1" class="badge public-badge">公开</span>
+                      <span v-if="user.is_disabled === 0 && user.is_public === 0" class="text-muted">私有</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="create-time">{{ formatCreateTime(user.created_at) }}</span>
+                  </td>
+                  <td>
+                    <div class="action-buttons">
+                      <button
+                        class="action-btn-sm"
+                        :class="{ active: user.is_disabled === 1 }"
+                        @click="handleUpdateUser(user, 'is_disabled', user.is_disabled === 0)"
+                        :title="user.is_disabled === 1 ? '启用' : '禁用'"
+                      >
+                        <Icon :icon="user.is_disabled === 1 ? 'mdi:check-circle' : 'mdi:block-helper'" :width="16" :height="16" />
+                      </button>
+                      
+                      <button
+                        class="action-btn-sm"
+                        :class="{ active: user.is_public === 1 }"
+                        @click="handleUpdateUser(user, 'is_public', user.is_public === 0)"
+                        :title="user.is_public === 1 ? '设为私有' : '设为公开'"
+                      >
+                        <Icon :icon="user.is_public === 1 ? 'mdi:eye' : 'mdi:eye-off'" :width="16" :height="16" />
+                      </button>
+                      
+                      <button
+                        class="action-btn-sm"
+                        :class="{ active: user.is_default === 1 }"
+                        @click="handleUpdateUser(user, 'is_default', user.is_default === 0)"
+                        :title="user.is_default === 1 ? '取消默认' : '设为默认'"
+                      >
+                        <Icon :icon="user.is_default === 1 ? 'mdi:star' : 'mdi:star-outline'" :width="16" :height="16" />
+                      </button>
+                      
+                      <button
+                        v-if="user.id !== appStore.currentUser?.id"
+                        class="action-btn-sm danger"
+                        @click="handleDeleteUser(user)"
+                        title="删除用户"
+                      >
+                        <Icon icon="mdi:delete" :width="16" :height="16" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div v-if="users.length === 0" class="empty-state">
+              <p>暂无用户</p>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
 
     <template #footer>
       <!-- 完成按钮 -->
-      <div class="modal-actions">
-        <button class="btn btn-primary" @click="handleClose">
-          完成
+      <div class="modal-actions footer-actions">
+        <button class="btn btn-primary complete-btn" @click="handleClose">
+          <Icon icon="mdi:check-circle-outline" :width="18" :height="18" />
+          <span>完成</span>
         </button>
       </div>
     </template>
@@ -822,11 +832,14 @@ async function confirmDeleteItem() {
     :model-value="showAddUserDialog"
     @update:model-value="showAddUserDialog = $event"
     title="添加用户"
-    :max-width="'400px'"
+    :max-width="'450px'"
   >
     <div class="form-content">
       <div class="form-row">
-        <label>用户名</label>
+        <label>
+          <Icon icon="mdi:account-outline" :width="16" :height="16" />
+          <span>用户名</span>
+        </label>
         <input
           v-model="newUserForm.username"
           type="text"
@@ -836,7 +849,10 @@ async function confirmDeleteItem() {
       </div>
 
       <div class="form-row">
-        <label>密码</label>
+        <label>
+          <Icon icon="mdi:key-outline" :width="16" :height="16" />
+          <span>密码</span>
+        </label>
         <input
           v-model="newUserForm.password"
           type="password"
@@ -846,7 +862,10 @@ async function confirmDeleteItem() {
       </div>
 
       <div class="form-row">
-        <label>角色</label>
+        <label>
+          <Icon icon="mdi:shield-account-outline" :width="16" :height="16" />
+          <span>角色</span>
+        </label>
         <select v-model="newUserForm.role">
           <option value="user">普通用户</option>
           <option value="admin">管理员</option>
@@ -859,6 +878,7 @@ async function confirmDeleteItem() {
             type="checkbox"
             v-model="newUserForm.is_public"
           />
+          <Icon icon="mdi:eye-outline" :width="16" :height="16" />
           <span>公开账户</span>
         </label>
       </div>
@@ -869,6 +889,7 @@ async function confirmDeleteItem() {
             type="checkbox"
             v-model="newUserForm.is_default"
           />
+          <Icon icon="mdi:star-outline" :width="16" :height="16" />
           <span>设为默认用户</span>
         </label>
       </div>
@@ -876,13 +897,17 @@ async function confirmDeleteItem() {
 
     <template #footer>
       <div class="modal-actions">
-        <button class="btn" @click="showAddUserDialog = false">取消</button>
+        <button class="btn" @click="showAddUserDialog = false">
+          <Icon icon="mdi:close" :width="16" :height="16" />
+          <span>取消</span>
+        </button>
         <button 
           class="btn btn-primary" 
           @click="handleCreateUser"
           :disabled="userLoading"
         >
           <Icon v-if="userLoading" icon="mdi:loading" :width="16" :height="16" class="rotating" />
+          <Icon v-else icon="mdi:check" :width="16" :height="16" />
           <span>{{ userLoading ? '创建中...' : '创建' }}</span>
         </button>
       </div>
@@ -891,19 +916,237 @@ async function confirmDeleteItem() {
 </template>
 
 <style scoped lang="scss">
-/* vuedraggable 拖拽样式 */
-/* .draggable 和 .dragging 的样式已在全局 main.scss 中定义 */
-
-/* 拖拽列表容器 */
-.manage-list {
-  /* 确保拖拽正常工作 */
-  min-height: 50px;
+/* 标签页导航 */
+.tabs-nav {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--border);
+  overflow-x: auto;
+  
+  /* 隐藏滚动条但保持功能 */
+  &::-webkit-scrollbar {
+    height: 0;
+  }
 }
 
-/* 用户管理样式 */
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  
+  &:hover {
+    background: var(--hover-bg);
+    color: var(--text);
+  }
+  
+  &.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  }
+  
+  span {
+    line-height: 1;
+  }
+}
+
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 12px;
+  font-weight: 600;
+  
+  .tab-btn:not(.active) & {
+    background: var(--bg-card);
+    color: var(--text-secondary);
+  }
+}
+
+/* 标签内容区域 */
+.tab-content {
+  min-height: 200px;
+  max-height: 400px;
+  padding: 15px 0 0;
+  overflow-y: auto;
+}
+
+/* 添加项目区域 */
+.add-item-section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 2px solid var(--border);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.add-item-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.item-input-field {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 14px;
+  transition: all 0.2s;
+  
+  &:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+}
+
+.add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+}
+
+.form-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-light);
+}
+
+/* 备份区域 */
+.backup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.backup-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+  transition: all 0.2s;
+  
+  &:hover {
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+  }
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+  
+  svg {
+    color: var(--primary);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+}
+
+.header-text {
+  flex: 1;
+  
+  h4 {
+    margin: 0 0 4px 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+}
+
+.backup-btn,
+.restore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  justify-content: center;
+  padding: 12px;
+}
+
+.restore-card {
+  position: relative;
+}
+
+.file-input-hidden {
+  display: none;
+}
+
+.warning-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  font-size: 13px;
+  color: var(--warning);
+  line-height: 1.5;
+  
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+}
+
+/* 用户管理 */
 .user-management {
+  .add-user-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 16px;
+    justify-content: center;
+    padding: 12px;
+  }
   .user-table-container {
     overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border);
   }
 
   .user-table {
@@ -913,7 +1156,7 @@ async function confirmDeleteItem() {
 
     thead {
       tr {
-        background: var(--bg-input);
+        background: linear-gradient(to bottom, var(--bg-input), rgba(59, 130, 246, 0.05));
         border-bottom: 2px solid var(--border);
       }
 
@@ -1060,6 +1303,86 @@ async function confirmDeleteItem() {
   }
 }
 
+/* vuedraggable 拖拽样式 */
+/* .draggable 和 .dragging 的样式已在全局 main.scss 中定义 */
+
+/* 拖拽列表容器 */
+.manage-list {
+  /* 确保拖拽正常工作 */
+  min-height: 50px;
+  --color-picker-size: 30px;
+}
+
+/* 优化管理列表项 */
+:deep(.manage-item) {
+  transition: all 0.2s;
+  min-height: 50px; /* 固定最小高度，防止跳动 */
+  padding: 0 12px;
+  
+  &:hover {
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.1);
+  }
+  
+  .item-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px; /* 确保名称区域有固定高度 */
+  }
+  
+  .item-input {
+    flex: 1;
+    padding: 6px 10px;
+    font-size: 0.95rem;
+    border: 1px solid var(--primary);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text);
+    min-height: 32px; /* 固定输入框高度 */
+    box-sizing: border-box;
+  }
+  
+  .item-actions {
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: 0.2s;
+    flex-shrink: 0; /* 防止按钮被压缩 */
+    min-width: 64px; /* 预留按钮空间 */
+    justify-content: flex-end;
+  }
+  
+  &:hover .item-actions {
+    opacity: 1;
+  }
+  
+  .action-btn {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-light);
+    transition: all 0.2s;
+    flex-shrink: 0;
+    
+    &:hover {
+      background: var(--hover-bg);
+      color: var(--text);
+    }
+    
+    &.del:hover {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+    }
+  }
+}
+
 /* 表单内容 */
 .form-content {
   display: flex;
@@ -1073,6 +1396,9 @@ async function confirmDeleteItem() {
   gap: 6px;
 
   label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-size: 14px;
     font-weight: 500;
     color: var(--text);
@@ -1109,6 +1435,10 @@ async function confirmDeleteItem() {
         height: 16px;
         cursor: pointer;
       }
+      
+      svg {
+        color: var(--text-secondary);
+      }
     }
   }
 }
@@ -1125,5 +1455,105 @@ async function confirmDeleteItem() {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* 移动端优化 */
+@media (max-width: 768px) {
+  .tabs-nav {
+    gap: 6px;
+    padding-bottom: 12px;
+  }
+  
+  .tab-btn {
+    padding: 8px 12px;
+    font-size: 13px;
+    
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+  
+  .tab-badge {
+    min-width: 18px;
+    height: 18px;
+    font-size: 11px;
+  }
+  
+  .tab-content {
+    max-height: 350px;
+  }
+  
+  .add-item-form {
+    flex-wrap: wrap;
+  }
+  
+  .item-input-field {
+    min-width: 100%;
+    order: 3;
+  }
+  
+  .backup-card {
+    padding: 16px;
+  }
+  
+  .card-header {
+    gap: 10px;
+  }
+  
+  .header-text h4 {
+    font-size: 14px;
+  }
+  
+  .header-text p {
+    font-size: 12px;
+  }
+  
+  .user-table {
+    font-size: 13px;
+  }
+  
+  .user-table th,
+  .user-table td {
+    padding: 10px 8px;
+  }
+  
+  .action-buttons {
+    gap: 4px;
+  }
+  
+  .action-btn-sm {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* 小屏幕优化 */
+@media (max-width: 480px) {
+  .tab-btn span:not(.tab-badge) {
+    display: none;
+  }
+  
+  .tab-btn {
+    padding: 8px 10px;
+  }
+  
+  .section-header {
+    font-size: 13px;
+  }
+}
+
+/* 底部操作按钮 */
+.footer-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.complete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-weight: 600;
 }
 </style>
