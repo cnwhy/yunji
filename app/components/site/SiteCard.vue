@@ -59,6 +59,37 @@ const currentUrl = computed(() => {
   return current?.url || urls[0]?.url || ''
 })
 
+// 判断当前显示的URL是否属于当前环境
+const isCurrentEnvUrl = computed(() => {
+  const urls = props.site.site_urls
+  if (!urls?.length || !props.currentEnvId) return false
+  
+  const current = urls.find((u: any) => u.environment_id === props.currentEnvId)
+  return !!current?.url
+})
+
+// 获取实际显示URL的环境颜色（用于fallback情况）
+const displayedEnvColor = computed(() => {
+  const urls = props.site.site_urls
+  if (!urls?.length) return null
+  
+  // 如果当前环境有URL，使用当前环境颜色
+  const current = urls.find((u: any) => u.environment_id === props.currentEnvId)
+  if (current?.url && props.currentEnvId && props.environments) {
+    const env = props.environments.find(e => e.id === props.currentEnvId)
+    return env?.color || null
+  }
+  
+  // 否则使用第一个有URL的环境的颜色
+  const firstUrl = urls[0]
+  if (firstUrl?.environment_id && props.environments) {
+    const env = props.environments.find(e => e.id === firstUrl.environment_id)
+    return env?.color || null
+  }
+  
+  return null
+})
+
 // 获取指定环境的 URL
 const getUrlForEnv = (envId: string) => {
   const urls = props.site.site_urls
@@ -67,6 +98,20 @@ const getUrlForEnv = (envId: string) => {
   const envUrl = urls.find((u: any) => u.environment_id === envId)
   return envUrl?.url || ''
 }
+
+// 获取当前环境的颜色
+const currentEnvColor = computed(() => {
+  if (!props.currentEnvId || !props.environments) return null
+  const env = props.environments.find(e => e.id === props.currentEnvId)
+  return env?.color || null
+})
+
+// 获取当前环境的名称
+const currentEnvName = computed(() => {
+  if (!props.currentEnvId || !props.environments) return ''
+  const env = props.environments.find(e => e.id === props.currentEnvId)
+  return env?.name || ''
+})
 
 // 纯前端Ping检测函数 - 使用Fetch API
 const checkPing = async () => {
@@ -215,6 +260,19 @@ const openEnvUrl = (envId: string) => {
   }
 }
 
+// 复制指定环境的 URL
+const copyEnvUrl = async (envId: string) => {
+  const url = getUrlForEnv(envId)
+  if (!url) return
+
+  try {
+    await navigator.clipboard.writeText(url)
+    showToast('链接已复制')
+  } catch {
+    fallbackCopyToClipboard(url)
+  }
+}
+
 // 显示右键菜单
 const handleContextMenu = (e: MouseEvent) => {
   e.preventDefault()
@@ -228,6 +286,68 @@ const handleContextMenu = (e: MouseEvent) => {
     y: e.y,
     theme: menuTheme,
     items: [
+      // 打开和复制链接相关
+      {
+        label: '打开',
+        icon: () => h(Icon, { icon: 'mdi:open-in-new' }),
+        onClick: () => handleClick(e as any),
+        disabled: !currentUrl.value
+      },
+      {
+        label: '复制 URL',
+        icon: () => h(Icon, { icon: 'mdi:content-copy' }),
+        onClick: () => copyUrl(),
+        disabled: !currentUrl.value
+      },
+      // 多环境操作（如果有多个环境）
+      ...(props.environments && props.environments.length > 0 ? [
+        {
+          divided: 'self' as const
+        },
+        {
+          label: '其他环境',
+          icon: () => h(Icon, { icon: 'mdi:swap-horizontal' }),
+          disabled: !props.environments!.some(env => env.id !== props.currentEnvId && !!getUrlForEnv(env.id)),
+          children: [
+            ...props.environments!
+              .filter(env => env.id !== props.currentEnvId)
+              .map(env => {
+                const hasUrl = !!getUrlForEnv(env.id)
+                return {
+                  icon: () => h('span', {
+                    class: 'env-color-dot',
+                    style: { '--env-color': env.color } as any
+                  }),
+                  label: () => h('div', { class: 'env-item' }, [
+                    h('span', { class: 'env-name' }, env.name),
+                    h('span', {
+                      class: hasUrl ? 'env-url' : 'env-url-empty'
+                    }, hasUrl ? getUrlForEnv(env.id) : '未配置')
+                  ]),
+                  children: [
+                    {
+                      label: '打开',
+                      icon: () => h(Icon, { icon: 'mdi:open-in-new' }),
+                      onClick: () => openEnvUrl(env.id),
+                      disabled: !hasUrl
+                    },
+                    {
+                      label: '复制 URL',
+                      icon: () => h(Icon, { icon: 'mdi:content-copy' }),
+                      onClick: () => copyEnvUrl(env.id),
+                      disabled: !hasUrl
+                    }
+                  ],
+                  disabled: !hasUrl
+                }
+              })
+          ]
+        }
+      ] : []),
+      // 编辑操作
+      {
+        divided: 'self'
+      },
       {
         label: '编辑',
         icon: () => h(Icon, { icon: 'mdi:pencil' }),
@@ -244,6 +364,7 @@ const handleContextMenu = (e: MouseEvent) => {
         customClass: 'menu-item-danger',
         onClick: () => emit('delete', props.site.id)
       },
+      // 分类管理
       {
         divided: 'self'
       },
@@ -265,35 +386,16 @@ const handleContextMenu = (e: MouseEvent) => {
           }] : [])
         ]
       },
+      // 工具
+      {
+        divided: 'self'
+      },
       {
         label: '检测延迟',
         icon: () => h(Icon, { icon: 'mdi:speedometer' }),
-        onClick: () => checkPing()
-      },
-      ...(props.environments && props.environments.length > 0 ? [
-        {
-          divided: 'self' as const
-        },
-        {
-          label: '在其他环境中打开',
-          icon: () => h(Icon, { icon: 'mdi:swap-horizontal' }),
-          children: props.environments!
-            .filter(env => env.id !== props.currentEnvId)
-            .map(env => ({
-              icon: () => h('span', {
-                class: 'env-color-dot',
-                style: { '--env-color': env.color } as any
-              }),
-              label: () => h('div', { class: 'env-item' }, [
-                h('span', { class: 'env-name' }, env.name),
-                h('span', {
-                  class: getUrlForEnv(env.id) ? 'env-url' : 'env-url-empty'
-                }, getUrlForEnv(env.id) || '未配置')
-              ]),
-              onClick: () => openEnvUrl(env.id)
-            }))
-        }
-      ] : [])
+        onClick: () => checkPing(),
+        disabled: !currentUrl.value
+      }
     ]
   })
 }
@@ -344,7 +446,14 @@ onUnmounted(() => {
       <div class="site-name" :title="site.name">{{ site.name }}</div>
       <div v-if="site.remark" class="site-remark" :title="site.remark">{{ site.remark }}</div>
       <div class="site-url-wrapper">
-        <span v-if="currentUrl" class="site-url" :title="currentUrl">
+        <span 
+          v-if="displayedEnvColor" 
+          class="env-color-indicator" 
+          :class="{ 'fallback-env': !isCurrentEnvUrl }"
+          :style="{ backgroundColor: displayedEnvColor }"
+          :title="!isCurrentEnvUrl ? `当前环境未配置，显示的是其他环境的URL` : currentEnvName"
+        ></span>
+        <span v-if="currentUrl" class="site-url" :class="{ 'fallback-url': !isCurrentEnvUrl }" :title="currentUrl">
           {{ currentUrl }}
         </span>
         <span v-else class="site-url">未配置链接</span>

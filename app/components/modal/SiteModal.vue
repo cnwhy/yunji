@@ -228,22 +228,7 @@ function handleClose() {
   emit('update:modelValue', false)
 }
 
-// 处理 ESC 键
-function handleKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && props.modelValue) {
-    handleClose()
-  }
-}
-
-// 组件挂载时添加全局键盘监听
-onMounted(() => {
-  document.addEventListener('keydown', handleKeydown)
-})
-
-// 组件卸载时移除监听
-onUnmounted(() => {
-  document.removeEventListener('keydown', handleKeydown)
-})
+// ESC 键关闭由 Reka UI Dialog 组件内部处理（仅关闭最顶层对话框）
 
 // 自动获取图标
 async function handleAutoFetchIcon() {

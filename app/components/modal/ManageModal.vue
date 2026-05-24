@@ -345,22 +345,7 @@ function resetForm() {
   editingColor.value = defColor
 }
 
-// ESC 键关闭
-function handleKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && props.modelValue) {
-    handleClose()
-  }
-}
-
-// 组件挂载时添加全局键盘监听
-onMounted(() => {
-  document.addEventListener('keydown', handleKeydown)
-})
-
-// 组件卸载时移除监听
-onUnmounted(() => {
-  document.removeEventListener('keydown', handleKeydown)
-})
+// ESC 键关闭由 Reka UI Dialog 组件内部处理（仅关闭最顶层对话框）
 
 // 添加新项目
 async function handleAddItem() {
