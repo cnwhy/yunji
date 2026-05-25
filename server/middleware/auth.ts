@@ -1,44 +1,8 @@
 import { defineEventHandler, getCookie, createError } from 'h3'
 import { queryOne } from '../database'
+import { verifySession, type AuthUser } from '../utils/session'
 
-// 确保 sessions 在 globalThis 上共享
-const sessions = (globalThis as any).__sessions || new Map()
-if (!(globalThis as any).__sessions) {
-  ;(globalThis as any).__sessions = sessions
-}
 
-export interface AuthUser {
-  userId: string
-  username: string
-  role: 'admin' | 'user'
-  isLoggedIn: boolean  // 是否已登录
-}
-
-/**
- * 验证会话并返回用户信息
- */
-function verifySession(event: any): AuthUser | null {
-  const sessionId = getCookie(event, 'sessionid')
-  
-  if (!sessionId || !sessions.has(sessionId)) {
-    return null
-  }
-
-  const session = sessions.get(sessionId)
-  
-  // 检查会话是否过期
-  if (Date.now() > session.expiresAt) {
-    sessions.delete(sessionId)
-    return null
-  }
-
-  return {
-    userId: session.userId,
-    username: session.username,
-    role: session.role,
-    isLoggedIn: true
-  }
-}
 
 /**
  * 获取默认公开用户（用于匿名访问）
@@ -120,6 +84,10 @@ export default defineEventHandler((event) => {
     '/api/icon-analyzer',
   ]
 
+  const privatePaths = [
+    '/api/backup',
+  ]
+
   let user = verifySession(event)
   if(!user) {
       // 优先获取手动选择的公开用户，没有则获取默认公开用户
@@ -135,22 +103,13 @@ export default defineEventHandler((event) => {
 
   // 对所有其他 API 请求进行认证检查
   if (url.startsWith('/api/')) {
-    // 如果是读操作（GET），允许匿名访问
-    if (!user) {
-      
-      // 如果仍然没有用户（没有公开用户），返回 401
-      if (!user) {
-        throw createError({
-          statusCode: 401,
-          statusMessage: 'Unauthorized',
-          message: '请先登录'
-        })
-      }
-    }
+    const urlParent = new URL(url, 'http://localhost');
 
-    // 如果是写操作（POST/PUT/DELETE），必须登录
-    if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
-      if (!user.isLoggedIn) {
+    console.log('[Auth] Checking auth for', urlParent.pathname, 'method', method)
+    
+    // 如果是私有路径或写操作，必须登录且需要相应权限
+    if (privatePaths.includes(urlParent.pathname) || ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+      if (!user || !user.isLoggedIn) {
         throw createError({
           statusCode: 401,
           statusMessage: 'Unauthorized',
@@ -158,6 +117,15 @@ export default defineEventHandler((event) => {
         })
       }
       return
+    }
+    
+    // GET 请求如果没有用户（没有公开用户），返回 401
+    if (!user) {
+      throw createError({
+        statusCode: 401,
+        statusMessage: 'Unauthorized',
+        message: '请先登录'
+      })
     }
   }
 })

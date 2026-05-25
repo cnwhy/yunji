@@ -14,7 +14,8 @@ export const useAppStore = defineStore('app', {
     isInitialLoad: true, // 标记是否为首次加载
     currentUser: null as User | null,
     showLoginModal: false, // 控制登录模态框显示
-    loginCallback: null as ((error?: any) => void | Promise<void>) | null // 登录成功后的回调
+    loginCallback: null as ((error?: any) => void | Promise<void>) | null, // 登录成功后的回调
+    publicUsers: [] as Array<{ id: string; username: string; is_default: number }> // 公开用户列表
   }),
 
   getters: {
@@ -141,6 +142,8 @@ export const useAppStore = defineStore('app', {
       this.showLoginModal = false
       this.loginCallback = null
       await this.checkAuth();
+      // 退出登录后重新获取公开用户列表
+      await this.fetchPublicUsers()
     },
 
     /**
@@ -160,6 +163,36 @@ export const useAppStore = defineStore('app', {
         this.currentUser = null
         console.log('[Auth] 未登录，等待用户手动登录')
       }
+    },
+
+    /**
+     * 获取公开用户列表
+     */
+    async fetchPublicUsers() {
+      try {
+        type PublicUser = { id: string; username: string; is_default: number }
+        const res = await $fetch<{ users: PublicUser[] }>('/api/users/public')
+        this.publicUsers = res.users || []
+      } catch (error) {
+        console.error('获取公开用户列表失败:', error)
+        this.publicUsers = []
+      }
+    },
+
+    /**
+     * 切换公开用户
+     */
+    switchPublicUser(userId: string) {
+      if (process.client) {
+        // 设置 cookie (有效期 30 天)
+        const d = new Date()
+        d.setTime(d.getTime() + (30 * 24 * 60 * 60 * 1000))
+        document.cookie = `public_user_id=${userId}; expires=${d.toUTCString()}; path=/`
+        
+        // 刷新认证状态
+        return this.checkAuth()
+      }
+      return Promise.resolve()
     },
 
     /**

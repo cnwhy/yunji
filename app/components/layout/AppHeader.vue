@@ -1,41 +1,21 @@
 <script setup lang="ts">
-import { watch, computed, nextTick, onUnmounted, onMounted, ref } from 'vue'
+import { watch, computed, nextTick, onUnmounted, onMounted } from 'vue'
 import EnvSwitcher from '~/components/common/EnvSwitcher.vue'
 
 const appStore = useAppStore()
 const { isAuthenticated, canDisplayData } = useAuth()
 const { theme, toggleTheme } = useTheme()
 
-// 公开用户列表
-const publicUsers = ref<Array<{ id: string; username: string; is_default: number }>>([])
-
-// 获取公开用户列表
-const fetchPublicUsers = async () => {
-  try {
-    const res = await $fetch<{ users: typeof publicUsers.value }>('/api/users/public')
-    publicUsers.value = res.users || []
-  } catch (error) {
-    console.error('获取公开用户列表失败:', error)
-  }
-}
-
 // 切换公开用户
 const handleSwitchPublicUser = (userId: string) => {
-  if (process.client) {
-    // 设置 cookie (有效期 30 天)
-    const d = new Date()
-    d.setTime(d.getTime() + (30 * 24 * 60 * 60 * 1000))
-    document.cookie = `public_user_id=${userId}; expires=${d.toUTCString()}; path=/`
-    
-    // 刷新数据并关闭菜单
-    appStore.checkAuth().then(() => {
-      closeAllMenus()
-    })
-  }
+  appStore.switchPublicUser(userId).then(() => {
+    closeAllMenus()
+  })
 }
 
 onMounted(() => {
-  fetchPublicUsers()
+  // 获取公开用户列表
+  appStore.fetchPublicUsers()
 })
 
 // 更多菜单状态
@@ -237,14 +217,14 @@ const handleLogout = () => {
                   <div class="dropdown-divider"></div>
 
                   <!-- 切换公开空间 (多个公开用户且未登录时) -->
-                  <div v-if="!isAuthenticated && publicUsers.length > 1" class="public-switch-section">
+                  <div v-if="!isAuthenticated && appStore.publicUsers.length > 1" class="public-switch-section">
                     <div class="section-title">
                       <Icon icon="mdi:account-switch" :width="14" :height="14" />
                       <span>切换公开空间</span>
                     </div>
                     <div class="public-users-list">
                       <button 
-                        v-for="u in publicUsers" 
+                        v-for="u in appStore.publicUsers" 
                         :key="u.id" 
                         class="public-user-item"
                         :class="{ active: appStore.currentUser?.id === u.id }"
@@ -320,14 +300,14 @@ const handleLogout = () => {
               <div v-if="appStore.currentUser" class="dropdown-divider"></div>
 
               <!-- 切换公开空间 (多个公开用户且未登录时) -->
-              <div v-if="!isAuthenticated && publicUsers.length > 1" class="public-switch-section mobile">
+              <div v-if="!isAuthenticated && appStore.publicUsers.length > 1" class="public-switch-section mobile">
                 <div class="section-title">
                   <Icon icon="mdi:account-switch" :width="14" :height="14" />
                   <span>切换公开空间</span>
                 </div>
                 <div class="public-users-list">
                   <button 
-                    v-for="u in publicUsers" 
+                    v-for="u in appStore.publicUsers" 
                     :key="u.id" 
                     class="public-user-item"
                     :class="{ active: appStore.currentUser?.id === u.id }"

@@ -4,6 +4,7 @@ import path from 'path'
 import { closeDatabase, reinitializeDatabase } from '../database'
 import Database from 'better-sqlite3'
 import { requireAdmin } from '../utils/auth'
+import { clearAllSessions } from '../utils/session'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -72,6 +73,9 @@ export default defineEventHandler(async (event) => {
     
     // 重新初始化数据库连接
     reinitializeDatabase()
+    
+    // 清除所有session，确保用户需要重新登录
+    clearAllSessions()
     
     return { 
       success: true,

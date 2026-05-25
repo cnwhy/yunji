@@ -1,4 +1,4 @@
-import type { AuthUser } from '../middleware/auth'
+import type { AuthUser } from '../utils/session'
 
 /**
  * 从事件上下文中获取已认证的用户信息
