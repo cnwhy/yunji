@@ -17,6 +17,11 @@ export interface UpdateUserPayload {
   is_default?: number
 }
 
+export interface ChangePasswordPayload {
+  oldPassword?: string
+  newPassword: string
+}
+
 export class UserService {
   private fetch: FetchFunction
 
@@ -58,6 +63,16 @@ export class UserService {
   async deleteUser(userId: string): Promise<void> {
     await this.fetch(`/api/users/${userId}`, {
       method: 'DELETE'
+    })
+  }
+
+  /**
+   * 修改密码
+   */
+  async changePassword(userId: string, payload: ChangePasswordPayload): Promise<void> {
+    await this.fetch(`/api/users/${userId}/password`, {
+      method: 'PUT',
+      body: payload
     })
   }
 }

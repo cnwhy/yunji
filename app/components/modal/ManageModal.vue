@@ -2,9 +2,11 @@
 import type { Category, Environment, User } from '~/types/database'
 import { DataService } from '~/services/dataService'
 import { UserService } from '~/services/userService'
+import { AuthService } from '~/services/authService'
 import ColorPicker from '~/components/common/ColorPicker.vue'
 import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
 import Dialog from '~/components/common/Dialog.vue'
+import ChangePasswordDialog from '~/components/common/ChangePasswordDialog.vue'
 import draggable from 'vuedraggable'
 
 // 预设颜色选项（鲜亮且对比明显的颜色）
@@ -129,6 +131,8 @@ const activeTab = ref<'categories' | 'environments' | 'users' | 'backup'>('categ
 // 用户管理相关
 const users = ref<User[]>([])
 const showAddUserDialog = ref(false)
+const showChangePasswordDialog = ref(false)
+const selectedUserForPassword = ref<User | null>(null)
 const newUserForm = ref({
   username: '',
   password: '',
@@ -218,6 +222,32 @@ async function handleDeleteUser(user: User) {
     await loadUsers()
   } catch (err: any) {
     showToast(err.data?.message || '删除失败', true)
+  }
+}
+
+// 打开修改密码对话框
+function openChangePasswordDialog(user: User) {
+  selectedUserForPassword.value = user
+  showChangePasswordDialog.value = true
+}
+
+// 修改密码成功回调
+function handleChangePasswordSuccess() {
+  showToast('密码修改成功')
+}
+
+// 修改密码后登出（如果是修改自己的密码）
+function handlePasswordChangeLogout() {
+  // 如果修改的是当前登录用户的密码，需要退出登录
+  if (selectedUserForPassword.value?.id === appStore.currentUser?.id) {
+    showToast('密码已修改，请重新登录', false, 3000)
+    // 延迟一下再登出，让用户看到提示
+    setTimeout(() => {
+      const authService = new AuthService()
+      authService.logout().then(() => {
+        window.location.reload()
+      })
+    }, 1500)
   }
 }
 
@@ -760,6 +790,14 @@ async function confirmDeleteItem() {
                       </button>
                       
                       <button
+                        class="action-btn-sm"
+                        @click="openChangePasswordDialog(user)"
+                        title="修改密码"
+                      >
+                        <Icon icon="mdi:key-change" :width="16" :height="16" />
+                      </button>
+                      
+                      <button
                         v-if="user.id !== appStore.currentUser?.id"
                         class="action-btn-sm danger"
                         @click="handleDeleteUser(user)"
@@ -898,6 +936,16 @@ async function confirmDeleteItem() {
       </div>
     </template>
   </Dialog>
+
+  <!-- 修改密码对话框 -->
+  <ChangePasswordDialog
+    v-model="showChangePasswordDialog"
+    :user-id="selectedUserForPassword?.id"
+    :username="selectedUserForPassword?.username"
+    :is-admin="appStore.currentUser?.role === 'admin'"
+    @success="handleChangePasswordSuccess"
+    @logout="handlePasswordChangeLogout"
+  />
 </template>
 
 <style scoped lang="scss">

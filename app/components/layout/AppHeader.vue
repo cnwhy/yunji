@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { watch, computed, nextTick, onUnmounted, onMounted } from 'vue'
+import { watch, computed, nextTick, onUnmounted, onMounted, ref } from 'vue'
 import EnvSwitcher from '~/components/common/EnvSwitcher.vue'
+import ChangePasswordDialog from '~/components/common/ChangePasswordDialog.vue'
+import Icon from '~/components/Icon.vue'
 
 const appStore = useAppStore()
 const { isAuthenticated, canDisplayData } = useAuth()
@@ -106,6 +108,25 @@ const handleLogout = () => {
   emit('logout')
   closeAllMenus()
 }
+
+// 修改密码相关
+const showChangePasswordDialog = ref(false)
+
+// 打开修改密码对话框
+const handleOpenChangePassword = () => {
+  showChangePasswordDialog.value = true
+  closeAllMenus()
+}
+
+// 修改密码成功回调
+const handleChangePasswordSuccess = () => {
+  // 密码修改成功后，session已被清除，需要重新登录
+}
+
+// 修改密码后登出
+const handlePasswordChangeLogout = () => {
+  emit('logout')
+}
 </script>
 
 <template>
@@ -171,6 +192,11 @@ const handleLogout = () => {
                 <button class="dropdown-item" @click="handleOpenManage">
                   <Icon icon="mdi:cog" :width="18" :height="18" />
                   <span>管理设置</span>
+                </button>
+                
+                <button class="dropdown-item" @click="handleOpenChangePassword">
+                  <Icon icon="mdi:key-change" :width="18" :height="18" />
+                  <span>修改密码</span>
                 </button>
                 
                 <button class="dropdown-item" @click="handleToggleTheme">
@@ -326,6 +352,11 @@ const handleLogout = () => {
                 <span>管理设置</span>
               </button>
               
+              <button v-if="isAuthenticated" @click="handleOpenChangePassword">
+                <Icon icon="mdi:key-change" :width="18" :height="18" />
+                <span>修改密码</span>
+              </button>
+              
               <button @click="handleToggleTheme">
                 <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18" :height="18" />
                 <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
@@ -345,6 +376,16 @@ const handleLogout = () => {
         </div>
       </div>
     </header>
+
+    <!-- 修改密码对话框 -->
+    <ChangePasswordDialog
+      v-model="showChangePasswordDialog"
+      :user-id="appStore.currentUser?.id"
+      :username="appStore.currentUser?.username"
+      :is-admin="appStore.currentUser?.role === 'admin'"
+      @success="handleChangePasswordSuccess"
+      @logout="handlePasswordChangeLogout"
+    />
   </div>
 </template>
 
