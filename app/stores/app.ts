@@ -116,9 +116,9 @@ export const useAppStore = defineStore('app', {
     /**
      * 用户登录
      */
-    async login(username: string, password: string) {
+    async login(username: string, password: string, keepLoggedIn: boolean = false) {
       const authService = new AuthService()
-      const res = await authService.login(username, password)
+      const res = await authService.login(username, password, keepLoggedIn)
       
       this.currentUser = res.user
       // 登录后加载数据

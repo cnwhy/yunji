@@ -1,8 +1,8 @@
-import { defineEventHandler, createError, sendStream, getCookie } from 'h3'
+import { defineEventHandler, createError, sendStream } from 'h3'
 import fs from 'fs'
 import path from 'path'
 // import { closeDatabase, reinitializeDatabase } from '../database'
-import { requireAdmin } from '../utils/auth'
+import { requireAdmin } from '#server/utils'
 import { execute } from '../database'
 import { tmpdir } from 'os'; // 导入 os 模块的 tmpdir 方法
 
@@ -18,9 +18,9 @@ const backupData = () => {
 
 
 export default defineEventHandler(async (event) => {
+  requireAdmin(event)
   try {
     // 验证管理员权限(中间件已验证登录,这里只验证角色)
-    requireAdmin(event)
 
     // const dbPath = path.join(process.cwd(), 'data', 'navigation.db')
     const tempDbPath = backupData();
@@ -34,13 +34,11 @@ export default defineEventHandler(async (event) => {
     // 创建可读流并发送
     const fileStream = fs.createReadStream(tempDbPath)
     
-    // 无论成功还是失败,都要重新初始化数据库
-    const cleanup = () => {
-      // console.log(`[Backup] Reinitializing database...`)
-    }
-    
+    // const cleanup = () => {
+    //   console.log(`[Backup] Reinitializing database...`)
+    // }
     // fileStream.on('end', cleanup)
-    fileStream.on('error', cleanup)
+    // fileStream.on('error', cleanup)
     
     return sendStream(event, fileStream)
   } catch (error: any) {

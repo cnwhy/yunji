@@ -1,6 +1,6 @@
 import { defineEventHandler, readBody } from 'h3'
-import { queryOne, verifyPassword } from '../../database'
-import { createSession } from '../../utils/session'
+import { queryOne, verifyPassword } from '#server/database'
+import { createSession } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
   if (event.method !== 'POST') {
@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const body = await readBody(event)
-  const { username, password } = body
+  const { username, password, keepLoggedIn } = body
 
   if (!username || !password) {
     return { error: 'Username and password are required' }
@@ -26,6 +26,13 @@ export default defineEventHandler(async (event) => {
     return { error: 'Invalid username or password' }
   }
 
+  // 根据 keepLoggedIn 参数设置 session 过期时间
+  // 如果勾选"保持登录"，session 有效期为 30 天，否则为默认的 24 小时
+  // 开发环境下默认为 1 分钟，方便测试
+  const isDev = process.env.NODE_ENV === 'development'
+  const defaultMaxAge = isDev ? 60 : 24 * 60 * 60 // 开发环境 1 分钟，生产环境 24 小时
+  const maxAge = keepLoggedIn ? 30 * 24 * 60 * 60 : defaultMaxAge
+
   // 创建 Session
   createSession(event, {
     id: user.id,
@@ -34,7 +41,7 @@ export default defineEventHandler(async (event) => {
     is_disabled: user.is_disabled || 0,
     is_public: user.is_public || 0,
     is_default: user.is_default || 0
-  })
+  }, maxAge)
 
   return {
     success: true,

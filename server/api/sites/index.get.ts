@@ -1,10 +1,10 @@
 import { defineEventHandler, createError } from 'h3'
 import { queryAll } from '../../database'
-import { requireAuth } from '../../utils/auth'
+import { requireAuth } from '#server/utils'
 
 export default defineEventHandler((event) => {
+  const user = requireAuth(event)
   try {
-    const user = requireAuth(event)
 
     // 获取当前用户的网站
     const sites = queryAll(`

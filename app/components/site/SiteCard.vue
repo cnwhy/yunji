@@ -441,7 +441,9 @@ onUnmounted(() => {
 
 <template>
   <div class="site-card" draggable="true" :data-id="site.id" @click="handleClick" @contextmenu="handleContextMenu">
-    <SiteIcon :site-name="site.name" :site-icon="site.icon" :site-urls="site.site_urls" :title="site.remark" />
+    <ClientOnly>
+      <SiteIcon :site-name="site.name" :site-icon="site.icon" :site-urls="site.site_urls" :title="site.remark" />
+    </ClientOnly>
     <div class="site-info">
       <div class="site-name" :title="site.name">{{ site.name }}</div>
       <div v-if="site.remark" class="site-remark" :title="site.remark">{{ site.remark }}</div>

@@ -1,5 +1,5 @@
 import { defineEventHandler } from 'h3'
-import { destroySession } from '../../utils/session'
+import { destroySession } from '#server/utils'
 
 export default defineEventHandler((event) => {
   destroySession(event)

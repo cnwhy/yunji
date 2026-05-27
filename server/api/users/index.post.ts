@@ -1,10 +1,10 @@
 import { defineEventHandler, createError, readBody } from 'h3'
 import { execute, queryOne, hashPassword } from '../../database'
-import { requireAdmin } from '../../utils/auth'
+import { requireAdmin } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
   try {
-    // 验证管理员权�?
+    // 验证管理员权�?
     requireAdmin(event)
 
     const body = await readBody(event)
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // 检查用户名是否已存�?
+    // 检查用户名是否已存�?
     const existingUser = queryOne('SELECT id FROM users WHERE username = ?', [username])
     if (existingUser) {
       throw createError({
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // 如果设置为默认用户，先取消其他用户的默认状�?
+    // 如果设置为默认用户，先取消其他用户的默认状�?
     if (is_default === 1) {
       execute('UPDATE users SET is_default = 0')
     }
@@ -37,7 +37,7 @@ export default defineEventHandler(async (event) => {
     // 哈希密码
     const passwordHash = hashPassword(password)
 
-    // 插入新用�?
+    // 插入新用�?
     execute(
       `INSERT INTO users (id, username, password_hash, role, is_disabled, is_public, is_default) 
        VALUES (?, ?, ?, ?, 0, ?, ?)`,

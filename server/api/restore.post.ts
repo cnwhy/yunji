@@ -3,8 +3,8 @@ import fs from 'fs'
 import path from 'path'
 import { closeDatabase, reinitializeDatabase } from '../database'
 import Database from 'better-sqlite3'
-import { requireAdmin } from '../utils/auth'
-import { clearAllSessions } from '../utils/session'
+import { requireAdmin } from '#server/utils'
+import { clearAllSessions } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
   try {

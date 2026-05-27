@@ -1,4 +1,5 @@
-import type { AuthUser } from '../utils/session'
+import { createError } from 'h3'
+import type { AuthUser } from '#server/utils'
 
 /**
  * 从事件上下文中获取已认证的用户信息
@@ -6,12 +7,12 @@ import type { AuthUser } from '../utils/session'
  */
 export function requireAuth(event: any): AuthUser {
   const user = event.context.user
-  
+
   if (!user) {
     // 理论上不应该到达这里，因为中间件已经拦截了未授权请求
-    throw new Error('用户未认证')
+    throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: '未登录' })
   }
-  
+
   return user
 }
 
@@ -20,10 +21,8 @@ export function requireAuth(event: any): AuthUser {
  */
 export function requireAdmin(event: any): AuthUser {
   const user = requireAuth(event)
-  
-  if (user.role !== 'admin') {
-    throw new Error('需要管理员权限')
+  if (user?.role !== 'admin') {
+    throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: '需要管理员权限' })
   }
-  
   return user
 }

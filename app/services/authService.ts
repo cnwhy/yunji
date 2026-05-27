@@ -13,10 +13,10 @@ export class AuthService {
   /**
    * 用户登录
    */
-  async login(username: string, password: string): Promise<{ user: User }> {
+  async login(username: string, password: string, keepLoggedIn: boolean = false): Promise<{ user: User }> {
     const res = await this.fetch('/api/auth/login', {
       method: 'POST',
-      body: { username, password }
+      body: { username, password, keepLoggedIn }
     }) as any
     
     if (res.error) {

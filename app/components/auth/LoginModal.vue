@@ -47,6 +47,17 @@
         <span>{{ error }}</span>
       </div>
 
+      <div class="checkbox-row">
+        <label class="checkbox-label">
+          <input 
+            type="checkbox" 
+            v-model="keepLoggedIn"
+            class="checkbox-input"
+          />
+          <span class="checkbox-text">保持登录（30天）</span>
+        </label>
+      </div>
+
       <div class="modal-actions">
         <button 
           type="button" 
@@ -80,12 +91,14 @@ const password = ref('')
 const error = ref('')
 const isLoading = ref(false)
 const isPasswordOnly = ref(false)
+const keepLoggedIn = ref(false)
 
 // 监控登录弹框显示状态，进行状态初始化
 watch(() => appStore.showLoginModal, (visible) => {
   if (visible) {
     password.value = ''
     error.value = ''
+    keepLoggedIn.value = false
     if (appStore.currentUser && !appStore.currentUser.isLoggedIn) {
       username.value = appStore.currentUser.username
       isPasswordOnly.value = true
@@ -106,9 +119,10 @@ const handleLogin = async () => {
   isLoading.value = true
   
   try {
-    await appStore.login(username.value, password.value)
+    await appStore.login(username.value, password.value, keepLoggedIn.value)
     username.value = ''
     password.value = ''
+    keepLoggedIn.value = false
     // 登录成功后自动关闭模态框
     appStore.closeLoginModal('success')
   } catch (e: any) {
@@ -248,6 +262,34 @@ const handleLogin = async () => {
   color: var(--danger);
   font-size: 0.85rem;
   animation: shake 0.3s ease-in-out;
+}
+
+.checkbox-row {
+  margin-top: -8px;
+  margin-bottom: 8px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 0;
+}
+
+.checkbox-input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--primary);
+  margin: 0;
+}
+
+.checkbox-text {
+  font-size: 0.85rem;
+  color: var(--text-light);
+  line-height: 1;
 }
 
 @keyframes shake {

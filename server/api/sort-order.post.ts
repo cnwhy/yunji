@@ -1,14 +1,12 @@
 import { defineEventHandler, createError, readBody } from 'h3'
 import { execute } from '../database'
-import { requireAuth } from '../utils/auth'
+import { requireAuth } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
+  const user = requireAuth(event)
   try {
-    const user = requireAuth(event)
-
     const body = await readBody(event)
     const { table, items } = body
-    
     // 批量更新排序
     for (let index = 0; index < items.length; index++) {
       const item = items[index]

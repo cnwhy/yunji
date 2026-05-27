@@ -1,6 +1,6 @@
 import { defineEventHandler, createError } from 'h3'
 import { queryAll } from '../../database'
-import { requireAdmin } from '../../utils/auth'
+import { requireAdmin } from '#server/utils'
 
 export default defineEventHandler((event) => {
   try {

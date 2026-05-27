@@ -1,11 +1,11 @@
 import { defineEventHandler, createError, readBody } from 'h3'
 import { execute, queryOne } from '../../database'
-import { requireAuth } from '../../utils/auth'
+import { requireAuth } from '#server/utils'
 import crypto from 'crypto'
 
 export default defineEventHandler(async (event) => {
+  const user = requireAuth(event)
   try {
-    const user = requireAuth(event)
 
     const id = event.context.params?.id
     if (!id) throw new Error('缺少 ID')

@@ -1,11 +1,11 @@
 import { defineEventHandler, createError, readBody } from 'h3'
 import { execute } from '../../database'
-import { requireAuth } from '../../utils/auth'
+import { requireAuth } from '#server/utils'
 import crypto from 'crypto'
 
 export default defineEventHandler(async (event) => {
+  const user = requireAuth(event)
   try {
-    const user = requireAuth(event)
 
     const body = await readBody(event)
     const { name, color, sort_order } = body

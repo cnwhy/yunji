@@ -1,6 +1,6 @@
 import { defineEventHandler, createError, readBody } from 'h3'
 import { execute, queryOne } from '../../database'
-import { requireAdmin } from '../../utils/auth'
+import { requireAdmin } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
   try {
