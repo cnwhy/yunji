@@ -1,12 +1,16 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-
-// 忽略 TLS 证书验证（仅用于开发环境）
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+import {fetch, Agent} from 'undici'
 
 const timeout = 5000
 const maxRedirectDepth = 5 // 最大重定向深度，防止无限循环
 
-// 浏览器请求头
+// 忽略 TLS 证书验证
+const insecureAgent = new Agent({
+  connect: {
+    rejectUnauthorized: false // 关键配置：允许无效或自签名的证书
+  }
+});
+
 const browserHeaders = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
   'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
@@ -40,16 +44,17 @@ async function fetchHtml(url: string, depth: number = 0): Promise<{ html: string
     throw new Error('无效的 URL 格式')
   }
 
-  console.log(`[Icon Analyzer] 获取页面: ${parsedUrl.toString()} (深度: ${depth})`)
+  // console.log(`[Icon Analyzer] 获取页面: ${parsedUrl.toString()} (深度: ${depth})`)
 
   const response = await fetch(parsedUrl.toString(), {
     headers: browserHeaders,
     signal: AbortSignal.timeout(timeout),
+    dispatcher: insecureAgent,
     redirect: 'follow'
   })
   // 即使不是 200，也尝试分析返回的 HTML
   if (!response.ok) {
-    console.warn(`[Icon Analyzer] 页面返回 ${response.status} ${response.statusText}，但仍尝试分析图标`)
+    // console.warn(`[Icon Analyzer] 页面返回 ${response.status} ${response.statusText}，但仍尝试分析图标`)
   }
 
   const html = await response.text()
@@ -276,6 +281,7 @@ async function validateIconUrl(iconUrl: string, method = "HEAD"): Promise<boolea
       headers: {
         'User-Agent': browserHeaders['User-Agent']
       },
+      dispatcher: insecureAgent,
       signal: AbortSignal.timeout(3000) // 3秒超时
     })
     if(response.ok) {
