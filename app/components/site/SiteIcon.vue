@@ -157,7 +157,6 @@ const loadIconAsync = async () => {
     displayIcon.value = letterIcon.value
     notDefIcon.value = false
   }
-
   // 在内存中尝试可能的图标
   try {
     let iconToTry: string | null = null
@@ -166,8 +165,8 @@ const loadIconAsync = async () => {
     if (props.siteIcon && parsedIcon.value.type === 'image') {
       iconToTry = props.siteIcon
     }
-    // 优先级2: 如果有 URLs，并发请求，取最快成功的那个
-    else if (props.siteUrls && props.siteUrls.length > 0) {
+    // 优先级2: 如果有 URLs，并发请求，取最快成功的那个，且仅在客户端
+    else if (props.siteUrls && props.siteUrls.length > 0 && import.meta.client) {
       // 过滤出有值的 URL
       const validUrls = props.siteUrls.filter(item => item.url && item.url.trim())
 

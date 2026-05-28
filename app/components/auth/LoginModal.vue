@@ -18,7 +18,7 @@
           切换账号
         </button>
       </div>
-      <div v-else class="form-row">
+      <div v-show="!isPasswordOnly" class="form-row">
         <label for="username">用户名</label>
         <input 
           id="username"

@@ -89,12 +89,10 @@ export default defineEventHandler((event) => {
   ]
 
   let user = verifySession(event)
-  console.log('[Auth] user', user)
   if(!user) {
     // 优先获取手动选择的公开用户，没有则获取默认公开用户
     user = getSelectedPublicUser(event) || getDefaultPublicUser()
   }
-  console.log('[Auth] user1', user)
 
   event.context.user = user
   

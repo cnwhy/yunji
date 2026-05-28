@@ -216,6 +216,11 @@ const handlePasswordChangeLogout = () => {
 
           <!-- 情况 2：未登录状态 -->
           <template v-else>
+            <!-- 无论如何，未登录状态下都提供一个登录按钮 -->
+            <button class="btn btn-primary login-btn" @click="handleOpenLogin">
+              <Icon icon="mdi:login" :width="18" :height="18" />
+              <span>登录</span>
+            </button>
             <!-- 2.1：未登录但有公开用户信息（查看他人公开空间） -->
             <div v-if="appStore.currentUser" class="user-dropdown-wrapper" @click.stop>
               <div class="user-profile-trigger public" @click="toggleUserMenu" :class="{ active: showUserMenu }">
@@ -284,11 +289,7 @@ const handlePasswordChangeLogout = () => {
               <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="20" :height="20" />
             </button>
             
-            <!-- 无论如何，未登录状态下在右侧都提供一个登录按钮 -->
-            <button class="btn btn-primary login-btn" @click="handleOpenLogin">
-              <Icon icon="mdi:login" :width="18" :height="18" />
-              <span>登录</span>
-            </button>
+            
           </template>
         </div>
 
