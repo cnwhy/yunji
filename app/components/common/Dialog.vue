@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{
   height?: string
   scrollable?: boolean
   closeOnOverlayClick?: boolean
+  class?: string
 }>(), {
   modelValue: false,
   title: '',
@@ -46,6 +47,7 @@ function handleOpenChange(value: boolean) {
       <DialogOverlay class="dialog-overlay" />
       <DialogContent 
         class="dialog-content" 
+        :class="props.class"
         :style="{ maxWidth, height: height !== 'auto' ? height : undefined }"
         @pointer-down-outside="(event) => {
           if (!closeOnOverlayClick) {

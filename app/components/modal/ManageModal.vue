@@ -526,6 +526,7 @@ async function confirmDeleteItem() {
         <span class="tab-badge">{{ environments.length }}</span>
       </button>
       <button
+        v-if="appStore.currentUser?.role === 'admin'"
         class="tab-btn"
         :class="{ active: activeTab === 'backup' }"
         @click="activeTab = 'backup'"
