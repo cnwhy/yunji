@@ -8,6 +8,7 @@ const props = defineProps<{
   siteName: string
   siteIcon?: string | null
   siteUrls?: Array<{ environment_id: string; url: string }>
+  title?: string
 }>()
 
 // 获取当前主题
@@ -133,13 +134,14 @@ const parsedIcon = computed(() => {
   return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
 })
 
-// 计算最终显示的图标 - 响应式，会根据主题变化而更新
-const displayIcon = ref<string>('')
-const notDefIcon = ref<boolean>(false);
-
 const letterIcon = computed(() => {
   return generateLetterIcon(props.siteName, theme.value)
 })
+
+// 计算最终显示的图标 - 响应式，会根据主题变化而更新
+const displayIcon = ref<string>(props.siteIcon || letterIcon.value)
+const notDefIcon = ref<boolean>(!!props.siteIcon);
+
 
 
 // 异步加载图标的函数
@@ -150,7 +152,7 @@ const loadIconAsync = async () => {
     return
   }
 
-  // 首先显示垫底图标
+  // // 首先显示垫底图标
   if (props.siteIcon) {
     displayIcon.value = props.siteIcon
   } else {
@@ -225,10 +227,14 @@ const testIconLoad = (iconUrl: string): Promise<void> => {
     setTimeout(() => reject(new Error('图标加载超时')), 5000)
   })
 }
-
+const _mark = ref(0)
+onMounted(()=>{
+  loadIconAsync()
+  // _mark.value = 1;
+})
 // 监听属性变化，重新加载图标
 watch(
-  [() => props.siteName, () => props.siteIcon, () => props.siteUrls, theme],
+  [() => props.siteName, () => props.siteIcon, () => props.siteUrls, theme, _mark],
   ([newName, newIcon, newUrls, newTheme], [oldName, oldIcon, oldUrls, oldTheme]) => {
     // 只有当真正影响图标显示的值发生变化时才重新加载
     const nameChanged = newName !== oldName
@@ -265,21 +271,21 @@ watch(
       loadIconAsync()
     }
   },
-  { immediate: true }
+  { immediate: false }
 )
 </script>
 
 <template>
   <!-- Iconify 图标 -->
-  <div v-if="parsedIcon.type === 'iconify'" class="site-icon iconify-wrapper">
+  <div :title="props.title" v-if="parsedIcon.type === 'iconify'" class="site-icon iconify-wrapper">
     <Icon :icon="parsedIcon.name" width="100%" height="100%" :style="{ color: parsedIcon.color || undefined }" />
   </div>
 
   <!-- SVG Data URL - 直接嵌入 SVG -->
-  <div v-else-if="parsedIcon.type === 'svg'" class="site-icon svg-wrapper" v-html="parsedIcon.svgContent" />
+  <div :title="props.title" v-else-if="parsedIcon.type === 'svg'" class="site-icon svg-wrapper" v-html="parsedIcon.svgContent" />
 
   <!-- 普通图片 -->
-  <img v-else :src="displayIcon" class="site-icon" alt="" loading="lazy">
+  <img :title="props.title" v-else :src="displayIcon" class="site-icon" alt="" loading="lazy">
 </template>
 
 <style scoped lang="scss">

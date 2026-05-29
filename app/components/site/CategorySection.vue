@@ -3,6 +3,9 @@ import type { Site, Category, Environment } from '~/types/database'
 import { useDragState } from '~/composables/useDragState'
 import AddSiteCard from './AddSiteCard.vue'
 import Draggable from 'vuedraggable'
+import ContextMenu from '@imengyu/vue3-context-menu'
+import { h, computed } from 'vue'
+import Icon from '~/components/Icon.vue'
 
 const { runAutoLogin, autoOpenLogin } = useAuth()
 
@@ -14,6 +17,16 @@ const props = defineProps<{
   environments?: Environment[]
   categories?: Category[]
 }>()
+
+const { getSetting, setSetting, setting } = useCategorySettings(props.categoryId)
+
+
+onMounted(() => {
+  setTimeout(() => {
+    // runAutoLogin()
+    // loadedData()
+  }, 1000)
+})
 
 const emit = defineEmits<{
   addSite: [categoryId: string]
@@ -29,27 +42,69 @@ const emit = defineEmits<{
 const { setDragState, clearDragState, getDragState } = useDragState()
 
 
-// 视图模式状态 - 使用 localStorage 持久化
-const viewMode = ref<'normal' | 'compact'>('normal')
-
 // 分类标题拖拽悬停状态
 const isCategoryDragOver = ref(false)
 
 // 网格容器拖拽悬停状态
 const isGridDragOver = ref(false)
 
-// 从 localStorage 加载视图模式
-onMounted(() => {
-  const savedMode = localStorage.getItem(`category-view-mode-${props.categoryId}`)
-  if (savedMode === 'compact' || savedMode === 'normal') {
-    viewMode.value = savedMode
-  }
+const viewMode = computed({
+  get: () => setting.value.viewMode || 'normal',
+  set: (value) => setSetting('viewMode', value),
+})
+const titleBarVisible = computed({
+  get: () => setting.value.titleVisible ?? true,
+  set: (value) => setSetting('titleVisible', value),
 })
 
 // 切换视图模式
 const toggleViewMode = () => {
-  viewMode.value = viewMode.value === 'normal' ? 'compact' : 'normal'
-  localStorage.setItem(`category-view-mode-${props.categoryId}`, viewMode.value)
+  const newMode: 'normal' | 'compact' = viewMode.value === 'normal' ? 'compact' : 'normal'
+  viewMode.value = newMode
+}
+
+// 切换标题栏可见性
+const toggleTitleBar = () => {
+  titleBarVisible.value = !titleBarVisible.value
+}
+
+// 分类区域的右键菜单（标题栏隐藏时生效）
+const handleCategoryContextMenu = (e: MouseEvent) => {
+  if (titleBarVisible.value) return
+  // 如果点击来自站点卡片或添加站点卡片，不拦截
+  const target = e.target as HTMLElement
+  if (target.closest('.site-card') || target.closest('.add-site-card')) {
+    return
+  }
+  
+  e.preventDefault()
+  
+  const currentTheme = document.documentElement.getAttribute('data-theme')
+  const menuTheme = currentTheme === 'dark' ? 'yunji-dark' : 'default'
+  
+  ContextMenu.showContextMenu({
+    x: e.x,
+    y: e.y,
+    theme: menuTheme,
+    items: [
+      {
+        label: '显示标题栏',
+        divided: true,
+        icon: () => h(Icon, { icon: 'mdi:eye' }),
+        onClick: () => toggleTitleBar()
+      },
+      {
+        label: '添加站点',
+        icon: () => h(Icon, { icon: 'mdi:plus' }),
+        onClick: () => handleAddSite(props.categoryId)
+      },
+      {
+        label: viewMode.value === 'normal' ? '切换到紧凑视图' : '切换到普通视图',
+        icon: () => h(Icon, { icon: viewMode.value === 'normal' ? 'mdi:view-list' : 'mdi:view-grid' }),
+        onClick: () => toggleViewMode()
+      }
+    ]
+  })
 }
 
 // Draggable 开始拖拽
@@ -236,8 +291,9 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
 </script>
 
 <template>
-  <div class="category-section" @dragend="handleDragEndGlobal">
+  <div class="category-section" :class="{ 'title-hidden': !titleBarVisible }" @dragend="handleDragEndGlobal" @contextmenu="handleCategoryContextMenu">
     <div 
+      v-show="titleBarVisible"
       class="category-title"
       :class="{ 'drag-over-category': isCategoryDragOver }"
       @dragover="handleCategoryDragOver"
@@ -246,6 +302,13 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
     >
       <span>{{ categoryName }} ({{ sites.length }})</span>
       <div class="category-actions">
+        <button 
+          class="title-toggle-btn"
+          @click="toggleTitleBar"
+          :title="'隐藏标题栏'"
+        >
+          <Icon icon="mdi:eye-off-outline" :width="16" :height="16" />
+        </button>
         <button 
           class="view-toggle-btn" 
           @click="toggleViewMode" 
@@ -266,7 +329,7 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
     <Draggable
       v-if="sites.length > 0"
       :list="sites"
-      :class="['sites-grid', viewMode, { 'grid-drag-over': isGridDragOver }]"
+      :class="['sites-grid', {'compact': viewMode === 'compact', 'normal': viewMode === 'normal'}, { 'grid-drag-over': isGridDragOver }]"
       item-key="id"
       @start="handleDragStart"
       @end="handleDragEnd"
@@ -290,7 +353,6 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
         />
       </template>
     </Draggable>
-    
     <!-- 空分类时显示添加卡片 -->
     <div 
       v-else

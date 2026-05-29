@@ -7,6 +7,7 @@ import ColorPicker from '~/components/common/ColorPicker.vue'
 import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
 import Dialog from '~/components/common/Dialog.vue'
 import ChangePasswordDialog from '~/components/common/ChangePasswordDialog.vue'
+
 import draggable from 'vuedraggable'
 
 // 预设颜色选项（鲜亮且对比明显的颜色）
@@ -23,6 +24,8 @@ const colorOptions = [
 
 const defColor : string = colorOptions[0]!.value;
 
+const { readCategoryTitleVisible, writeCategoryTitleVisible } = useCategorySettingsBase()
+
 const props = defineProps<{
   modelValue: boolean
   categories: Category[]
@@ -37,6 +40,24 @@ const emit = defineEmits<{
 const appStore = useAppStore()
 const { showToast } = useToast()
 const { runAutoLogin } = useAuth()
+
+// 分类标题栏可见性状态
+const categoryTitleVisibility = reactive<Record<string, boolean>>({})
+
+// 初始化标题栏可见性状态
+function initTitleVisibility() {
+  props.categories.forEach(cat => {
+    categoryTitleVisibility[cat.id] = readCategoryTitleVisible(cat.id)
+  })
+}
+
+// 切换分类标题栏可见性
+function toggleCategoryTitle(categoryId: string) {
+  const newVal = !categoryTitleVisibility[categoryId]
+  categoryTitleVisibility[categoryId] = newVal
+  writeCategoryTitleVisible(categoryId, newVal)
+  showToast(newVal ? '标题栏已显示' : '标题栏已隐藏')
+}
 
 // 备份和恢复功能
 const backupFileInput = ref<HTMLInputElement | null>(null)
@@ -330,6 +351,7 @@ const localEnvironments = ref<Environment[]>([])
 // 监听 props 变化，同步到本地数据
 watch(() => props.categories, (newVal) => {
   localCategories.value = [...newVal]
+  initTitleVisibility()
 }, { immediate: true, deep: true })
 
 watch(() => props.environments, (newVal) => {
@@ -504,6 +526,7 @@ async function confirmDeleteItem() {
     title="设置"
     :max-width="'600px'"
     :scrollable="true"
+    class="manage-modal"
   >
     <!-- 标签页导航 -->
     <div class="tabs-nav">
@@ -579,8 +602,18 @@ async function confirmDeleteItem() {
                 </div>
               </template>
               <template v-else>
-                <div class="item-name">{{ cat.name }}</div>
+                <div class="item-name">
+                  <span>{{ cat.name }}</span>
+                </div>
                 <div class="item-actions">
+                  <button 
+                    class="action-btn" 
+                    @click="toggleCategoryTitle(cat.id)" 
+                    :title="categoryTitleVisibility[cat.id] ? '点击隐藏标题栏' : '点击显示标题栏'"
+                    :class="{ 'title-visible-active': categoryTitleVisibility[cat.id] }"
+                  >
+                    <Icon :icon="categoryTitleVisibility[cat.id] ? 'mdi:eye' : 'mdi:eye-off'" :width="16" :height="16" />
+                  </button>
                   <button class="action-btn" @click="startRename(cat.id, cat.name)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
                   <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
                 </div>
@@ -820,15 +853,14 @@ async function confirmDeleteItem() {
       </template>
     </div>
 
-    <template #footer>
-      <!-- 完成按钮 -->
+    <!-- <template #footer>
       <div class="modal-actions footer-actions">
         <button class="btn btn-primary complete-btn" @click="handleClose">
           <Icon icon="mdi:check-circle-outline" :width="18" :height="18" />
           <span>完成</span>
         </button>
       </div>
-    </template>
+    </template> -->
   </Dialog>
 
   <!-- 恢复确认对话框 -->
@@ -949,6 +981,15 @@ async function confirmDeleteItem() {
   />
 </template>
 
+<style lang="scss">
+    .dialog-content.manage-modal {
+      max-height: 95vh;
+      .dialog-body {
+        display: flex;
+        flex-direction: column;
+      }
+    }
+</style>
 <style scoped lang="scss">
 /* 标签页导航 */
 .tabs-nav {
@@ -957,7 +998,7 @@ async function confirmDeleteItem() {
   padding-bottom: 16px;
   border-bottom: 2px solid var(--border);
   overflow-x: auto;
-  
+  flex: 0 0 58px;
   /* 隐藏滚动条但保持功能 */
   &::-webkit-scrollbar {
     height: 0;
@@ -1016,10 +1057,13 @@ async function confirmDeleteItem() {
 
 /* 标签内容区域 */
 .tab-content {
-  min-height: 200px;
-  max-height: 400px;
+  /* min-height: 200px; */
+  /* max-height: 400px; */
   padding: 15px 0 0;
-  overflow-y: auto;
+  /* overflow-y: auto; */
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 /* 添加项目区域 */
@@ -1345,8 +1389,18 @@ async function confirmDeleteItem() {
   /* 确保拖拽正常工作 */
   min-height: 50px;
   --color-picker-size: 30px;
+  flex: 1 1 auto;
+  overflow: auto;
 }
 
+/* :deep(.dialog-body){
+  display: flex;
+  flex-direction: column;
+}
+
+:deep(.dialog-content){
+  max-height: 95vh;
+} */
 /* 优化管理列表项 */
 :deep(.manage-item) {
   transition: all 0.2s;
@@ -1380,15 +1434,11 @@ async function confirmDeleteItem() {
   .item-actions {
     display: flex;
     gap: 6px;
-    opacity: 0;
+    opacity: 1;
     transition: 0.2s;
     flex-shrink: 0; /* 防止按钮被压缩 */
-    min-width: 64px; /* 预留按钮空间 */
+    min-width: 96px; /* 预留按钮空间（增加一个图标按钮） */
     justify-content: flex-end;
-  }
-  
-  &:hover .item-actions {
-    opacity: 1;
   }
   
   .action-btn {
@@ -1413,6 +1463,15 @@ async function confirmDeleteItem() {
     &.del:hover {
       background: rgba(239, 68, 68, 0.1);
       color: var(--danger);
+    }
+    
+    &.title-visible-active {
+      color: var(--primary);
+    }
+    
+    &.title-visible-active:hover {
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--primary);
     }
   }
 }
@@ -1514,9 +1573,9 @@ async function confirmDeleteItem() {
     font-size: 11px;
   }
   
-  .tab-content {
+  /* .tab-content {
     max-height: 350px;
-  }
+  } */
   
   .add-item-form {
     flex-wrap: wrap;

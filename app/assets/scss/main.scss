@@ -595,6 +595,38 @@ body {
   }
 }
 
+/* 标题栏显示/隐藏按钮 */
+.title-toggle-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-light);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.2s;
+  padding: 0;
+
+  &:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: rgba(59, 130, 246, 0.1);
+  }
+}
+
+/* 标题栏隐藏状态的分类区域 */
+.category-section.title-hidden {
+  .category-title {
+    display: none;
+  }
+  
+  /* 隐藏标题栏时，减少和上一个分类之间的间距 */
+  // margin-top: -12px;
+}
+
 .add-cat-btn {
   background: transparent;
   border: 1px dashed var(--text-light);

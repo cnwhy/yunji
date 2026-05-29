@@ -91,9 +91,7 @@ export const useTheme = () => {
   toggleThemeFn = toggleTheme
 
   // 客户端自动初始化
-  if (process.client) {
-    initTheme()
-  }
+  initTheme()
 
   return {
     theme,
