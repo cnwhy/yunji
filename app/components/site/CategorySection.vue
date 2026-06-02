@@ -16,6 +16,7 @@ const props = defineProps<{
   currentEnvId: string | null
   environments?: Environment[]
   categories?: Category[]
+  isSearching?: boolean  // 是否正在搜索
 }>()
 
 const { getSetting, setSetting, setting } = useCategorySettings(props.categoryId)
@@ -53,7 +54,11 @@ const viewMode = computed({
   set: (value) => setSetting('viewMode', value),
 })
 const titleBarVisible = computed({
-  get: () => setting.value.titleVisible ?? true,
+  get: () => {
+    // 搜索时强制显示标题栏
+    if (props.isSearching) return true
+    return setting.value.titleVisible ?? true
+  },
   set: (value) => setSetting('titleVisible', value),
 })
 
@@ -70,6 +75,9 @@ const toggleTitleBar = () => {
 
 // 分类区域的右键菜单（标题栏隐藏时生效）
 const handleCategoryContextMenu = (e: MouseEvent) => {
+  // 搜索时禁用右键菜单
+  if (props.isSearching) return
+  
   if (titleBarVisible.value) return
   // 如果点击来自站点卡片或添加站点卡片，不拦截
   const target = e.target as HTMLElement
@@ -337,7 +345,8 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
       @add="handleAddFromOtherList"
       :animation="200"
       :ghost-class="'dragging'"
-      group="sites"
+      :group="isSearching ? '' : 'sites'"
+      :disabled="isSearching"
     >
       <template #item="{ element: site }">
         <SiteCard

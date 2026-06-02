@@ -69,7 +69,10 @@ useHead({
   ]
 })
 
-// 按分类分组的网站
+// 搜索关键词
+const searchKeyword = ref('')
+
+// 按分类分组的网站（带搜索过滤）
 const sitesByCategory = computed(() => {
   const grouped: Record<string, { name: string; sites: typeof appStore.sites }> = {}
 
@@ -81,8 +84,24 @@ const sitesByCategory = computed(() => {
   // 添加未分类
   grouped['__uncategorized__'] = { name: '未分类', sites: [] }
 
-  // 分配网站到分类
+  // 分配网站到分类（带搜索过滤）
   appStore.sites.forEach(site => {
+    // 如果有搜索关键词，进行过滤
+    if (searchKeyword.value.trim()) {
+      const keyword = searchKeyword.value.toLowerCase().trim()
+      const matchName = site.name.toLowerCase().includes(keyword)
+      const matchRemark = site.remark?.toLowerCase().includes(keyword) || false
+      
+      // 只搜索当前环境的 URL
+      const currentEnvUrl = site.site_urls?.find(url => url.environment_id === appStore.currentEnvId)
+      const matchUrl = currentEnvUrl?.url.toLowerCase().includes(keyword) || false
+      
+      // 如果都不匹配，跳过此站点
+      if (!matchName && !matchRemark && !matchUrl) {
+        return
+      }
+    }
+
     const catId = appStore.categories.some(c => c.id === site.category_id)
       ? site.category_id || '__uncategorized__'
       : '__uncategorized__'
@@ -94,6 +113,41 @@ const sitesByCategory = computed(() => {
   })
 
   return grouped
+})
+
+// 判断是否有搜索结果（用于显示空状态提示）
+const hasSearchResults = computed(() => {
+  if (!searchKeyword.value.trim()) return true
+  const totalSites = Object.values(sitesByCategory.value).reduce((sum, cat) => sum + cat.sites.length, 0)
+  return totalSites > 0
+})
+
+// 过滤后的分类列表（搜索或未登录时只显示有数据的分类）
+const filteredCategories = computed(() => {
+  if (!searchKeyword.value.trim() && isAuthenticated.value) {
+    return appStore.categories
+  }
+  return appStore.categories.filter(cat => {
+    const categoryData = sitesByCategory.value[cat.id]
+    return categoryData && categoryData.sites.length > 0
+  })
+})
+
+// 未分类数据（搜索或未登录时只显示有数据的）
+const uncategorizedSites = computed(() => {
+  const data = sitesByCategory.value['__uncategorized__']
+  if (!searchKeyword.value.trim() && isAuthenticated.value) {
+    return data?.sites || []
+  }
+  return (data && data.sites.length > 0) ? data.sites : []
+})
+
+// 是否显示未分类
+const showUncategorized = computed(() => {
+  if (!isAuthenticated.value) {
+    return uncategorizedSites.value.length > 0
+  }
+  return uncategorizedSites.value.length > 0 || !searchKeyword.value.trim()
 })
 
 // 处理环境切换
@@ -373,27 +427,77 @@ const handleOpenLogin = () => {
     <AppHeader @add-site="handleAddSite" @open-manage="handleOpenManage" @open-login="handleOpenLogin"
       @logout="handleLogout" />
 
+    <!-- 搜索栏 -->
+    <div v-if="appStore.currentUser" class="search-bar">
+      <div class="search-input-wrapper">
+        <Icon icon="mdi:magnify" :width="20" :height="20" class="search-icon" />
+        <input 
+          v-model="searchKeyword" 
+          type="text" 
+          placeholder="搜索站点名称、URL或备注..." 
+          class="search-input"
+        />
+        <button 
+          v-if="searchKeyword" 
+          @click="searchKeyword = ''" 
+          class="clear-search-btn"
+          title="清除搜索"
+        >
+          <Icon icon="mdi:close-circle" :width="18" :height="18" />
+        </button>
+      </div>
+      <div v-if="searchKeyword" class="search-stats">
+        找到 {{ Object.values(sitesByCategory).reduce((sum, cat) => sum + cat.sites.length, 0) }} 个结果
+      </div>
+    </div>
+
     <!-- 主体内容 -->
     <main id="app">
       <div v-if="appStore.isLoading" class="loading">
         正在加载数据...
       </div>
       <template v-else-if="appStore.sites.length">
-        <!-- 渲染已知分类 -->
-        <CategorySection v-for="cat in appStore.categories" :key="cat.id" :category-name="cat.name"
-          :category-id="cat.id" :sites="sitesByCategory[cat.id]?.sites || []" :current-env-id="appStore.currentEnvId"
-          :environments="appStore.environments" :categories="appStore.categories" @add-site="handleAddSite"
-          @edit-site="handleEditSite" @delete-site="handleDeleteSite" @clone-site="handleCloneSite"
-          @reorder-sites="handleReorderSites" @drop-cross-category="handleDropCrossCategory"
+        <!-- 渲染已知分类（搜索时只显示有数据的分类） -->
+        <CategorySection 
+          v-for="cat in filteredCategories" 
+          :key="cat.id" 
+          :category-name="cat.name"
+          :category-id="cat.id" 
+          :sites="sitesByCategory[cat.id]?.sites || []" 
+          :current-env-id="appStore.currentEnvId"
+          :environments="appStore.environments" 
+          :categories="appStore.categories"
+          :is-searching="searchKeyword.trim().length > 0"
+          @add-site="handleAddSite"
+          @edit-site="handleEditSite" 
+          @delete-site="handleDeleteSite" 
+          @clone-site="handleCloneSite"
+          @reorder-sites="handleReorderSites" 
+          @drop-cross-category="handleDropCrossCategory"
           @move-to-category="handleMoveToCategory" />
 
-        <!-- 渲染未分类 -->
-        <CategorySection v-if="sitesByCategory['__uncategorized__']?.sites.length" category-name="未分类"
-          category-id="__uncategorized__" :sites="sitesByCategory['__uncategorized__'].sites"
-          :current-env-id="appStore.currentEnvId" :environments="appStore.environments"
-          :categories="appStore.categories" @add-site="handleAddSite" @edit-site="handleEditSite"
-          @delete-site="handleDeleteSite" @clone-site="handleCloneSite" @reorder-sites="handleReorderSites"
-          @drop-cross-category="handleDropCrossCategory" @move-to-category="handleMoveToCategory" />
+        <!-- 渲染未分类（搜索时只显示有数据的分类） -->
+        <CategorySection 
+          v-if="showUncategorized" 
+          category-name="未分类"
+          category-id="__uncategorized__" 
+          :sites="uncategorizedSites"
+          :current-env-id="appStore.currentEnvId" 
+          :environments="appStore.environments"
+          :categories="appStore.categories"
+          :is-searching="searchKeyword.trim().length > 0"
+          @add-site="handleAddSite" 
+          @edit-site="handleEditSite"
+          @delete-site="handleDeleteSite" 
+          @clone-site="handleCloneSite" 
+          @reorder-sites="handleReorderSites"
+          @drop-cross-category="handleDropCrossCategory" 
+          @move-to-category="handleMoveToCategory" />
+        
+        <!-- 搜索无结果提示 -->
+        <div v-if="!hasSearchResults" class="empty">
+          <p>没有找到匹配的站点</p>
+        </div>
       </template>
       <div v-else-if="!appStore.currentUser" class="empty">
         <p>请先登录以查看您的导航数据</p>
