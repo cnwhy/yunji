@@ -101,7 +101,9 @@ const parsedIcon = computed(() => {
       }
 
       if (svgContent) {
-        return { type: 'svg', name: '', color: '', svgContent }
+        // 使用 img 标签渲染 SVG data URI（防止 XSS）
+        // 浏览器会阻断 <img> 中加载 SVG 的脚本执行
+        return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
       }
     }
     // 其他格式的 data URL，当作普通图片
@@ -194,9 +196,9 @@ const loadIconAsync = async () => {
         try {
           const winner = await Promise.any(racePromises)
           iconToTry = winner.icon
-          console.log(`[SiteIcon] 🏆 最快图标来自: ${winner.envId}`)
+          // console.log(`[SiteIcon] 🏆 最快图标来自: ${winner.envId}`)
         } catch (error) {
-          console.warn('[SiteIcon] 所有 URL 都未能获取图标')
+          // console.warn('[SiteIcon] 所有 URL 都未能获取图标')
         }
       }
     }
@@ -281,11 +283,10 @@ watch(
     <Icon :icon="parsedIcon.name" width="100%" height="100%" :style="{ color: parsedIcon.color || undefined }" />
   </div>
 
-  <!-- SVG Data URL - 直接嵌入 SVG -->
-  <div :title="props.title" v-else-if="parsedIcon.type === 'svg'" class="site-icon svg-wrapper" v-html="parsedIcon.svgContent" />
+  <!-- SVG Data URL - 使用 img 标签渲染（浏览器阻断 <img> 中 SVG 的脚本执行，防止 XSS） -->
 
-  <!-- 普通图片 -->
-  <img :title="props.title" v-else :src="displayIcon" class="site-icon" alt="" loading="lazy">
+  <!-- 普通图片（含 SVG data URI） -->
+  <Image :title="props.title" v-else :src="displayIcon" class="site-icon" alt="" />
 </template>
 
 <style scoped lang="scss">
@@ -298,33 +299,10 @@ watch(
   transition: all 0.3s ease;
 }
 
-
-.iconify-wrapper,
-.svg-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  padding: 4px;
-  flex-shrink: 0;
-  transition: all 0.3s ease;
-  width: 52px;
-  height: 52px;
-}
-
-/* SVG 内容自适应 */
-.svg-wrapper :deep(svg) {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
 .sites-grid.compact & {
 
   /* 紧凑模式下的 Iconify 图标容器 */
-  /* 紧凑模式下的 SVG 容器 */
-  .iconify-wrapper,
-  .svg-wrapper {
+  .iconify-wrapper {
     width: 64px;
     height: 64px;
   }
