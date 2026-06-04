@@ -377,6 +377,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
     title="选择 Iconify 图标"
     :max-width="'600px'"
     :height="'600px'"
+    :max-height="'90vh'"
     :scrollable="false"
   >
     <!-- Flex 容器包裹所有内容 -->
@@ -437,7 +438,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
       </div>
       
       <div v-else-if="!searchQuery" class="popular-section">
-        <div class="section-title">热门图标集合</div>
+        <!-- <div class="section-title">热门图标集合</div>
         <div class="collection-grid">
           <button
             v-for="prefix in popularCollections"
@@ -447,7 +448,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
           >
             <span class="collection-prefix">{{ prefix }}</span>
           </button>
-        </div>
+        </div> -->
         <div class="hint-text">输入关键词搜索图标，或点击上方集合快速浏览</div>
       </div>
       

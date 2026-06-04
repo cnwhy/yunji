@@ -66,7 +66,7 @@ const classes = computed(() => [baseClassName, attrs.class]);
 const computedImageMeta = computed(() => {
     const userStyle = (attrs.style as Record<string, any>) || {};
     const placeholderStyle: StyleValue = {
-        objectFit: 'scale-down',
+        objectFit: 'contain',
         objectPosition: 'center center',
         // backgroundColor: '#F7F8FA',
         ...userStyle,

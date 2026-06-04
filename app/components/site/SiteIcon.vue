@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { getFavicon } from '~/composables/useUtils'
 import { useTheme } from '~/composables/useTheme'
 import { useIconAnalyzer } from '~/composables/useIconAnalyzer'
 import { watch, ref, computed } from 'vue'
+import { generateLetterIcon } from '~/utils'
+// import { getIcon } from '@iconify/vue';
+
 
 const props = defineProps<{
   siteName: string
@@ -18,56 +20,6 @@ const theme = themeStore.theme
 // 获取图标分析器
 const { analyzeIcon } = useIconAnalyzer()
 
-// 默认图标 SVG
-const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"
-
-// 根据名称首字母生成 SVG 图标
-const generateLetterIcon = (name: string, currentTheme: 'light' | 'dark'): string => {
-  if (!name) return defaultIcon
-
-  // 获取第一个字符（支持中文和英文）
-  const firstChar = name.trim().charAt(0).toUpperCase()
-
-  // 如果没有有效字符，返回默认图标
-  if (!firstChar) return defaultIcon
-
-  // 生成渐变色背景（基于字符的Unicode值）
-  const charCode = firstChar.charCodeAt(0)
-  const hue1 = (charCode * 137.508) % 360 // 黄金角度
-  const hue2 = (hue1 + 60) % 360
-
-  // 根据主题调整饱和度和亮度
-  const isDark = currentTheme === 'dark'
-  const saturation = isDark ? 65 : 70  // 暗色主题稍微降低饱和度
-  const lightness1 = isDark ? 45 : 60  // 暗色主题更暗
-  const lightness2 = isDark ? 35 : 50  // 暗色主题更暗
-
-  // 创建 SVG data URI
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-      <defs>
-        <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style="stop-color:hsl(${hue1}, ${saturation}%, ${lightness1}%)" />
-          <stop offset="100%" style="stop-color:hsl(${hue2}, ${saturation}%, ${lightness2}%)" />
-        </linearGradient>
-      </defs>
-      <rect width="100" height="100" rx="20" fill="url(#grad)" />
-      <text 
-        x="50" 
-        y="50" 
-        text-anchor="middle" 
-        dominant-baseline="central" 
-        font-size="50" 
-        font-weight="bold" 
-        fill="white"
-        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-      >${firstChar}</text>
-    </svg>
-  `.trim()
-
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`
-}
-
 // 解析 icon 字段，判断是否为 Iconify 格式
 const parsedIcon = computed(() => {
   const icon = props.siteIcon
@@ -76,58 +28,53 @@ const parsedIcon = computed(() => {
     return { type: 'none', name: '', color: '', svgContent: '' }
   }
 
-  // 如果是 data URL，检查是否是 SVG
-  if (icon.startsWith('data:')) {
-    // 检查是否是 SVG 格式
-    if (icon.startsWith('data:image/svg+xml')) {
-      // 提取 SVG 内容（去掉 data:image/svg+xml;base64, 或 data:image/svg+xml, 前缀）
-      let svgContent = ''
-      if (icon.includes('base64,')) {
-        // base64 编码的 SVG
-        const parts = icon.split('base64,')
-        if (parts.length > 1 && parts[1]) {
-          try {
-            svgContent = atob(parts[1])
-          } catch (e) {
-            console.warn('[SiteIcon] Base64 SVG 解码失败:', e)
-          }
-        }
-      } else {
-        // URL 编码的 SVG
-        const prefixEnd = icon.indexOf(',')
-        if (prefixEnd !== -1) {
-          svgContent = decodeURIComponent(icon.substring(prefixEnd + 1))
-        }
-      }
-
-      if (svgContent) {
-        // 使用 img 标签渲染 SVG data URI（防止 XSS）
-        // 浏览器会阻断 <img> 中加载 SVG 的脚本执行
-        return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
-      }
-    }
-    // 其他格式的 data URL，当作普通图片
+  // 如果是 http URL，当作普通图片
+  if (/^(https?:)?\/\//.test(icon)) {
     return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
   }
 
-  // 如果是 http URL，当作普通图片
-  if (icon.startsWith('http')) {
+  // 如果是 data URL 处理成普通图片
+  if (icon.startsWith('data:image/')){
+    // 检查是否是 SVG 格式
+    // if (icon.startsWith('data:image/svg+xml')) {
+    //   // 提取 SVG 内容（去掉 data:image/svg+xml;base64, 或 data:image/svg+xml, 前缀）
+    //   let svgContent = ''
+    //   if (icon.includes('base64,')) {
+    //     // base64 编码的 SVG
+    //     const parts = icon.split('base64,')
+    //     if (parts.length > 1 && parts[1]) {
+    //       try {
+    //         svgContent = atob(parts[1])
+    //       } catch (e) {
+    //         console.warn('[SiteIcon] Base64 SVG 解码失败:', e)
+    //       }
+    //     }
+    //   } else {
+    //     // URL 编码的 SVG
+    //     const prefixEnd = icon.indexOf(',')
+    //     if (prefixEnd !== -1) {
+    //       svgContent = decodeURIComponent(icon.substring(prefixEnd + 1))
+    //     }
+    //   }
+
+    //   if (svgContent) {
+    //     // 使用 img 标签渲染 SVG data URI（防止 XSS）
+    //     // 浏览器会阻断 <img> 中加载 SVG 的脚本执行
+    //     return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
+    //   }
+    // }
+    // 其他格式的 data URL，当作普通图片
     return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
   }
 
   // 尝试解析 Iconify 格式: iconName:color 或 iconName
   const parts = icon.split(':')
-  if (parts.length >= 2) {
+  if (parts.length === 2 || parts.length == 3) {
     // 检查是否是有效的 iconify 格式 (prefix:name 或 prefix:name:color)
     const potentialIconName = parts.slice(0, 2).join(':')
     const color = parts[2] || ''
-
-    // 验证：如果有3个部分（带颜色），或者是常见的前缀，都认为是 Iconify 格式
-    const commonPrefixes = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'carbon', 'ph', 'lucide', 'emojione', 'twemoji', 'noto']
-    const prefix = parts[0]?.toLowerCase() || ''
-
     // 只要有 prefix:name 格式，且不是 URL，就认为是 Iconify
-    if (parts.length === 3 || commonPrefixes.includes(prefix) || !icon.includes('/')) {
+    if (/^[a-z,A-Z,\d\-]+\:[a-z,A-Z,\d\-]+$/.test(potentialIconName) && !icon.includes('/')) {
       return { type: 'iconify', name: potentialIconName, color, svgContent: '' }
     }
   }
@@ -136,15 +83,17 @@ const parsedIcon = computed(() => {
   return { type: 'image', url: icon, name: '', color: '', svgContent: '' }
 })
 
-const letterIcon = computed(() => {
-  return generateLetterIcon(props.siteName, theme.value)
-})
+const letterIcon = computed(() => generateLetterIcon(props.siteName, theme.value))
+const errorIcon = computed(()=> 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgNDggNDgiPjxnIGZpbGw9Im5vbmUiPjxwYXRoIGZpbGw9IiNjM2M0YzciIGQ9Ik00NCAyMy45OTRhMiAyIDAgMCAwLTQgMHptLTIwLTE2YTIgMiAwIDEgMCAwLTR6bTE1IDMySDl2NGgzMHptLTMxLTF2LTMwSDR2MzB6bTMyLTE1djE1aDR2LTE1em0tMzEtMTZoMTV2LTRIOXptMCAzMmExIDEgMCAwIDEtMS0xSDRhNSA1IDAgMCAwIDUgNXptMzAgNGE1IDUgMCAwIDAgNS01aC00YTEgMSAwIDAgMS0xIDF6bS0zMS0zNWExIDEgMCAwIDEgMS0xdi00YTUgNSAwIDAgMC01IDV6Ii8+PHBhdGggc3Ryb2tlPSIjYzNjNGM3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iNCIgZD0ibTYgMzVsMTAuNjkzLTkuODAyYTIgMiAwIDAgMSAyLjY1My0uMDQ0TDMyIDM2bS00LTVsNC43NzMtNC43NzNhMiAyIDAgMCAxIDIuNjE1LS4xODZMNDIgMzFNMzMgN2w4IDhtMC04bC04IDgiLz48L2c+PC9zdmc+')
+
+// const errorIcon = `data:image/svg+xml,` + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 48 48">
+// ${getIcon('icon-park-outline:error-picture')?.body}
+// </svg>`.trim());
+
 
 // 计算最终显示的图标 - 响应式，会根据主题变化而更新
 const displayIcon = ref<string>(props.siteIcon || letterIcon.value)
 const notDefIcon = ref<boolean>(!!props.siteIcon);
-
-
 
 // 异步加载图标的函数
 const loadIconAsync = async () => {
@@ -265,7 +214,7 @@ watch(
       // 一个有值一个没值
       urlsChanged = true
     }
-
+    
     // 只有在真正需要时才重新加载图标
     if (iconChanged || urlsChanged) {
       loadIconAsync()
@@ -280,13 +229,13 @@ watch(
 <template>
   <!-- Iconify 图标 -->
   <div :title="props.title" v-if="parsedIcon.type === 'iconify'" class="site-icon iconify-wrapper">
-    <Icon :icon="parsedIcon.name" width="100%" height="100%" :style="{ color: parsedIcon.color || undefined }" />
+    <Icon :icon="parsedIcon.name" error-icon="tdesign:image-error-filled" width="100%" height="100%" :style="{ color: parsedIcon.color || undefined }" />
   </div>
 
   <!-- SVG Data URL - 使用 img 标签渲染（浏览器阻断 <img> 中 SVG 的脚本执行，防止 XSS） -->
 
   <!-- 普通图片（含 SVG data URI） -->
-  <Image :title="props.title" v-else :src="displayIcon" class="site-icon" alt="" />
+  <Image :title="props.title" v-else :src="displayIcon" class="site-icon" alt="" :img-placeholder="{ error: errorIcon }" />
 </template>
 
 <style scoped lang="scss">

@@ -19,6 +19,9 @@ const icons: { [key: string]: string } = {
 </symbol>`,
 };
 
+// 默认图标 SVG
+const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"
+
 export const getDataUrlTextSvg = (text: string, color = 'rgb(190,190,190)', fontSize = 12, icon?: string) => {
   // const isServer = typeof window === 'undefined';
   // const iconSymbol = icon ? icons[icon] ?? (!isServer ? document.querySelector(`symbol#${icon}`)?.outerHTML : null) : null;
@@ -40,3 +43,49 @@ export const getDataUrlTextSvg = (text: string, color = 'rgb(190,190,190)', font
 </svg>`;
   return `data:image/svg+xml;charset=utf8,` + encodeURIComponent(svg);
 };
+
+export const generateLetterIcon =  (name: string, currentTheme: 'light' | 'dark'): string => {
+  if (!name) return defaultIcon
+
+  // 获取第一个字符（支持中文和英文）
+  const firstChar = name.trim().charAt(0).toUpperCase()
+
+  // 如果没有有效字符，返回默认图标
+  if (!firstChar) return defaultIcon
+
+  // 生成渐变色背景（基于字符的Unicode值）
+  const charCode = firstChar.charCodeAt(0)
+  const hue1 = (charCode * 137.508) % 360 // 黄金角度
+  const hue2 = (hue1 + 60) % 360
+
+  // 根据主题调整饱和度和亮度
+  const isDark = currentTheme === 'dark'
+  const saturation = isDark ? 65 : 70  // 暗色主题稍微降低饱和度
+  const lightness1 = isDark ? 45 : 60  // 暗色主题更暗
+  const lightness2 = isDark ? 35 : 50  // 暗色主题更暗
+
+  // 创建 SVG data URI
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <defs>
+        <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:hsl(${hue1}, ${saturation}%, ${lightness1}%)" />
+          <stop offset="100%" style="stop-color:hsl(${hue2}, ${saturation}%, ${lightness2}%)" />
+        </linearGradient>
+      </defs>
+      <rect width="100" height="100" rx="20" fill="url(#grad)" />
+      <text 
+        x="50" 
+        y="50" 
+        text-anchor="middle" 
+        dominant-baseline="central" 
+        font-size="50" 
+        font-weight="bold" 
+        fill="white"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      >${firstChar}</text>
+    </svg>
+  `.trim()
+
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}

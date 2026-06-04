@@ -243,7 +243,7 @@ function extractIcon(html: string, baseUrl: URL, preferredSize?: number): { icon
     const bestIcon = iconCandidates[0]
     if (bestIcon) {
       const sizeInfo = bestIcon.size ? ` (${bestIcon.size}x${bestIcon.size})` : ''
-      console.log(`[Icon Analyzer] 找到 ${iconCandidates.length} 个候选图标，选择: ${bestIcon.url}${sizeInfo} (优先级: ${bestIcon.priority})`)
+      // console.log(`[Icon Analyzer] 找到 ${iconCandidates.length} 个候选图标，选择: ${bestIcon.url}${sizeInfo} (优先级: ${bestIcon.priority})`)
       return { icon: bestIcon.url }
     }
   }
