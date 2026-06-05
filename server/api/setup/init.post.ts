@@ -39,29 +39,43 @@ export default defineEventHandler(async (event) => {
         [adminId, username.trim(), passwordHash, 'admin']
       )
 
-      // 创建默认环境
-      const environments = [
-        { id: crypto.randomUUID(), name: '内网', color: '#10b981', sort_order: 100 },
-        { id: crypto.randomUUID(), name: '外网', color: '#f59e0b', sort_order: 200 }
-      ]
-      for (const env of environments) {
-        execute(
-          'INSERT INTO environments (id, name, color, sort_order, user_id) VALUES (?, ?, ?, ?, ?)',
-          [env.id, env.name, env.color, env.sort_order, adminId]
-        )
+      // 将旧数据（user_id 为 NULL）归到新创建的管理员名下
+      // 这样旧版本数据库中的已有数据在初始化后也能被新管理员访问
+      execute('UPDATE categories SET user_id = ? WHERE user_id IS NULL', [adminId])
+      execute('UPDATE environments SET user_id = ? WHERE user_id IS NULL', [adminId])
+      execute('UPDATE sites SET user_id = ? WHERE user_id IS NULL', [adminId])
+      execute('UPDATE site_urls SET user_id = ? WHERE user_id IS NULL', [adminId])
+
+      // 检查是否有旧的环境/分类数据
+      const existingEnvCount = queryOne<{ count: number }>('SELECT COUNT(*) as count FROM environments')?.count || 0
+      const existingCatCount = queryOne<{ count: number }>('SELECT COUNT(*) as count FROM categories')?.count || 0
+
+      // 只有在没有旧数据时才创建默认环境和分类
+      if (existingEnvCount === 0) {
+        const environments = [
+          { id: crypto.randomUUID(), name: '内网', color: '#10b981', sort_order: 100 },
+          { id: crypto.randomUUID(), name: '外网', color: '#f59e0b', sort_order: 200 }
+        ]
+        for (const env of environments) {
+          execute(
+            'INSERT INTO environments (id, name, color, sort_order, user_id) VALUES (?, ?, ?, ?, ?)',
+            [env.id, env.name, env.color, env.sort_order, adminId]
+          )
+        }
       }
 
-      // 创建默认分类
-      const categories = [
-        { id: crypto.randomUUID(), name: '常用工具', sort_order: 100 },
-        { id: crypto.randomUUID(), name: '开发资源', sort_order: 200 },
-        { id: crypto.randomUUID(), name: '文档资料', sort_order: 300 }
-      ]
-      for (const cat of categories) {
-        execute(
-          'INSERT INTO categories (id, name, sort_order, user_id) VALUES (?, ?, ?, ?)',
-          [cat.id, cat.name, cat.sort_order, adminId]
-        )
+      if (existingCatCount === 0) {
+        const categories = [
+          { id: crypto.randomUUID(), name: '常用工具', sort_order: 100 },
+          { id: crypto.randomUUID(), name: '开发资源', sort_order: 200 },
+          { id: crypto.randomUUID(), name: '文档资料', sort_order: 300 }
+        ]
+        for (const cat of categories) {
+          execute(
+            'INSERT INTO categories (id, name, sort_order, user_id) VALUES (?, ?, ?, ?)',
+            [cat.id, cat.name, cat.sort_order, adminId]
+          )
+        }
       }
     })()
 
