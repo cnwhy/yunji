@@ -469,7 +469,8 @@ async function handleConvertToDataUrl() {
                       class="icon-preview iconify-preview"
                     >
                       <Icon 
-                        :icon="previewIconName" 
+                        :icon="previewIconName"
+                        :error-icon="true"
                         width="100%" 
                         height="100%" 
                         :style="{ color: previewIconColor || undefined }"

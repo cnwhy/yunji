@@ -229,7 +229,7 @@ watch(
 <template>
   <!-- Iconify 图标 -->
   <div :title="props.title" v-if="parsedIcon.type === 'iconify'" class="site-icon iconify-wrapper">
-    <Icon :icon="parsedIcon.name" error-icon="tdesign:image-error-filled" width="100%" height="100%" :style="{ color: parsedIcon.color || undefined }" />
+    <Icon :icon="parsedIcon.name" :error-icon="true" width="100%" height="100%" :style="{ color: parsedIcon.color || undefined }" />
   </div>
 
   <!-- SVG Data URL - 使用 img 标签渲染（浏览器阻断 <img> 中 SVG 的脚本执行，防止 XSS） -->
