@@ -6,23 +6,18 @@ import { AuthService } from '~/services/authService'
 import { useRequestFetch } from '#app'
 
 const appStore = useAppStore()
+const route = useRoute()
 
+// SSR：检查登录状态
 if (import.meta.server){
   console.log('[server] layouts ')
   await appStore.checkAuth(useRequestFetch())
-  // .then(()=>{
-  //   console.log(`Checking auth...`)
-  //   if(!appStore.currentUser){
-  //     console.log(`User is not logged in.`)
-  //     appStore.openLoginModal()
-  //   }
-  // }).catch((e)=>{
-  //   console.error(`Error checking auth: `, e)
-  // })
 }
 
+onMounted(async () => {
+  // 引导页面不需要检查登录状态
+  if (route.path === '/setup') return
 
-onMounted(() => {
   if(!appStore.currentUser){
     console.log('[Auth] User is not logged in.')
     appStore.checkAuth().then(()=>{

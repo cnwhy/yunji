@@ -4,6 +4,5 @@
 import { parseCookies } from 'h3'
 
 export default defineNuxtRouteMiddleware((to, from) => {
-  
   initTheme()
 })

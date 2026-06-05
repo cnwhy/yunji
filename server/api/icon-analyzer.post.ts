@@ -61,7 +61,7 @@ async function fetchHtml(url: string, depth: number = 0): Promise<{ html: string
   const finalUrl = new URL(response.url)
   // 如果发生了 HTTP 重定向，记录日志
   if (finalUrl.toString() !== parsedUrl.toString()) {
-    console.log(`[Icon Analyzer] HTTP 重定向: ${parsedUrl.toString()} -> ${finalUrl.toString()}`)
+    // console.log(`[Icon Analyzer] HTTP 重定向: ${parsedUrl.toString()} -> ${finalUrl.toString()}`)
   }
 
   return { html, finalUrl }
@@ -105,7 +105,7 @@ async function analyzeIconWithRedirect(url: string, depth: number, preferredSize
 
   // 如果检测到页面级重定向（meta refresh），递归获取
   if (result.redirectUrl) {
-    console.log(`[Icon Analyzer] 检测到页面级重定向，递归分析...`)
+    // console.log(`[Icon Analyzer] 检测到页面级重定向，递归分析...`)
     return await analyzeIconWithRedirect(result.redirectUrl, depth + 1, preferredSize)
   }
 
@@ -113,7 +113,7 @@ async function analyzeIconWithRedirect(url: string, depth: number, preferredSize
   if (result.icon) {
     const isValid = await validateIconUrl(result.icon)
     if (!isValid) {
-      console.warn(`[Icon Analyzer] 图标 URL 不可用: ${result.icon}，尝试备用方案`)
+      // console.warn(`[Icon Analyzer] 图标 URL 不可用: ${result.icon}，尝试备用方案`)
       // 尝试默认的 favicon.ico
       const fallbackIcon = `${finalUrl.origin}/favicon.ico`
       const fallbackValid = await validateIconUrl(fallbackIcon)
@@ -141,7 +141,7 @@ function extractIcon(html: string, baseUrl: URL, preferredSize?: number): { icon
   if (refreshMatch && refreshMatch[1]) {
     const redirectUrl = resolveUrl(refreshMatch[1], baseUrl)
     if (redirectUrl) {
-      console.log(`[Icon Analyzer] 检测到页面重定向到: ${redirectUrl}`)
+      // console.log(`[Icon Analyzer] 检测到页面重定向到: ${redirectUrl}`)
       return { icon: null, redirectUrl }
     }
   }

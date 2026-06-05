@@ -9,7 +9,23 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
 // 数据库文件路径
-const DB_PATH = join(process.cwd(), 'data', 'navigation.db')
+export const DB_PATH = join(process.cwd(), 'data', 'navigation.db')
+
+// 检查数据库文件是否存在（纯文件检查，不触发 SQLite 初始化）
+export function isDbFileExists(): boolean {
+  return fs.existsSync(DB_PATH)
+}
+
+// 检查数据库是否已初始化（有用户数据）
+export function isDbInitialized(): boolean {
+  if (!isDbFileExists()) return false
+  try {
+    const result = queryOne<{ count: number }>('SELECT COUNT(*) as count FROM users')
+    return (result?.count || 0) > 0
+  } catch {
+    return false
+  }
+}
 
 // 确保数据目录存在
 const dataDir = join(process.cwd(), 'data')
@@ -19,6 +35,7 @@ if (!fs.existsSync(dataDir)) {
 
 // 数据库连接变量
 let db: Database.Database | null = null
+let isInitialized = false
 
 // 密码哈希工具函数
 export function hashPassword(password: string): string {
@@ -47,10 +64,25 @@ function createDatabaseConnection(): Database.Database {
   return connection
 }
 
-// 初始化数据库连接
-function initDatabase() {
+// 初始化数据库（仅由 setup API 或第一次查询时调用）
+export function initializeDb() {
+  if (isInitialized && db) return
+  
   db = createDatabaseConnection()
+  isInitialized = true  // 先设置标志，防止 initializeDatabase 中的 queryAll 触发递归
   initializeDatabase()
+  
+  if (!isDbFileExists()) {
+    console.log('[DB] 新数据库已创建，等待引导页初始化')
+  }
+}
+
+// 获取数据库连接（自动延迟初始化）
+function getDb(): Database.Database {
+  if (!isInitialized || !db) {
+    initializeDb()
+  }
+  return db!
 }
 
 // 创建表结构
@@ -169,50 +201,38 @@ function initializeDatabase() {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_categories_user_id ON categories(user_id)`)
   db.exec(`CREATE INDEX IF NOT EXISTS idx_environments_user_id ON environments(user_id)`)
 
-  // 数据迁移：如果 users 表为空，创建默认管理员并迁移现有数据
-  const userCount = queryOne<{ count: number }>('SELECT COUNT(*) as count FROM users')?.count || 0
-  if (userCount === 0) {
-    const adminId = 'admin-' + Date.now()
-    const defaultPassword = hashPassword('password')
-    execute('INSERT INTO users (id, username, password_hash, role) VALUES (?, ?, ?, ?)', 
-      [adminId, 'admin', defaultPassword, 'admin'])
-    
-    // 迁移现有数据到默认管理员
-    execute('UPDATE sites SET user_id = ? WHERE user_id IS NULL', [adminId])
-    execute('UPDATE categories SET user_id = ? WHERE user_id IS NULL', [adminId])
-    execute('UPDATE environments SET user_id = ? WHERE user_id IS NULL', [adminId])
-    execute('UPDATE site_urls SET user_id = ? WHERE user_id IS NULL', [adminId])
-  }
+  // 不再自动创建默认管理员，由引导页(Setup)创建
 }
 
-// 初始化数据库
-initDatabase()
+// 注意：不再在模块加载时自动初始化数据库！
+// 数据库改为延迟初始化，第一次数据库查询时自动创建，
+// 或由引导页的 setup/init API 显式触发。
 
 // 辅助函数：执行查询并返回所有结果
 export function queryAll<T = any>(sql: string, params: any[] = []): T[] {
-  if (!db) throw new Error('Database not initialized')
-  const stmt = db.prepare(sql)
+  const d = getDb()
+  const stmt = d.prepare(sql)
   return stmt.all(...params) as T[]
 }
 
 // 辅助函数：执行查询并返回单个结果
 export function queryOne<T = any>(sql: string, params: any[] = []): T | undefined {
-  if (!db) throw new Error('Database not initialized')
-  const stmt = db.prepare(sql)
+  const d = getDb()
+  const stmt = d.prepare(sql)
   return stmt.get(...params) as T | undefined
 }
 
 // 辅助函数：执行插入/更新/删除
 export function execute(sql: string, params: any[] = []) {
-  if (!db) throw new Error('Database not initialized')
-  const stmt = db.prepare(sql)
+  const d = getDb()
+  const stmt = d.prepare(sql)
   return stmt.run(...params)
 }
 
 // 辅助函数：在事务中执行多个操作
 export function transaction(fn: (...args: any[]) => void) {
-  if (!db) throw new Error('Database not initialized')
-  return db.transaction(fn)
+  const d = getDb()
+  return d.transaction(fn)
 }
 
 // 关闭数据库连接（用于优雅关闭）
@@ -221,12 +241,13 @@ export function closeDatabase() {
     db.close()
   }
   db = null
+  isInitialized = false
 }
 
 // 重新初始化数据库连接（用于备份/恢复后）
 export function reinitializeDatabase() {
   closeDatabase()
-  initDatabase()
+  initializeDb()
 }
 
 export default db

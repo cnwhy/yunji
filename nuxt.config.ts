@@ -30,6 +30,9 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: '云笈 - 导航管理器',
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }
+      ],
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
