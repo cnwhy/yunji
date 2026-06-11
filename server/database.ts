@@ -156,6 +156,15 @@ function initializeDatabase() {
     )
   `)
 
+  // 创建系统设置表
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS system_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL DEFAULT '',
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `)
+
   // 创建网站 URL 表
   db.exec(`
     CREATE TABLE IF NOT EXISTS site_urls (

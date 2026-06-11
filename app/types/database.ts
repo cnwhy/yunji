@@ -36,6 +36,19 @@ export interface SiteUrl {
   user_id?: string
 }
 
+export interface SystemSetting {
+  key: string
+  value: string
+  updated_at?: string
+}
+
+export interface SiteSettings {
+  site_name: string
+  site_icon: string
+  bg_image: string
+  bg_color: string
+}
+
 export interface Site {
   id: string
   name: string

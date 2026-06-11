@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { Category, Environment, Site, User } from '~/types/database'
+import type { Category, Environment, Site, User, SiteSettings } from '~/types/database'
 import { DataService } from '~/services/dataService'
 import { AuthService } from '~/services/authService'
 import { useRequestFetch } from '#app'
@@ -15,7 +15,13 @@ export const useAppStore = defineStore('app', {
     currentUser: null as User | null,
     showLoginModal: false, // 控制登录模态框显示
     loginCallback: null as ((error?: any) => void | Promise<void>) | null, // 登录成功后的回调
-    publicUsers: [] as Array<{ id: string; username: string; is_default: number }> // 公开用户列表
+    publicUsers: [] as Array<{ id: string; username: string; is_default: number }>, // 公开用户列表
+    siteSettings: {
+      site_name: '云笈',
+      site_icon: '',
+      bg_image: '',
+      bg_color: ''
+    } as SiteSettings
   }),
 
   getters: {
@@ -69,7 +75,7 @@ export const useAppStore = defineStore('app', {
           if (firstEnv) {
             this.currentEnvId = firstEnv.id
             // 保存到本地存储
-            if (process.client) {
+            if (import.meta.client) {
               localStorage.setItem('currentEnvId', firstEnv.id)
             }
           }
@@ -96,7 +102,7 @@ export const useAppStore = defineStore('app', {
       this.currentEnvId = envId
       
       // 保存到本地存储
-      if (process.client) {
+      if (import.meta.client) {
         localStorage.setItem('currentEnvId', envId)
       }
     },
@@ -137,6 +143,12 @@ export const useAppStore = defineStore('app', {
       this.categories = []
       this.environments = []
       this.currentEnvId = null
+      this.siteSettings = {
+        site_name: '云笈',
+        site_icon: '',
+        bg_image: '',
+        bg_color: ''
+      }
       this.isLoading = false
       this.isInitialLoad = true
       this.showLoginModal = false
@@ -154,14 +166,50 @@ export const useAppStore = defineStore('app', {
         const authService = new AuthService(fetchFn)
         const res = await authService.getCurrentUser()
         this.currentUser = res.user
-        // 只有当用户存在且已登录时才加载数据
+        // 只要有用户（已登录或公开用户），就加载数据和设置
         if (this.currentUser) {
           await this.loadData(fetchFn)
+          await this.loadSettings()
         }
       } catch (e: any) {
         // 未登录或会话过期，不加载数据
         this.currentUser = null
         console.log('[Auth] 未登录，等待用户手动登录')
+      }
+    },
+
+    /**
+     * 加载系统设置
+     */
+    async loadSettings() {
+      try {
+        const settings = await $fetch<Record<string, string>>('/api/settings')
+        if (settings.site_name) this.siteSettings.site_name = settings.site_name
+        if (settings.site_icon !== undefined) this.siteSettings.site_icon = settings.site_icon
+        if (settings.bg_image !== undefined) this.siteSettings.bg_image = settings.bg_image
+        if (settings.bg_color !== undefined) this.siteSettings.bg_color = settings.bg_color
+      } catch (error) {
+        console.error('加载系统设置失败:', error)
+      }
+    },
+
+    /**
+     * 更新系统设置
+     */
+    async updateSettings(settings: Record<string, string>) {
+      try {
+        const result = await $fetch<Record<string, string>>('/api/settings', {
+          method: 'PUT',
+          body: settings
+        })
+        if (result.site_name !== undefined) this.siteSettings.site_name = result.site_name
+        if (result.site_icon !== undefined) this.siteSettings.site_icon = result.site_icon
+        if (result.bg_image !== undefined) this.siteSettings.bg_image = result.bg_image
+        if (result.bg_color !== undefined) this.siteSettings.bg_color = result.bg_color
+        return result
+      } catch (error) {
+        console.error('更新系统设置失败:', error)
+        throw error
       }
     },
 
@@ -183,7 +231,7 @@ export const useAppStore = defineStore('app', {
      * 切换公开用户
      */
     switchPublicUser(userId: string) {
-      if (process.client) {
+      if (import.meta.client) {
         // 设置 cookie (有效期 30 天)
         const d = new Date()
         d.setTime(d.getTime() + (30 * 24 * 60 * 60 * 1000))
@@ -207,7 +255,6 @@ export const useAppStore = defineStore('app', {
      * 关闭登录模态框
      */
     closeLoginModal(status: 'success' | 'cancel' = 'cancel') {
-      console.log('[App] Closing login modal', status)
       this.showLoginModal = false
       if(this.loginCallback) {
         this.loginCallback(status == 'success'? undefined: 'cancel')

@@ -135,8 +135,11 @@ const handlePasswordChangeLogout = () => {
       <!-- 左侧：品牌 -->
       <div class="header-left">
         <div class="header-brand">
-          <img class="brand-logo" src="/logo.svg" alt="云笈 Logo" />
-          <h1 class="brand-title desktop-only">云笈</h1>
+          <template v-if="appStore.siteSettings.site_icon">
+            <Icon :icon="appStore.siteSettings.site_icon" :width="32" :height="32" class="brand-icon" />
+          </template>
+          <img v-else class="brand-logo" src="/logo.svg" alt="云笈 Logo" />
+          <h1 class="brand-title desktop-only">{{ appStore.siteSettings.site_name || '云笈' }}</h1>
         </div>
         <!-- 桌面端环境切换 -->
         <div v-if="appStore?.environments?.length" class="header-env desktop-only">

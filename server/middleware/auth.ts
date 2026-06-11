@@ -83,6 +83,7 @@ export default defineEventHandler((event) => {
     '/api/iconify-proxy',
     '/api/icon-analyzer',
     '/api/setup',
+    '/api/settings',
   ]
 
   const privatePaths = [

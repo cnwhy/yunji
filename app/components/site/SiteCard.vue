@@ -499,6 +499,13 @@ onUnmounted(() => {
       right: 32px;
     }
   }
+  &.compact .site-card:hover {
+    overflow: inherit;
+    .ping-display {
+      right: 1px;
+      top: 1px;
+    }
+  }
 }
 
 /* Ping显示样式 - 奶油溢出效果 */

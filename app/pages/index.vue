@@ -17,6 +17,19 @@ const { isAuthenticated, canDisplayData } = useAuth()
 const { showToast } = useToast()
 const { theme, toggleTheme } = useTheme()
 
+// 监听背景设置变化，应用到页面
+watch(() => appStore.siteSettings.bg_image, (val) => {
+  if (import.meta.client) {
+    document.documentElement.style.setProperty('--page-bg-image', val ? `url("${val}")` : 'none')
+  }
+}, { immediate: true })
+
+watch(() => appStore.siteSettings.bg_color, (val) => {
+  if (import.meta.client) {
+    document.documentElement.style.setProperty('--page-bg-overlay', val || 'transparent')
+  }
+}, { immediate: true })
+
 // 模态框状态
 const showSiteModal = ref(false)
 const showManageModal = ref(false)
@@ -62,8 +75,13 @@ if (import.meta.client) {
 }
 
 // 页面标题
+const pageTitle = computed(() => {
+  const siteName = appStore.siteSettings.site_name || '云笈'
+  return `${siteName} - 导航管理器`
+})
+
 useHead({
-  title: '云笈 - 导航管理器',
+  title: pageTitle,
   meta: [
     { name: 'description', content: '云笈 - 一个现代化的动态导航管理工具，收藏珍贵网络资源的数字书箱' }
   ]
