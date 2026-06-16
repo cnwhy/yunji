@@ -264,7 +264,7 @@ async function confirmDeleteItem() {
 
 <style scoped lang="scss">
 .manage-list {
-  min-height: 50px;
+  min-height: 100%;
   --color-picker-size: 30px;
   flex: 1 1 auto;
   overflow: auto;
@@ -278,7 +278,6 @@ async function confirmDeleteItem() {
   align-items: center;
   justify-content: space-between;
   cursor: grab;
-  border-bottom: 1px solid var(--border);
 
   &:hover {
     border-color: var(--primary);

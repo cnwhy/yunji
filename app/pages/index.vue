@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { version } from '../../package.json'
 import { DataService } from '~/services/dataService'
 import AppHeader from '~/components/layout/AppHeader.vue'
 import CategorySection from '~/components/site/CategorySection.vue'
@@ -424,109 +425,127 @@ const handleOpenLogin = () => {
 </script>
 
 <template>
-  <div>
-    <!-- 头部 -->
-    <AppHeader @add-site="handleAddSite" @open-manage="handleOpenManage" @open-login="handleOpenLogin"
-      @logout="handleLogout" />
+  <!-- 头部 -->
+  <AppHeader @add-site="handleAddSite" @open-manage="handleOpenManage" @open-login="handleOpenLogin"
+    @logout="handleLogout" />
 
-    <!-- 搜索栏 -->
-    <div v-if="appStore.currentUser" class="search-bar">
-      <div class="search-input-wrapper">
-        <Icon icon="mdi:magnify" :width="20" :height="20" class="search-icon" />
-        <input 
-          v-model="searchKeyword" 
-          type="text" 
-          placeholder="搜索站点名称、URL或备注..." 
-          class="search-input"
-        />
-        <button 
-          v-if="searchKeyword" 
-          @click="searchKeyword = ''" 
-          class="clear-search-btn"
-          title="清除搜索"
-        >
-          <Icon icon="mdi:close-circle" :width="18" :height="18" />
-        </button>
+  <!-- 搜索栏 -->
+  <div v-if="appStore.currentUser" class="search-bar">
+    <div class="search-input-wrapper">
+      <Icon icon="mdi:magnify" :width="20" :height="20" class="search-icon" />
+      <input 
+        v-model="searchKeyword" 
+        type="text" 
+        placeholder="搜索站点名称、URL或备注..." 
+        class="search-input"
+      />
+      <button 
+        v-if="searchKeyword" 
+        @click="searchKeyword = ''" 
+        class="clear-search-btn"
+        title="清除搜索"
+      >
+        <Icon icon="mdi:close-circle" :width="18" :height="18" />
+      </button>
+    </div>
+    <!-- <div v-if="searchKeyword" class="search-stats">
+      找到 {{ Object.values(sitesByCategory).reduce((sum, cat) => sum + cat.sites.length, 0) }} 个结果
+    </div> -->
+  </div>
+
+  <!-- 主体内容 -->
+  <main id="app" class="main-content">
+    <div v-if="appStore.isLoading" class="loading">
+      正在加载数据...
+    </div>
+    <template v-else-if="appStore.sites.length">
+      <!-- 渲染已知分类（搜索时只显示有数据的分类） -->
+      <CategorySection 
+        v-for="cat in filteredCategories" 
+        :key="cat.id" 
+        :category-name="cat.name"
+        :category-id="cat.id" 
+        :sites="sitesByCategory[cat.id]?.sites || []" 
+        :current-env-id="appStore.currentEnvId"
+        :environments="appStore.environments" 
+        :categories="appStore.categories"
+        :is-searching="searchKeyword.trim().length > 0"
+        @add-site="handleAddSite"
+        @edit-site="handleEditSite" 
+        @delete-site="handleDeleteSite" 
+        @clone-site="handleCloneSite"
+        @reorder-sites="handleReorderSites" 
+        @drop-cross-category="handleDropCrossCategory"
+        @move-to-category="handleMoveToCategory" />
+
+      <!-- 渲染未分类（搜索时只显示有数据的分类） -->
+      <CategorySection 
+        v-if="showUncategorized && uncategorizedSites.length" 
+        category-name="未分类"
+        category-id="__uncategorized__" 
+        :sites="uncategorizedSites"
+        :current-env-id="appStore.currentEnvId" 
+        :environments="appStore.environments"
+        :categories="appStore.categories"
+        :is-searching="searchKeyword.trim().length > 0"
+        :hide-add-button="true"
+        @add-site="handleAddSite" 
+        @edit-site="handleEditSite"
+        @delete-site="handleDeleteSite" 
+        @clone-site="handleCloneSite" 
+        @reorder-sites="handleReorderSites"
+        @drop-cross-category="handleDropCrossCategory" 
+        @move-to-category="handleMoveToCategory" />
+      
+      <!-- 搜索无结果提示 -->
+      <div v-if="!hasSearchResults" class="empty">
+        <p>没有找到匹配的站点</p>
       </div>
-      <div v-if="searchKeyword" class="search-stats">
-        找到 {{ Object.values(sitesByCategory).reduce((sum, cat) => sum + cat.sites.length, 0) }} 个结果
+    </template>
+    <div v-else-if="!appStore.currentUser" class="empty">
+      <p>请先登录以查看您的导航数据</p>
+    </div>
+    <div v-else-if="!appStore.sites.length" class="empty">
+      <p v-if="isAuthenticated">暂无数据，点击右上角添加</p>
+      <p v-else>暂无公开导航数据</p>
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="app-footer"> 
+    <div class="footer-content">
+      <span class="footer-brand">
+        <Icon icon="mdi:book-open-page-variant-outline" :width="16" :height="16" />
+        云笈 {{ version }}
+      </span>
+      <span class="footer-separator">|</span>
+      <div class="footer-links">
+        <a href="https://github.com/cnwhy/yunji" target="_blank" rel="noopener noreferrer" class="footer-link" title="GitHub 仓库 - cnwhy/yunji">
+          <Icon icon="mdi:github" :width="18" :height="18" />
+        </a>
+        <span class="footer-separator">|</span>
+        <span class="footer-link" title="ISC 许可">
+          <Icon icon="mdi:scale-balance" :width="16" :height="16" />
+        </span>
       </div>
     </div>
+  </footer>
 
-    <!-- 主体内容 -->
-    <main id="app">
-      <div v-if="appStore.isLoading" class="loading">
-        正在加载数据...
-      </div>
-      <template v-else-if="appStore.sites.length">
-        <!-- 渲染已知分类（搜索时只显示有数据的分类） -->
-        <CategorySection 
-          v-for="cat in filteredCategories" 
-          :key="cat.id" 
-          :category-name="cat.name"
-          :category-id="cat.id" 
-          :sites="sitesByCategory[cat.id]?.sites || []" 
-          :current-env-id="appStore.currentEnvId"
-          :environments="appStore.environments" 
-          :categories="appStore.categories"
-          :is-searching="searchKeyword.trim().length > 0"
-          @add-site="handleAddSite"
-          @edit-site="handleEditSite" 
-          @delete-site="handleDeleteSite" 
-          @clone-site="handleCloneSite"
-          @reorder-sites="handleReorderSites" 
-          @drop-cross-category="handleDropCrossCategory"
-          @move-to-category="handleMoveToCategory" />
+  <!-- Toast 提示 -->
+  <Toast />
 
-        <!-- 渲染未分类（搜索时只显示有数据的分类） -->
-        <CategorySection 
-          v-if="showUncategorized && uncategorizedSites.length" 
-          category-name="未分类"
-          category-id="__uncategorized__" 
-          :sites="uncategorizedSites"
-          :current-env-id="appStore.currentEnvId" 
-          :environments="appStore.environments"
-          :categories="appStore.categories"
-          :is-searching="searchKeyword.trim().length > 0"
-          :hide-add-button="true"
-          @add-site="handleAddSite" 
-          @edit-site="handleEditSite"
-          @delete-site="handleDeleteSite" 
-          @clone-site="handleCloneSite" 
-          @reorder-sites="handleReorderSites"
-          @drop-cross-category="handleDropCrossCategory" 
-          @move-to-category="handleMoveToCategory" />
-        
-        <!-- 搜索无结果提示 -->
-        <div v-if="!hasSearchResults" class="empty">
-          <p>没有找到匹配的站点</p>
-        </div>
-      </template>
-      <div v-else-if="!appStore.currentUser" class="empty">
-        <p>请先登录以查看您的导航数据</p>
-      </div>
-      <div v-else-if="!appStore.sites.length" class="empty">
-        <p v-if="isAuthenticated">暂无数据，点击右上角添加</p>
-        <p v-else>暂无公开导航数据</p>
-      </div>
-    </main>
+  <!-- 网站模态框 -->
+  <ModalSiteModal v-model="showSiteModal" :site-id="editingSiteId" :pre-category-id="preCategoryId" :clone-data="cloneData"
+    :categories="appStore.categories" :environments="appStore.environments" @saved="handleModalSaved" />
 
-    <!-- Toast 提示 -->
-    <Toast />
+  <!-- 管理模态框 -->
+  <ModalManageModal v-model="showManageModal" :categories="appStore.categories" :environments="appStore.environments" />
 
-    <!-- 网站模态框 -->
-    <ModalSiteModal v-model="showSiteModal" :site-id="editingSiteId" :pre-category-id="preCategoryId" :clone-data="cloneData"
-      :categories="appStore.categories" :environments="appStore.environments" @saved="handleModalSaved" />
+  <!-- 删除确认对话框 -->
+  <ConfirmDialog v-model="showDeleteConfirm" title="删除确认" message="确定要删除此网站吗？此操作不可恢复。" type="danger" confirm-text="删除"
+    @confirm="confirmDeleteSite" />
 
-    <!-- 管理模态框 -->
-    <ModalManageModal v-model="showManageModal" :categories="appStore.categories" :environments="appStore.environments" />
-
-    <!-- 删除确认对话框 -->
-    <ConfirmDialog v-model="showDeleteConfirm" title="删除确认" message="确定要删除此网站吗？此操作不可恢复。" type="danger" confirm-text="删除"
-      @confirm="confirmDeleteSite" />
-
-    <!-- 退出登录确认对话框 -->
-    <ConfirmDialog v-model="showLogoutConfirm" title="退出登录" message="确定要退出登录吗？" type="warning" confirm-text="退出"
-      @confirm="handleLogout" />
-  </div>
+  <!-- 退出登录确认对话框 -->
+  <ConfirmDialog v-model="showLogoutConfirm" title="退出登录" message="确定要退出登录吗？" type="warning" confirm-text="退出"
+    @confirm="handleLogout" />
 </template>

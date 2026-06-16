@@ -2,6 +2,14 @@
   "name": "yunji",
   "version": "2.1.2",
   "description": "",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cnwhy/yunji.git"
+  },
+  "homepage": "https://github.com/cnwhy/yunji",
+  "bugs": {
+    "url": "https://github.com/cnwhy/yunji/issues"
+  },
   "main": "index.js",
   "scripts": {
     "build": "nuxt build",

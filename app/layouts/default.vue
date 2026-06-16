@@ -32,9 +32,19 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div>
+  <div class="app-container">
     <slot />
     <CommonToast />
     <AuthLoginModal />
   </div>
 </template>
+
+<style scoped lang="scss">
+.app-container {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 100vh;
+  padding: 0 20px;
+}
+</style>

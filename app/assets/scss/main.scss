@@ -5,7 +5,7 @@
 :root {
   --bg: #eef1f5;
   --bg-card: rgba(255, 255, 255, 1);
-  --bg-card-alpha: rgba(255, 255, 255, 0.6);
+  // --bg-card-alpha: rgba(255, 255, 255, 0.6);
   --bg-input: rgba(248, 249, 251, 0.75);
   --text: #111827;
   --text-light: #42464e;
@@ -15,7 +15,7 @@
   --primary-hover: #2563eb;
   --danger: #ef4444;
   --success: #10b981;
-  --modal-bg: var(--bg-card);
+  // --modal-bg: var(--bg-card);
   --overlay-bg: rgba(0, 0, 0, 0.5);
   --hover-bg: #f0f2f5;
   --header-bg: rgba(255, 255, 255, 0.75);
@@ -26,7 +26,7 @@
 [data-theme="dark"] {
   --bg: #0f172a;
   --bg-card: rgba(30, 41, 59, 1);
-  --bg-card-alpha: rgba(30, 41, 59, 0.6);
+  // --bg-card-alpha: rgba(30, 41, 59, 0.6);
   --bg-input: rgba(51, 65, 85, 0.65);
   --text: #f1f5f9;
   --text-light: #abbdd6;
@@ -36,7 +36,7 @@
   --primary-hover: #3b82f6;
   --danger: #f87171;
   --success: #34d399;
-  --modal-bg: var(--bg-card);
+  // --modal-bg: var(--bg-card);
   --overlay-bg: rgba(0, 0, 0, 0.7);
   --hover-bg: #2d3a4f;
   --header-bg: rgba(30, 41, 59, 0.75);
@@ -45,7 +45,7 @@
 }
 
 body {
-  --bg-card-alpha:  color-mix(in srgb, var(--bg-card) 60%, transparent);
+  --bg-card-alpha: color-mix(in srgb, var(--bg-card) 60%, transparent);
   --modal-bg: color-mix(in srgb, var(--bg-card) 90%, transparent);
 }
 
@@ -111,12 +111,10 @@ body {
 body {
   background: var(--bg);
   color: var(--text);
-  padding: 0 20px 20px;
-  min-height: 100vh;
-  transition:
-    background 0.3s,
-    color 0.3s;
-  background-image: 
+  // padding: 0 20px 20px;
+  min-height: 100vh;  
+  transition: background 0.3s, color 0.3s;
+  background-image:
     linear-gradient(var(--page-bg-overlay), var(--page-bg-overlay)),
     var(--page-bg-image);
   background-size: cover;
@@ -272,7 +270,7 @@ body {
 .logout-btn {
   width: 28px;
   height: 28px;
-  
+
   &:hover {
     color: var(--danger);
     background: rgba(239, 68, 68, 0.1);
@@ -372,7 +370,7 @@ body {
 
     &.logout-item {
       color: var(--danger);
-      
+
       &:hover {
         background: rgba(239, 68, 68, 0.1);
       }
@@ -385,6 +383,7 @@ body {
     opacity: 0;
     transform: translateY(-10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -565,6 +564,73 @@ body {
 }
 
 /* ================= 主体内容 ================= */
+.main-content {
+  flex: 1;
+  margin: 0 auto;
+  max-width: 1600px;
+  width: 95%;
+}
+
+@media (max-width: 1080px ) {
+  .main-content {
+    width: 100%;
+  }
+}
+
+/* ================= 页脚 ================= */
+.app-footer {
+  margin: 20px -20px 0;
+  padding: 10px 20px;
+  font-size: 0.85rem;
+  color: var(--text-light);
+  text-shadow: 0.5px 0.5px 1px var(--bg);
+}
+
+.footer-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;  
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: color 0.2s;
+  color: var(--text-light);
+  &:hover {
+    color: var(--primary);
+  }
+}
+
+.footer-separator {
+  color: var(--border);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 768px) {
+  .app-footer {
+    margin: 20px -12px 0;
+    padding: 14px 16px;
+  }
+}
 
 /* ================= 搜索栏样式 ================= */
 .search-bar {
@@ -581,6 +647,7 @@ body {
   flex: 1;
   display: flex;
   align-items: center;
+  width: 60vw;
 }
 
 .search-icon {
@@ -653,7 +720,7 @@ body {
   align-items: center;
   transition: all 0.2s ease;
   text-shadow: .5px .5px 1px var(--bg);
-  
+
   /* 分类标题拖拽悬停样式 */
   &.drag-over-category {
     background: rgba(59, 130, 246, 0.08);
@@ -670,9 +737,12 @@ body {
   gap: 8px;
 }
 
-.view-toggle-btn {
+/* 分类标题栏操作按钮 - 统一无边框样式 */
+.view-toggle-btn,
+.title-toggle-btn,
+.add-cat-btn {
   background: transparent;
-  border: 1px solid var(--border);
+  border: none;
   color: var(--text-light);
   width: 28px;
   height: 28px;
@@ -681,33 +751,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: 0.2s;
   padding: 0;
+  transition: 0.2s;
 
   &:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-    background: rgba(59, 130, 246, 0.1);
-  }
-}
-
-/* 标题栏显示/隐藏按钮 */
-.title-toggle-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-light);
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: 0.2s;
-  padding: 0;
-
-  &:hover {
-    border-color: var(--primary);
     color: var(--primary);
     background: rgba(59, 130, 246, 0.1);
   }
@@ -717,30 +764,6 @@ body {
 .category-section.title-hidden {
   .category-title {
     display: none;
-  }
-  
-  /* 隐藏标题栏时，减少和上一个分类之间的间距 */
-  // margin-top: -12px;
-}
-
-.add-cat-btn {
-  background: transparent;
-  border: 1px dashed var(--text-light);
-  color: var(--text-light);
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  transition: 0.2s;
-
-  &:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-    background: rgba(59, 130, 246, 0.1);
   }
 }
 
@@ -772,6 +795,7 @@ body {
       .site-icon {
         padding: 5px;
       }
+
       &:hover {
         // background: var(--bg-card-alpha);
         background-color: color-mix(in srgb, var(--bg-card-alpha) 50%, var(--bg-card));
@@ -1000,7 +1024,7 @@ body {
   flex-shrink: 0;
   border: 1px solid var(--border);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-  
+
   /* Fallback环境指示器样式 - 虚线边框 */
   &.fallback-env {
     border-style: dashed;
@@ -1276,6 +1300,7 @@ body {
     opacity: 0;
     transform: translateY(-4px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1329,7 +1354,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-bottom: 16px;
 }
 
 .manage-item {
@@ -1341,7 +1365,8 @@ body {
   gap: 10px;
   cursor: grab;
   border: 1px solid var(--border);
-  position: relative; /* 确保拖拽定位正确 */
+  position: relative;
+  /* 确保拖拽定位正确 */
 
   &:active {
     cursor: grabbing;
@@ -1358,7 +1383,6 @@ body {
     opacity: 0.5;
     background: var(--bg-input);
     border: 2px dashed var(--primary);
-    margin: -1px 0;
   }
 
   &.sortable-drag {
@@ -1433,7 +1457,8 @@ body {
 /* 云笈自定义暗色主题 */
 .mx-context-menu.yunji-dark {
   /* 覆盖默认 CSS 变量 - 大幅增强对比度 */
-  --mx-menu-backgroud: #2d3a4f;  /* 明显比页面亮 */
+  --mx-menu-backgroud: #2d3a4f;
+  /* 明显比页面亮 */
   --mx-menu-hover-backgroud: #3d4a5f;
   --mx-menu-active-backgroud: #3d4a5f;
   --mx-menu-open-backgroud: #3d4a5f;
@@ -1460,10 +1485,10 @@ body {
   --mx-menu-shortcut-text-active: #cbd5e1;
   --mx-menu-shortcut-text-open: #cbd5e1;
   --mx-menu-shortcut-text-disabled: #94a3b8;
-  
+
   /* 自定义菜单外层样式 */
   padding: 8px 0;
-  box-shadow: 
+  box-shadow:
     0 12px 48px rgba(0, 0, 0, 0.7),
     0 0 0 1px rgba(255, 255, 255, 0.08);
   border: 1px solid #4e5d6f;
@@ -1474,7 +1499,7 @@ body {
 .mx-context-menu.yunji-dark {
   background: #2d3a4f;
   border-color: #4e5d6f;
-  box-shadow: 
+  box-shadow:
     0 12px 48px rgba(0, 0, 0, 0.7),
     0 0 0 1px rgba(255, 255, 255, 0.08);
 }
@@ -1568,6 +1593,7 @@ body {
     opacity: 0;
     transform: scale(0.95);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -1626,6 +1652,7 @@ body {
     opacity: 0;
     transform: translateX(-10px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -1647,42 +1674,43 @@ body {
 }
 
 @media (max-width: 768px) {
+
   /* 移动端响应式布局 */
   .desktop-only {
     display: none !important;
   }
-  
+
   .mobile-only {
     display: flex !important;
   }
-  
+
   .app-header {
     padding: 0 12px;
     gap: 12px;
   }
-  
+
   .header-left {
     flex: 0 0 auto;
     gap: 8px;
   }
-  
+
   .header-center {
     flex: 1;
   }
-  
+
   .header-right {
     gap: 8px;
   }
-  
+
   .header-env {
     padding: 0 8px;
   }
-  
+
   .env-btn {
     padding: 4px 8px;
     font-size: 0.8rem;
   }
-  
+
   .sites-grid {
     grid-template-columns: 1fr;
 
@@ -1692,7 +1720,7 @@ body {
       gap: 10px 0;
     }
   }
-  
+
   .btn-text {
     display: none;
   }
@@ -1703,6 +1731,7 @@ body {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
