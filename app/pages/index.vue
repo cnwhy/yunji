@@ -3,11 +3,7 @@ import { DataService } from '~/services/dataService'
 import AppHeader from '~/components/layout/AppHeader.vue'
 import CategorySection from '~/components/site/CategorySection.vue'
 import Toast from '~/components/common/Toast.vue'
-import SiteModal from '~/components/modal/SiteModal.vue'
-import ManageModal from '~/components/modal/ManageModal.vue'
 import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
-
-const { dataService } = useDataService()
 
 const DRAG_SORT_STEP = 100
 
@@ -16,19 +12,7 @@ const appStore = useAppStore()
 const { isAuthenticated, canDisplayData } = useAuth()
 const { showToast } = useToast()
 const { theme, toggleTheme } = useTheme()
-
-// 监听背景设置变化，应用到页面
-watch(() => appStore.siteSettings.bg_image, (val) => {
-  if (import.meta.client) {
-    document.documentElement.style.setProperty('--page-bg-image', val ? `url("${val}")` : 'none')
-  }
-}, { immediate: true })
-
-watch(() => appStore.siteSettings.bg_color, (val) => {
-  if (import.meta.client) {
-    document.documentElement.style.setProperty('--page-bg-overlay', val || 'transparent')
-  }
-}, { immediate: true })
+const { settings: siteSettings } = useSiteSettings()
 
 // 模态框状态
 const showSiteModal = ref(false)
@@ -76,7 +60,7 @@ if (import.meta.client) {
 
 // 页面标题
 const pageTitle = computed(() => {
-  const siteName = appStore.siteSettings.site_name || '云笈'
+  const siteName = siteSettings.value.site_name || '云笈'
   return `${siteName} - 导航管理器`
 })
 
@@ -165,7 +149,7 @@ const showUncategorized = computed(() => {
   if (!isAuthenticated.value) {
     return uncategorizedSites.value.length > 0
   }
-  return uncategorizedSites.value.length > 0 || !searchKeyword.value.trim()
+  return uncategorizedSites.value?.length > 0 && !searchKeyword.value.trim()
 })
 
 // 处理环境切换
@@ -496,7 +480,7 @@ const handleOpenLogin = () => {
 
         <!-- 渲染未分类（搜索时只显示有数据的分类） -->
         <CategorySection 
-          v-if="showUncategorized" 
+          v-if="showUncategorized && uncategorizedSites.length" 
           category-name="未分类"
           category-id="__uncategorized__" 
           :sites="uncategorizedSites"
@@ -504,6 +488,7 @@ const handleOpenLogin = () => {
           :environments="appStore.environments"
           :categories="appStore.categories"
           :is-searching="searchKeyword.trim().length > 0"
+          :hide-add-button="true"
           @add-site="handleAddSite" 
           @edit-site="handleEditSite"
           @delete-site="handleDeleteSite" 
@@ -530,11 +515,11 @@ const handleOpenLogin = () => {
     <Toast />
 
     <!-- 网站模态框 -->
-    <SiteModal v-model="showSiteModal" :site-id="editingSiteId" :pre-category-id="preCategoryId" :clone-data="cloneData"
+    <ModalSiteModal v-model="showSiteModal" :site-id="editingSiteId" :pre-category-id="preCategoryId" :clone-data="cloneData"
       :categories="appStore.categories" :environments="appStore.environments" @saved="handleModalSaved" />
 
     <!-- 管理模态框 -->
-    <ManageModal v-model="showManageModal" :categories="appStore.categories" :environments="appStore.environments" />
+    <ModalManageModal v-model="showManageModal" :categories="appStore.categories" :environments="appStore.environments" />
 
     <!-- 删除确认对话框 -->
     <ConfirmDialog v-model="showDeleteConfirm" title="删除确认" message="确定要删除此网站吗？此操作不可恢复。" type="danger" confirm-text="删除"

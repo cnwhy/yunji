@@ -8,6 +8,7 @@ const props = withDefaults(defineProps<{
   maxWidth?: string
   height?: string
   scrollable?: boolean
+  overlay?: boolean
   closeOnOverlayClick?: boolean
   class?: string
 }>(), {
@@ -17,6 +18,7 @@ const props = withDefaults(defineProps<{
   maxWidth: '480px',
   height: 'auto',
   scrollable: true,
+  overlay: true,
   closeOnOverlayClick: false
 })
 
@@ -44,7 +46,7 @@ function handleOpenChange(value: boolean) {
 <template>
   <DialogRoot :open="open" @update:open="handleOpenChange">
     <DialogPortal>
-      <DialogOverlay class="dialog-overlay" />
+      <DialogOverlay :class="['dialog-overlay', { 'dialog-overlay-hidden': !overlay }]" />
       <DialogContent 
         class="dialog-content" 
         :class="props.class"
@@ -80,9 +82,13 @@ function handleOpenChange(value: boolean) {
   position: fixed;
   inset: 0;
   background: var(--overlay-bg);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(3px);
   animation: overlayShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 100;
+  &-hidden {
+    backdrop-filter: blur(0px);
+    background-color: color-mix(in srgb, var(--overlay-bg) 50%, transparent);
+  }
 }
 
 .dialog-content {
@@ -94,6 +100,7 @@ function handleOpenChange(value: boolean) {
   max-width: 480px;
   background: var(--modal-bg);
   border-radius: 16px;
+  backdrop-filter: blur(3px);
   padding: 24px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
   border: 1px solid var(--border);
@@ -110,6 +117,13 @@ function handleOpenChange(value: boolean) {
 
   &:focus {
     outline: none;
+  }
+  
+  &:active {
+    outline: none;
+  }
+  &[aria-hidden="true"] {
+    opacity: 0.6;
   }
 }
 

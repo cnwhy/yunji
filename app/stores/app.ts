@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { Category, Environment, Site, User, SiteSettings } from '~/types/database'
+import type { Category, Environment, Site, User } from '~/types/database'
 import { DataService } from '~/services/dataService'
 import { AuthService } from '~/services/authService'
 import { useRequestFetch } from '#app'
@@ -16,12 +16,6 @@ export const useAppStore = defineStore('app', {
     showLoginModal: false, // 控制登录模态框显示
     loginCallback: null as ((error?: any) => void | Promise<void>) | null, // 登录成功后的回调
     publicUsers: [] as Array<{ id: string; username: string; is_default: number }>, // 公开用户列表
-    siteSettings: {
-      site_name: '云笈',
-      site_icon: '',
-      bg_image: '',
-      bg_color: ''
-    } as SiteSettings
   }),
 
   getters: {
@@ -143,12 +137,6 @@ export const useAppStore = defineStore('app', {
       this.categories = []
       this.environments = []
       this.currentEnvId = null
-      this.siteSettings = {
-        site_name: '云笈',
-        site_icon: '',
-        bg_image: '',
-        bg_color: ''
-      }
       this.isLoading = false
       this.isInitialLoad = true
       this.showLoginModal = false
@@ -169,47 +157,11 @@ export const useAppStore = defineStore('app', {
         // 只要有用户（已登录或公开用户），就加载数据和设置
         if (this.currentUser) {
           await this.loadData(fetchFn)
-          await this.loadSettings()
         }
       } catch (e: any) {
         // 未登录或会话过期，不加载数据
         this.currentUser = null
         console.log('[Auth] 未登录，等待用户手动登录')
-      }
-    },
-
-    /**
-     * 加载系统设置
-     */
-    async loadSettings() {
-      try {
-        const settings = await $fetch<Record<string, string>>('/api/settings')
-        if (settings.site_name) this.siteSettings.site_name = settings.site_name
-        if (settings.site_icon !== undefined) this.siteSettings.site_icon = settings.site_icon
-        if (settings.bg_image !== undefined) this.siteSettings.bg_image = settings.bg_image
-        if (settings.bg_color !== undefined) this.siteSettings.bg_color = settings.bg_color
-      } catch (error) {
-        console.error('加载系统设置失败:', error)
-      }
-    },
-
-    /**
-     * 更新系统设置
-     */
-    async updateSettings(settings: Record<string, string>) {
-      try {
-        const result = await $fetch<Record<string, string>>('/api/settings', {
-          method: 'PUT',
-          body: settings
-        })
-        if (result.site_name !== undefined) this.siteSettings.site_name = result.site_name
-        if (result.site_icon !== undefined) this.siteSettings.site_icon = result.site_icon
-        if (result.bg_image !== undefined) this.siteSettings.bg_image = result.bg_image
-        if (result.bg_color !== undefined) this.siteSettings.bg_color = result.bg_color
-        return result
-      } catch (error) {
-        console.error('更新系统设置失败:', error)
-        throw error
       }
     },
 

@@ -32,7 +32,9 @@ function handleClose() {
     @update:model-value="emit('update:modelValue', $event)"
     title="设置"
     :max-width="'600px'"
+    height="95vh"
     :scrollable="true"
+    :overlay="false"
     class="manage-modal"
   >
     <!-- 标签页导航 -->
@@ -86,19 +88,19 @@ function handleClose() {
 
     <!-- 标签内容区域 -->
     <div class="tab-content">
-      <ModalManageCategories
+      <ModalManageModalManageCategories
         v-if="activeTab === 'categories'"
         :categories="categories"
         @saved="emit('saved')"
       />
-      <ModalManageEnvironments
+      <ModalManageModalManageEnvironments
         v-else-if="activeTab === 'environments'"
         :environments="environments"
         @saved="emit('saved')"
       />
-      <ModalManageSettings v-else-if="activeTab === 'settings'" />
-      <ModalManageBackup v-else-if="activeTab === 'backup'" />
-      <ModalManageUsers v-else-if="activeTab === 'users'" />
+      <ModalManageModalManageSettings v-else-if="activeTab === 'settings'" @close="handleClose" />
+      <ModalManageModalManageBackup v-else-if="activeTab === 'backup'" />
+      <ModalManageModalManageUsers v-else-if="activeTab === 'users'" />
     </div>
   </Dialog>
 </template>

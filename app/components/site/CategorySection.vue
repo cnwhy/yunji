@@ -17,6 +17,7 @@ const props = defineProps<{
   environments?: Environment[]
   categories?: Category[]
   isSearching?: boolean  // 是否正在搜索
+  hideAddButton?: boolean  // 是否隐藏添加按钮
 }>()
 
 const { getSetting, setSetting, setting } = useCategorySettings(props.categoryId)
@@ -104,7 +105,8 @@ const handleCategoryContextMenu = (e: MouseEvent) => {
       {
         label: '添加站点',
         icon: () => h(Icon, { icon: 'mdi:plus' }),
-        onClick: () => handleAddSite(props.categoryId)
+        onClick: () => handleAddSite(props.categoryId),
+        hidden: props.hideAddButton,
       },
       {
         label: viewMode.value === 'normal' ? '切换到紧凑视图' : '切换到普通视图',
@@ -326,6 +328,7 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
           <Icon v-else icon="mdi:view-list" :width="16" :height="16" />
         </button>
         <button 
+          v-if="!hideAddButton"
           class="add-cat-btn" 
           @click="handleAddSite(categoryId)" 
           :title="`在 ${categoryName} 分类中添加`"
@@ -364,7 +367,7 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
     </Draggable>
     <!-- 空分类时显示添加卡片 -->
     <div 
-      v-else
+      v-else-if="!hideAddButton"
       :class="['sites-grid', viewMode, 'empty-category', { 'grid-drag-over': isGridDragOver }]"
       @dragover="handleDragOverEmpty"
       @dragleave="handleGridDragLeave"

@@ -7,6 +7,7 @@ import Icon from '~/components/Icon.vue'
 const appStore = useAppStore()
 const { isAuthenticated, canDisplayData } = useAuth()
 const { theme, toggleTheme } = useTheme()
+const { settings: siteSettings } = useSiteSettings()
 
 // 切换公开用户
 const handleSwitchPublicUser = (userId: string) => {
@@ -130,184 +131,59 @@ const handlePasswordChangeLogout = () => {
 </script>
 
 <template>
-  <div @click="closeAllMenus">
-    <header class="app-header">
-      <!-- 左侧：品牌 -->
-      <div class="header-left">
-        <div class="header-brand">
-          <template v-if="appStore.siteSettings.site_icon">
-            <Icon :icon="appStore.siteSettings.site_icon" :width="32" :height="32" class="brand-icon" />
-          </template>
-          <img v-else class="brand-logo" src="/logo.svg" alt="云笈 Logo" />
-          <h1 class="brand-title desktop-only">{{ appStore.siteSettings.site_name || '云笈' }}</h1>
-        </div>
-        <!-- 桌面端环境切换 -->
-        <div v-if="appStore?.environments?.length" class="header-env desktop-only">
-          <ClientOnly>
-            <EnvSwitcher :environments="appStore.environments" :current-env-id="appStore.currentEnvId"
-              @change="(envId: string) => appStore.setCurrentEnv(envId)" />
-          </ClientOnly>
-        </div>
-      </div>
 
-      <!-- 中间：移动端环境切换 -->
-      <div v-if="appStore?.environments?.length" class="header-center mobile-only">
+  <header @click="closeAllMenus" class="app-header">
+    <!-- 左侧：品牌 -->
+    <div class="header-left">
+      <div class="header-brand">
+        <template v-if="siteSettings.site_icon">
+          <Icon :icon="siteSettings.site_icon" :width="32" :height="32" class="brand-icon" />
+        </template>
+        <img v-else class="brand-logo" src="/logo.svg" alt="云笈 Logo" />
+        <h1 class="brand-title desktop-only">{{ siteSettings.site_name || '云笈' }}</h1>
+      </div>
+      <!-- 桌面端环境切换 -->
+      <div v-if="appStore?.environments?.length" class="header-env desktop-only">
         <ClientOnly>
           <EnvSwitcher :environments="appStore.environments" :current-env-id="appStore.currentEnvId"
             @change="(envId: string) => appStore.setCurrentEnv(envId)" />
         </ClientOnly>
       </div>
+    </div>
 
-      <!-- 右侧：操作按钮 -->
-      <div class="header-right">
-        <!-- 添加按钮 -->
-        <button v-if="isAuthenticated" class="btn btn-primary" @click="handleAddSite">
-          <Icon icon="mdi:plus" :width="18" :height="18" /><span class="btn-text">添加</span>
-        </button>
+    <!-- 中间：移动端环境切换 -->
+    <div v-if="appStore?.environments?.length" class="header-center mobile-only">
+      <ClientOnly>
+        <EnvSwitcher :environments="appStore.environments" :current-env-id="appStore.currentEnvId"
+          @change="(envId: string) => appStore.setCurrentEnv(envId)" />
+      </ClientOnly>
+    </div>
 
-        <!-- 桌面端：直接显示按钮和用户信息 -->
-        <div class="header-actions desktop-only">
-          <!-- 情况 1：已登录状态 -->
-          <div v-if="isAuthenticated" class="user-dropdown-wrapper" @click.stop>
-            <div class="user-profile-trigger" @click="toggleUserMenu" :class="{ active: showUserMenu }">
-              <div class="user-avatar-placeholder">
-                {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
-              </div>
-              <span class="username">{{ appStore.currentUser?.username }}</span>
-              <Icon icon="mdi:chevron-down" class="arrow-icon" :class="{ rotated: showUserMenu }" :width="16" :height="16" />
+    <!-- 右侧：操作按钮 -->
+    <div class="header-right">
+      <!-- 添加按钮 -->
+      <button v-if="isAuthenticated" class="btn btn-primary" @click="handleAddSite">
+        <Icon icon="mdi:plus" :width="18" :height="18" /><span class="btn-text">添加</span>
+      </button>
+
+      <!-- 桌面端：直接显示按钮和用户信息 -->
+      <div class="header-actions desktop-only">
+        <!-- 情况 1：已登录状态 -->
+        <div v-if="isAuthenticated" class="user-dropdown-wrapper" @click.stop>
+          <div class="user-profile-trigger" @click="toggleUserMenu" :class="{ active: showUserMenu }">
+            <div class="user-avatar-placeholder">
+              {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
             </div>
-
-            <!-- 已登录用户下拉菜单 -->
-            <Transition name="fade-slide">
-              <div v-if="showUserMenu" class="user-dropdown-menu">
-                <div class="user-dropdown-header">
-                  <div class="user-avatar-placeholder large">
-                    {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
-                  </div>
-                  <div class="user-details">
-                    <div class="user-name">{{ appStore.currentUser?.username }}</div>
-                    <div class="user-role">已登录用户</div>
-                  </div>
-                </div>
-                
-                <div class="dropdown-divider"></div>
-                
-                <button class="dropdown-item" @click="handleOpenManage">
-                  <Icon icon="mdi:cog" :width="18" :height="18" />
-                  <span>管理设置</span>
-                </button>
-                
-                <button class="dropdown-item" @click="handleOpenChangePassword">
-                  <Icon icon="mdi:key-change" :width="18" :height="18" />
-                  <span>修改密码</span>
-                </button>
-                
-                <button class="dropdown-item" @click="handleToggleTheme">
-                  <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18" :height="18" />
-                  <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
-                </button>
-                
-                <div class="dropdown-divider"></div>
-                
-                <button class="dropdown-item logout-item" @click="handleLogout">
-                  <Icon icon="mdi:logout" :width="18" :height="18" />
-                  <span>退出登录</span>
-                </button>
-              </div>
-            </Transition>
+            <span class="username">{{ appStore.currentUser?.username }}</span>
+            <Icon icon="mdi:chevron-down" class="arrow-icon" :class="{ rotated: showUserMenu }" :width="16"
+              :height="16" />
           </div>
 
-          <!-- 情况 2：未登录状态 -->
-          <template v-else>
-            <!-- 无论如何，未登录状态下都提供一个登录按钮 -->
-            <button class="btn btn-primary login-btn" @click="handleOpenLogin">
-              <Icon icon="mdi:login" :width="18" :height="18" />
-              <span>登录</span>
-            </button>
-            <!-- 2.1：未登录但有公开用户信息（查看他人公开空间） -->
-            <div v-if="appStore.currentUser" class="user-dropdown-wrapper" @click.stop>
-              <div class="user-profile-trigger public" @click="toggleUserMenu" :class="{ active: showUserMenu }">
-                <div class="user-avatar-placeholder public-avatar">
-                  {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
-                </div>
-                <span class="username">{{ appStore.currentUser?.username }}</span>
-                <span class="user-badge">公开</span>
-                <Icon icon="mdi:chevron-down" class="arrow-icon" :class="{ rotated: showUserMenu }" :width="16" :height="16" />
-              </div>
-
-              <!-- 公开空间下拉菜单 -->
-              <Transition name="fade-slide">
-                <div v-if="showUserMenu" class="user-dropdown-menu">
-                  <div class="user-dropdown-header">
-                    <div class="user-avatar-placeholder large public-avatar">
-                      {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
-                    </div>
-                    <div class="user-details">
-                      <div class="user-name">{{ appStore.currentUser?.username }}</div>
-                      <div class="user-role">公开空间</div>
-                    </div>
-                  </div>
-                  
-                  <div class="dropdown-divider"></div>
-
-                  <!-- 切换公开空间 (多个公开用户且未登录时) -->
-                  <div v-if="!isAuthenticated && appStore.publicUsers.length > 1" class="public-switch-section">
-                    <div class="section-title">
-                      <Icon icon="mdi:account-switch" :width="14" :height="14" />
-                      <span>切换公开空间</span>
-                    </div>
-                    <div class="public-users-list">
-                      <button 
-                        v-for="u in appStore.publicUsers" 
-                        :key="u.id" 
-                        class="public-user-item"
-                        :class="{ active: appStore.currentUser?.id === u.id }"
-                        @click="handleSwitchPublicUser(u.id)"
-                      >
-                        <span class="bullet">•</span>
-                        <span class="u-name">{{ u.username }}</span>
-                        <Icon v-if="appStore.currentUser?.id === u.id" icon="mdi:check" class="check-icon" :width="14" :height="14" />
-                      </button>
-                    </div>
-                    <div class="dropdown-divider"></div>
-                  </div>
-                  
-                  <button class="dropdown-item" @click="handleToggleTheme">
-                    <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18" :height="18" />
-                    <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
-                  </button>
-                  
-                  <div class="dropdown-divider"></div>
-                  
-                  <button class="dropdown-item" @click="handleOpenLogin">
-                    <Icon icon="mdi:login" :width="18" :height="18" />
-                    <span>登录系统</span>
-                  </button>
-                </div>
-              </Transition>
-            </div>
-
-            <!-- 2.2：纯粹未登录且无公开用户信息时，直接展示主题切换按钮 -->
-            <button v-else class="btn btn-icon" @click="toggleTheme" :title="theme === 'dark' ? '切换到亮色主题' : '切换到暗色主题'">
-              <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="20" :height="20" />
-            </button>
-            
-            
-          </template>
-        </div>
-
-        <!-- 移动端：更多菜单 -->
-        <div class="more-menu-wrapper mobile-only" @click.stop>
-          <button class="btn btn-icon more-menu-btn" @click="toggleMoreMenu" title="更多选项">
-            <Icon icon="mdi:dots-vertical" :width="20" :height="20" />
-          </button>
-
-          <!-- 下拉菜单 -->
+          <!-- 已登录用户下拉菜单 -->
           <Transition name="fade-slide">
-            <div v-if="showMoreMenu" class="more-dropdown">
-              <!-- 移动端已登录：展示用户信息头部 -->
-              <div v-if="isAuthenticated" class="mobile-user-header">
-                <div class="user-avatar-placeholder">
+            <div v-if="showUserMenu" class="user-dropdown-menu">
+              <div class="user-dropdown-header">
+                <div class="user-avatar-placeholder large">
                   {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
                 </div>
                 <div class="user-details">
@@ -315,82 +191,199 @@ const handlePasswordChangeLogout = () => {
                   <div class="user-role">已登录用户</div>
                 </div>
               </div>
-              
-              <!-- 移动端未登录但有公开用户信息：展示公开空间头部 -->
-              <div v-else-if="appStore.currentUser" class="mobile-user-header public">
-                <div class="user-avatar-placeholder public-avatar">
-                  {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
-                </div>
-                <div class="user-details">
-                  <div class="user-name">{{ appStore.currentUser?.username }}</div>
-                  <div class="user-role">公开空间</div>
-                </div>
-              </div>
-              
-              <div v-if="appStore.currentUser" class="dropdown-divider"></div>
 
-              <!-- 切换公开空间 (多个公开用户且未登录时) -->
-              <div v-if="!isAuthenticated && appStore.publicUsers.length > 1" class="public-switch-section mobile">
-                <div class="section-title">
-                  <Icon icon="mdi:account-switch" :width="14" :height="14" />
-                  <span>切换公开空间</span>
-                </div>
-                <div class="public-users-list">
-                  <button 
-                    v-for="u in appStore.publicUsers" 
-                    :key="u.id" 
-                    class="public-user-item"
-                    :class="{ active: appStore.currentUser?.id === u.id }"
-                    @click="handleSwitchPublicUser(u.id)"
-                  >
-                    <span class="bullet">•</span>
-                    <span class="u-name">{{ u.username }}</span>
-                    <Icon v-if="appStore.currentUser?.id === u.id" icon="mdi:check" class="check-icon" :width="14" :height="14" />
-                  </button>
-                </div>
-                <div class="dropdown-divider"></div>
-              </div>
+              <div class="dropdown-divider"></div>
 
-              <button v-if="isAuthenticated" @click="handleOpenManage">
+              <button class="dropdown-item" @click="handleOpenManage">
                 <Icon icon="mdi:cog" :width="18" :height="18" />
                 <span>管理设置</span>
               </button>
-              
-              <button v-if="isAuthenticated" @click="handleOpenChangePassword">
+
+              <button class="dropdown-item" @click="handleOpenChangePassword">
                 <Icon icon="mdi:key-change" :width="18" :height="18" />
                 <span>修改密码</span>
               </button>
-              
-              <button @click="handleToggleTheme">
-                <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18" :height="18" />
+
+              <button class="dropdown-item" @click="handleToggleTheme">
+                <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18"
+                  :height="18" />
                 <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
               </button>
-              
-              <button v-if="!isAuthenticated" @click="handleOpenLogin">
-                <Icon icon="mdi:login" :width="18" :height="18" />
-                <span>登录</span>
-              </button>
-              
-              <button v-else @click="handleLogout" class="logout-item">
+
+              <div class="dropdown-divider"></div>
+
+              <button class="dropdown-item logout-item" @click="handleLogout">
                 <Icon icon="mdi:logout" :width="18" :height="18" />
                 <span>退出登录</span>
               </button>
             </div>
           </Transition>
         </div>
-      </div>
-    </header>
 
-    <!-- 修改密码对话框 -->
-    <ChangePasswordDialog
-      v-model="showChangePasswordDialog"
-      :user-id="appStore.currentUser?.id"
-      :username="appStore.currentUser?.username"
-      :is-admin="appStore.currentUser?.role === 'admin'"
-      @success="handleChangePasswordSuccess"
-      @logout="handlePasswordChangeLogout"
-    />
-  </div>
+        <!-- 情况 2：未登录状态 -->
+        <template v-else>
+          <!-- 无论如何，未登录状态下都提供一个登录按钮 -->
+          <button class="btn btn-primary login-btn" @click="handleOpenLogin">
+            <Icon icon="mdi:login" :width="18" :height="18" />
+            <span>登录</span>
+          </button>
+          <!-- 2.1：未登录但有公开用户信息（查看他人公开空间） -->
+          <div v-if="appStore.currentUser" class="user-dropdown-wrapper" @click.stop>
+            <div class="user-profile-trigger public" @click="toggleUserMenu" :class="{ active: showUserMenu }">
+              <div class="user-avatar-placeholder public-avatar">
+                {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
+              </div>
+              <span class="username">{{ appStore.currentUser?.username }}</span>
+              <span class="user-badge">公开</span>
+              <Icon icon="mdi:chevron-down" class="arrow-icon" :class="{ rotated: showUserMenu }" :width="16"
+                :height="16" />
+            </div>
+
+            <!-- 公开空间下拉菜单 -->
+            <Transition name="fade-slide">
+              <div v-if="showUserMenu" class="user-dropdown-menu">
+                <div class="user-dropdown-header">
+                  <div class="user-avatar-placeholder large public-avatar">
+                    {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
+                  </div>
+                  <div class="user-details">
+                    <div class="user-name">{{ appStore.currentUser?.username }}</div>
+                    <div class="user-role">公开空间</div>
+                  </div>
+                </div>
+
+                <div class="dropdown-divider"></div>
+
+                <!-- 切换公开空间 (多个公开用户且未登录时) -->
+                <div v-if="!isAuthenticated && appStore.publicUsers.length > 1" class="public-switch-section">
+                  <div class="section-title">
+                    <Icon icon="mdi:account-switch" :width="14" :height="14" />
+                    <span>切换公开空间</span>
+                  </div>
+                  <div class="public-users-list">
+                    <button v-for="u in appStore.publicUsers" :key="u.id" class="public-user-item"
+                      :class="{ active: appStore.currentUser?.id === u.id }" @click="handleSwitchPublicUser(u.id)">
+                      <span class="bullet">•</span>
+                      <span class="u-name">{{ u.username }}</span>
+                      <Icon v-if="appStore.currentUser?.id === u.id" icon="mdi:check" class="check-icon" :width="14"
+                        :height="14" />
+                    </button>
+                  </div>
+                  <div class="dropdown-divider"></div>
+                </div>
+
+                <button class="dropdown-item" @click="handleToggleTheme">
+                  <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18"
+                    :height="18" />
+                  <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
+                </button>
+
+                <div class="dropdown-divider"></div>
+
+                <button class="dropdown-item" @click="handleOpenLogin">
+                  <Icon icon="mdi:login" :width="18" :height="18" />
+                  <span>登录系统</span>
+                </button>
+              </div>
+            </Transition>
+          </div>
+
+          <!-- 2.2：纯粹未登录且无公开用户信息时，直接展示主题切换按钮 -->
+          <button v-else class="btn btn-icon" @click="toggleTheme" :title="theme === 'dark' ? '切换到亮色主题' : '切换到暗色主题'">
+            <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="20" :height="20" />
+          </button>
+
+
+        </template>
+      </div>
+
+      <!-- 移动端：更多菜单 -->
+      <div class="more-menu-wrapper mobile-only" @click.stop>
+        <button class="btn btn-icon more-menu-btn" @click="toggleMoreMenu" title="更多选项">
+          <Icon icon="mdi:dots-vertical" :width="20" :height="20" />
+        </button>
+
+        <!-- 下拉菜单 -->
+        <Transition name="fade-slide">
+          <div v-if="showMoreMenu" class="more-dropdown">
+            <!-- 移动端已登录：展示用户信息头部 -->
+            <div v-if="isAuthenticated" class="mobile-user-header">
+              <div class="user-avatar-placeholder">
+                {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
+              </div>
+              <div class="user-details">
+                <div class="user-name">{{ appStore.currentUser?.username }}</div>
+                <div class="user-role">已登录用户</div>
+              </div>
+            </div>
+
+            <!-- 移动端未登录但有公开用户信息：展示公开空间头部 -->
+            <div v-else-if="appStore.currentUser" class="mobile-user-header public">
+              <div class="user-avatar-placeholder public-avatar">
+                {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
+              </div>
+              <div class="user-details">
+                <div class="user-name">{{ appStore.currentUser?.username }}</div>
+                <div class="user-role">公开空间</div>
+              </div>
+            </div>
+
+            <div v-if="appStore.currentUser" class="dropdown-divider"></div>
+
+            <!-- 切换公开空间 (多个公开用户且未登录时) -->
+            <div v-if="!isAuthenticated && appStore.publicUsers.length > 1" class="public-switch-section mobile">
+              <div class="section-title">
+                <Icon icon="mdi:account-switch" :width="14" :height="14" />
+                <span>切换公开空间</span>
+              </div>
+              <div class="public-users-list">
+                <button v-for="u in appStore.publicUsers" :key="u.id" class="public-user-item"
+                  :class="{ active: appStore.currentUser?.id === u.id }" @click="handleSwitchPublicUser(u.id)">
+                  <span class="bullet">•</span>
+                  <span class="u-name">{{ u.username }}</span>
+                  <Icon v-if="appStore.currentUser?.id === u.id" icon="mdi:check" class="check-icon" :width="14"
+                    :height="14" />
+                </button>
+              </div>
+              <div class="dropdown-divider"></div>
+            </div>
+
+            <button v-if="isAuthenticated" @click="handleOpenManage">
+              <Icon icon="mdi:cog" :width="18" :height="18" />
+              <span>管理设置</span>
+            </button>
+
+            <button v-if="isAuthenticated" @click="handleOpenChangePassword">
+              <Icon icon="mdi:key-change" :width="18" :height="18" />
+              <span>修改密码</span>
+            </button>
+
+            <button @click="handleToggleTheme">
+              <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18"
+                :height="18" />
+              <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
+            </button>
+
+            <button v-if="!isAuthenticated" @click="handleOpenLogin">
+              <Icon icon="mdi:login" :width="18" :height="18" />
+              <span>登录</span>
+            </button>
+
+            <button v-else @click="handleLogout" class="logout-item">
+              <Icon icon="mdi:logout" :width="18" :height="18" />
+              <span>退出登录</span>
+            </button>
+          </div>
+        </Transition>
+      </div>
+    </div>
+  </header>
+
+  <!-- 修改密码对话框 -->
+  <ChangePasswordDialog v-model="showChangePasswordDialog" :user-id="appStore.currentUser?.id"
+    :username="appStore.currentUser?.username" :is-admin="appStore.currentUser?.role === 'admin'"
+    @success="handleChangePasswordSuccess" @logout="handlePasswordChangeLogout" />
+
 </template>
 
 <style scoped lang="scss">
@@ -410,14 +403,17 @@ const handlePasswordChangeLogout = () => {
   user-select: none;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
-  &:hover, &.active {
+  &:hover,
+  &.active {
     border-color: var(--primary);
     background: var(--hover-bg);
     box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);
   }
 
   &.public {
-    &:hover, &.active {
+
+    &:hover,
+    &.active {
       border-color: #10b981;
       box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
     }
@@ -580,19 +576,19 @@ const handlePasswordChangeLogout = () => {
       box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
     }
   }
-  
+
   .user-avatar-placeholder {
     width: 32px;
     height: 32px;
     font-size: 14px;
     box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
   }
-  
+
   .user-details {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    
+
     .user-name {
       font-size: 0.9rem;
       font-weight: 600;
@@ -601,7 +597,7 @@ const handlePasswordChangeLogout = () => {
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    
+
     .user-role {
       font-size: 0.75rem;
       color: var(--text-light);
@@ -658,7 +654,7 @@ const handlePasswordChangeLogout = () => {
 
 .public-switch-section {
   padding: 6px 8px;
-  
+
   &.mobile {
     padding: 6px 12px;
   }
@@ -688,13 +684,16 @@ const handlePasswordChangeLogout = () => {
     &::-webkit-scrollbar {
       width: 4px;
     }
+
     &::-webkit-scrollbar-track {
       background: transparent;
     }
+
     &::-webkit-scrollbar-thumb {
       background: var(--border);
       border-radius: 4px;
     }
+
     &::-webkit-scrollbar-thumb:hover {
       background: var(--text-light);
     }

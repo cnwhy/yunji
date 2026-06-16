@@ -9,6 +9,8 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview --port 4000",
     "postinstall": "nuxt prepare",
+    "prebuild": "node scripts/generate-bg-images.mjs",
+    "generate-bg-images": "node scripts/generate-bg-images.mjs",
     "init-db": "node init-db.mjs",
     "test-db": "node test-db.mjs",
     "docker:build": "docker compose build",

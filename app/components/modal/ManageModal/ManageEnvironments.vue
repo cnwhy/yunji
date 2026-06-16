@@ -4,6 +4,7 @@ import { DataService } from '~/services/dataService'
 import ColorPicker from '~/components/common/ColorPicker.vue'
 import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
 import draggable from 'vuedraggable'
+import Layout from './ManageContentLayout.vue'
 
 const props = defineProps<{
   environments: Environment[]
@@ -171,7 +172,7 @@ async function confirmDeleteItem() {
 </script>
 
 <template>
-  <div class="manage-environments">
+  <Layout>
     <draggable
       v-model="localEnvironments"
       item-key="id"
@@ -218,34 +219,36 @@ async function confirmDeleteItem() {
       </template>
     </draggable>
 
-    <!-- 添加新环境 -->
-    <div class="add-item-section">
-      <div class="section-header">
-        <Icon icon="mdi:plus-circle-outline" :width="18" :height="18" />
-        <span>添加新环境</span>
+    <template #footer>
+      <!-- 添加新环境 -->
+      <div class="add-item-section">
+        <div class="section-header">
+          <Icon icon="mdi:plus-circle-outline" :width="18" :height="18" />
+          <span>添加新环境</span>
+        </div>
+        <div class="add-item-form">
+          <ColorPicker
+            v-model="newItemColor"
+            :color-options="colorOptions"
+          />
+          <input
+            v-model="newItemName"
+            type="text"
+            placeholder="输入环境名称"
+            @keyup.enter="handleAddItem"
+            class="item-input-field"
+          >
+          <button class="btn btn-primary add-btn" @click="handleAddItem">
+            <Icon icon="mdi:plus" :width="18" :height="18" />
+            <span>添加</span>
+          </button>
+        </div>
+        <div class="form-hint">
+          <Icon icon="mdi:lightbulb-outline" :width="14" :height="14" />
+          <span>提示：拖动项目可以调整顺序</span>
+        </div>
       </div>
-      <div class="add-item-form">
-        <ColorPicker
-          v-model="newItemColor"
-          :color-options="colorOptions"
-        />
-        <input
-          v-model="newItemName"
-          type="text"
-          placeholder="输入环境名称"
-          @keyup.enter="handleAddItem"
-          class="item-input-field"
-        >
-        <button class="btn btn-primary add-btn" @click="handleAddItem">
-          <Icon icon="mdi:plus" :width="18" :height="18" />
-          <span>添加</span>
-        </button>
-      </div>
-      <div class="form-hint">
-        <Icon icon="mdi:lightbulb-outline" :width="14" :height="14" />
-        <span>提示：拖动项目可以调整顺序</span>
-      </div>
-    </div>
+    </template>
 
     <!-- 删除确认对话框 -->
     <ConfirmDialog
@@ -256,7 +259,7 @@ async function confirmDeleteItem() {
       confirm-text="删除"
       @confirm="confirmDeleteItem"
     />
-  </div>
+  </Layout>
 </template>
 
 <style scoped lang="scss">

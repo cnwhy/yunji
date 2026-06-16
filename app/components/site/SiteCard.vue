@@ -625,7 +625,7 @@ onUnmounted(() => {
 
 /* Ping状态颜色 */
 .ping-status-good {
-  background: rgba(34, 197, 94, 0.1);
+  background: rgba(34, 197, 94, 0.2);
   color: #16a34a;
 
   &:hover {
@@ -634,7 +634,7 @@ onUnmounted(() => {
 }
 
 .ping-status-medium {
-  background: rgba(245, 158, 11, 0.1);
+  background: rgba(245, 158, 11, 0.2);
   color: #d97706;
 
   &:hover {
@@ -643,7 +643,7 @@ onUnmounted(() => {
 }
 
 .ping-status-slow {
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(239, 68, 68, 0.2);
   color: #dc2626;
 
   &:hover {
@@ -652,7 +652,7 @@ onUnmounted(() => {
 }
 
 .ping-status-error {
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(239, 68, 68, 0.2);
   color: #dc2626;
 
   &:hover {
@@ -661,7 +661,7 @@ onUnmounted(() => {
 }
 
 .ping-status-loading {
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(59, 130, 246, 0.2);
   color: #2563eb;
 
   &:hover {
@@ -670,7 +670,7 @@ onUnmounted(() => {
 }
 
 .ping-status-none {
-  background: rgba(107, 114, 128, 0.1);
+  background: rgba(107, 114, 128, 0.2);
   color: #6b7280;
 
   &:hover {

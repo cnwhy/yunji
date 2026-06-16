@@ -47,6 +47,8 @@ export interface SiteSettings {
   site_icon: string
   bg_image: string
   bg_color: string
+  bg_image_dark: string
+  bg_color_dark: string
 }
 
 export interface Site {
