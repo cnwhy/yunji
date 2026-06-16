@@ -16,13 +16,11 @@ export function useSiteSettings() {
 
   // 根据当前主题获取生效的背景图片和叠加色
   const effectiveBgImage = computed(() =>
-    theme.value === 'dark' && settings.value.bg_image_dark
-      ? settings.value.bg_image_dark
+    theme.value === 'dark' ? settings.value.bg_image_dark
       : settings.value.bg_image
   )
   const effectiveBgColor = computed(() =>
-    theme.value === 'dark' && settings.value.bg_color_dark
-      ? settings.value.bg_color_dark
+    theme.value === 'dark' ? settings.value.bg_color_dark
       : settings.value.bg_color
   )
 

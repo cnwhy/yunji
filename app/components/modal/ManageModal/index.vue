@@ -69,20 +69,20 @@ function handleClose() {
       <button
         v-if="appStore.currentUser?.role === 'admin'"
         class="tab-btn"
-        :class="{ active: activeTab === 'backup' }"
-        @click="activeTab = 'backup'"
-      >
-        <Icon icon="mdi:database-outline" :width="18" :height="18" />
-        <span>备份恢复</span>
-      </button>
-      <button
-        v-if="appStore.currentUser?.role === 'admin'"
-        class="tab-btn"
         :class="{ active: activeTab === 'users' }"
         @click="activeTab = 'users'"
       >
         <Icon icon="mdi:account-group-outline" :width="18" :height="18" />
         <span>用户管理</span>
+      </button>
+      <button
+        v-if="appStore.currentUser?.role === 'admin'"
+        class="tab-btn"
+        :class="{ active: activeTab === 'backup' }"
+        @click="activeTab = 'backup'"
+      >
+        <Icon icon="mdi:database-outline" :width="18" :height="18" />
+        <span>备份恢复</span>
       </button>
     </div>
 
@@ -145,7 +145,7 @@ function handleClose() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 16px;
+  padding: 10px 12px;
   border: none;
   border-radius: 8px;
   background: var(--bg-input);

@@ -2,6 +2,8 @@
 import IconifyPicker from '~/components/common/IconifyPicker.vue'
 import type { SiteSettings } from '~/types/database'
 import Layout from './ManageContentLayout.vue'
+// 内置背景图片列表（由 scripts/generate-bg-images.mjs 自动生成）
+import builtinImages from '~/data/bg-images.json'
 
 const { showToast } = useToast()
 const { settings: siteSettings, updateSiteSettings, resetSiteSettings } = useSiteSettings()
@@ -23,20 +25,6 @@ const bgColorPresets = [
 ]
 
 // ============ 背景图片设置 ============
-// 背景模式（根据当前 tab 的 bg_image 动态计算）
-const currentBgMode = computed(() => resolveBgMode(currentBgImage.value))
-
-// 内置背景图片列表（由 scripts/generate-bg-images.mjs 自动生成）
-import builtinImages from '~/data/bg-images.json'
-
-// 背景模式选项
-const bgModes = [
-  { value: 'none' as const, label: '无背景', icon: 'mdi:close-circle-outline' },
-  { value: 'builtin' as const, label: '内置', icon: 'mdi:image-multiple-outline' },
-  { value: 'url' as const, label: 'URL地址', icon: 'mdi:link-variant' },
-  { value: 'upload' as const, label: '上传', icon: 'mdi:cloud-upload-outline' }
-]
-
 // 系统设置表单
 const settingsForm = ref({
   site_name: '云笈',
@@ -46,13 +34,12 @@ const settingsForm = ref({
   bg_image_dark: '',
   bg_color_dark: ''
 })
+
 const isSavingSettings = ref(false)
 
 // 亮/暗背景配置 tab，切换时同步系统主题以便预览
 const bgThemeTab = ref<'light' | 'dark'>(theme.value)
-watch(bgThemeTab, (val) => {
-  theme.value = val
-})
+
 
 // 保存已保存快照，用于判断是否有未保存的更改
 const savedSnapshot = ref<SiteSettings>({ ...siteSettings.value })
@@ -66,6 +53,33 @@ const currentBgColor = computed({
   get: () => bgThemeTab.value === 'dark' ? settingsForm.value.bg_color_dark : settingsForm.value.bg_color,
   set: (val) => { if (bgThemeTab.value === 'dark') { settingsForm.value.bg_color_dark = val } else { settingsForm.value.bg_color = val } }
 })
+
+// 背景模式（根据当前 tab 的 bg_image 动态计算）
+const _currentBgMode = computed(() => resolveBgMode(currentBgImage.value))
+let _asyncMode = true;
+const currentBgMode = ref('none')
+
+watch(() => _currentBgMode.value, (val) => {
+  if (_asyncMode) {
+    currentBgMode.value = val
+  }
+})
+
+// 背景模式选项
+const bgModes = [
+  { value: 'none' as const, label: '无背景', icon: 'mdi:close-circle-outline' },
+  { value: 'builtin' as const, label: '内置', icon: 'mdi:image-multiple-outline' },
+  { value: 'url' as const, label: 'URL地址', icon: 'mdi:link-variant' },
+  { value: 'upload' as const, label: '上传', icon: 'mdi:cloud-upload-outline' }
+]
+
+watch(bgThemeTab, (val) => {
+  theme.value = val
+  // currentBgMode.value = resolveBgMode(currentBgImage.value)
+  // nextTick(() => {
+  //   currentBgMode.value = resolveBgMode(currentBgImage.value)
+  // })
+}, { immediate: true })
 
 // 表单变化时实时预览（临时更新 siteSettings，驱动 useHead 渲染 CSS 变量）
 watch(() => settingsForm.value.bg_image, (val) => {
@@ -86,14 +100,6 @@ watch(() => siteSettings.value, (newVal) => {
   settingsForm.value = { ...newVal }
 }, { immediate: true, deep: true })
 
-// 初始化 savedSnapshot（需在表单同步之后）
-// watch(() => settingsForm.value, (val) => {
-//   if (!savedBgImage.value) {
-//     savedBgImage.value = val
-//     savedSnapshot.value = { ...settingsForm.value }
-//   }
-// }, { immediate: true })
-
 // 是否有未保存的更改
 const hasChanges = computed(() =>
   settingsForm.value.site_name !== savedSnapshot.value.site_name ||
@@ -106,10 +112,10 @@ const hasChanges = computed(() =>
 
 // 保存系统设置
 async function handleSaveSettings() {
-    // if (!settingsForm.value.site_name.trim()) {
-    //   showToast('站点名称不能为空', true)
-    //   return
-    // }
+  // if (!settingsForm.value.site_name.trim()) {
+  //   showToast('站点名称不能为空', true)
+  //   return
+  // }
 
   isSavingSettings.value = true
   try {
@@ -133,19 +139,21 @@ async function handleSaveSettings() {
 
 // 重置设置：还原表单到已保存状态
 function handleResetSettings() {
-  settingsForm.value = { ...savedSnapshot.value }
+  siteSettings.value = { ...savedSnapshot.value }
 }
 
 // 关闭/切换 tab 时还原背景到已保存状态，并还原主题
 onUnmounted(() => {
+  // debugger;
   handleResetSettings()
-  nextTick(()=>{
+  nextTick(() => {
     theme.value = savedTheme.value
   })
 })
 
 // 根据 bg_image 值计算当前模式
 function resolveBgMode(val: string): 'none' | 'builtin' | 'url' | 'upload' {
+  console.log('resolveBgMode', val)
   if (!val) return 'none'
   if (val.startsWith('/bg-images/')) return 'builtin'
   if (val.startsWith('/uploads/')) return 'upload'
@@ -154,24 +162,24 @@ function resolveBgMode(val: string): 'none' | 'builtin' | 'url' | 'upload' {
 
 // 切换背景模式
 function handleBgModeChange(mode: 'none' | 'builtin' | 'url' | 'upload') {
+  _asyncMode = false;
+  currentBgMode.value = mode;
+  const activeMode = resolveBgMode(currentBgImage.value)
   if (mode === 'none') {
     currentBgImage.value = ''
-  } else if (mode === 'builtin') {
+  } else if (mode === 'builtin' && activeMode !== 'builtin') {
     // 如果当前没有选中内置图片，默认选第一张
-    if (!currentBgImage.value || !currentBgImage.value.startsWith('/bg-images/')) {
-      currentBgImage.value = builtinImages[0]!.url
-    }
-  } else if (mode === 'url') {
+    currentBgImage.value = builtinImages[0]!.url
+  } else if (mode === 'url' && activeMode !== 'url') {
     // 切换到URL模式，如果当前是内置或上传图片则清空
-    if (currentBgImage.value.startsWith('/bg-images/') || currentBgImage.value.startsWith('/uploads/')) {
-      currentBgImage.value = ''
-    }
-  } else if (mode === 'upload') {
+    currentBgImage.value = ''
+  } else if (mode === 'upload' && activeMode !== 'upload') {
     // 切换到上传模式，如果当前是内置图片则清空
-    if (currentBgImage.value.startsWith('/bg-images/')) {
-      currentBgImage.value = ''
-    }
+    currentBgImage.value = ''
   }
+  nextTick(() => {
+    _asyncMode = true;
+  })
 }
 
 // 选择内置背景
@@ -272,21 +280,13 @@ async function handleFileUpload(event: Event) {
 
           <!-- 亮/暗主题切换 -->
           <div class="bg-theme-tabs">
-            <button
-              class="bg-theme-tab"
-              :class="{ active: bgThemeTab === 'light' }"
-              @click="bgThemeTab = 'light'"
-              type="button"
-            >
+            <button class="bg-theme-tab" :class="{ active: bgThemeTab === 'light' }" @click="bgThemeTab = 'light'"
+              type="button">
               <Icon icon="mdi:white-balance-sunny" :width="14" :height="14" />
               <span>亮色</span>
             </button>
-            <button
-              class="bg-theme-tab"
-              :class="{ active: bgThemeTab === 'dark' }"
-              @click="bgThemeTab = 'dark'"
-              type="button"
-            >
+            <button class="bg-theme-tab" :class="{ active: bgThemeTab === 'dark' }" @click="bgThemeTab = 'dark'"
+              type="button">
               <Icon icon="mdi:moon-waning-crescent" :width="14" :height="14" />
               <span>暗色</span>
             </button>
@@ -350,23 +350,13 @@ async function handleFileUpload(event: Event) {
           </label>
           <div class="bg-color-row">
             <div class="bg-color-input-wrapper">
-              <input
-                v-model="currentBgColor"
-                type="text"
-                placeholder="如 #1e293b、rgba(0,0,0,0.5)"
-                class="settings-input bg-color-input"
-              />
+              <input v-model="currentBgColor" type="text" placeholder="如 #1e293b、rgba(0,0,0,0.5)"
+                class="settings-input bg-color-input" />
             </div>
             <div class="bg-color-presets">
-              <button
-                v-for="c in bgColorPresets"
-                :key="c.value"
-                class="bg-color-swatch"
-                :class="{ active: currentBgColor === c.value }"
-                :style="{ backgroundColor: c.value }"
-                :title="c.name"
-                @click="currentBgColor = c.value"
-              />
+              <button v-for="c in bgColorPresets" :key="c.value" class="bg-color-swatch"
+                :class="{ active: currentBgColor === c.value }" :style="{ backgroundColor: c.value }" :title="c.name"
+                @click="currentBgColor = c.value" />
             </div>
           </div>
           <p class="form-hint-text">设置背景叠加颜色，当有背景图片时显示为半透明叠加层</p>
@@ -665,9 +655,10 @@ label {
     color: var(--text-light);
     background: var(--bg-input);
   }
-  &:nth-child(2){
+
+  &:nth-child(2) {
     background-image: linear-gradient(45deg, #999 25%, transparent 25%, transparent 75%, #999 75%),
-    linear-gradient(45deg, #999 25%, #fff 25%, #fff 75%, #999 75%);
+      linear-gradient(45deg, #999 25%, #fff 25%, #fff 75%, #999 75%);
     background-size: 10px 10px;
     background-position: 0 0, 5px 5px;
   }
@@ -705,7 +696,7 @@ label {
   &.active {
     background: var(--bg-card);
     color: var(--text);
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   }
 }
 
