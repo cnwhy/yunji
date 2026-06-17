@@ -1,0 +1,93 @@
+name: Sync Image to Docker Hub
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: '要同步的 ghcr.io 镜像标签，多个用英文逗号分隔 (如 latest, v1.0.0)'
+        required: true
+        default: 'latest'
+        type: string
+      iconify_image:
+        description: '同步 Iconify 代理镜像而不是主应用镜像'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      # 1. 初始化环境变量：将仓库名和用户名强制转换为小写，防范大写报错
+      - name: Initialize Environment
+        id: env
+        run: |
+          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          USER_LOWER=$(echo "${{ secrets.DOCKER_USERNAME }}" | tr '[:upper:]' '[:lower:]')
+          echo "GHCR_IMAGE=ghcr.io/${REPO_LOWER}" >> $GITHUB_ENV
+          echo "DOCKERHUB_IMAGE=${USER_LOWER}/yunji" >> $GITHUB_ENV
+
+      # 2. 安装 Skopeo
+      - name: Install Skopeo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+
+      # 3. 安全登录 ghcr.io
+      - name: Log in to ghcr.io
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | skopeo login ghcr.io \
+            --username "${{ github.actor }}" \
+            --password-stdin
+
+      # 4. 安全登录 Docker Hub
+      - name: Log in to Docker Hub
+        run: |
+          echo "${{ secrets.DOCKER_PASSWORD }}" | skopeo login docker.io \
+            --username "${{ secrets.DOCKER_USERNAME }}" \
+            --password-stdin
+
+      # 5. 执行同步（带完善的错误收集逻辑）
+      - name: Sync images with Skopeo
+        run: |
+          FAILED=""  # 显式初始化错误收集变量
+          
+          IFS=',' read -ra TAGS <<< "${{ inputs.source_tag }}"
+          for TAG in "${TAGS[@]}"; do
+            TAG=$(echo "$TAG" | xargs) # 去除两端空格
+
+            if [ "${{ inputs.iconify_image }}" == "true" ]; then
+              SOURCE_IMAGE="${{ env.GHCR_IMAGE }}:iconify-$TAG"
+              TARGET_IMAGE="${{ env.DOCKERHUB_IMAGE }}:iconify-$TAG"
+            else
+              SOURCE_IMAGE="${{ env.GHCR_IMAGE }}:$TAG"
+              TARGET_IMAGE="${{ env.DOCKERHUB_IMAGE }}:$TAG"
+            fi
+
+            echo ""
+            echo "═══════════════════════════════════════"
+            echo "  Copying $SOURCE_IMAGE → $TARGET_IMAGE"
+            echo "═══════════════════════════════════════"
+            
+            if skopeo copy \
+              --all \
+              --retry-times 3 \
+              "docker://$SOURCE_IMAGE" \
+              "docker://$TARGET_IMAGE"; then
+              echo "✅ [$TAG] Sync completed"
+            else
+              echo "❌ [$TAG] Sync failed - tag may not exist in ghcr.io"
+              FAILED="$FAILED $TAG"
+            fi
+          done
+          
+          echo ""
+          if [ -n "$FAILED" ]; then
+            echo "⚠️  Some tags failed to sync:$FAILED"
+            exit 1
+          fi
+          echo "🎉 All images synced successfully"
