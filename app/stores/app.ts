@@ -185,9 +185,10 @@ export const useAppStore = defineStore('app', {
     switchPublicUser(userId: string) {
       if (import.meta.client) {
         // 设置 cookie (有效期 30 天)
+        // 用户 ID 可能包含中文等非 ASCII 字符，必须进行 URL 编码，否则服务端解码后无法匹配
         const d = new Date()
         d.setTime(d.getTime() + (30 * 24 * 60 * 60 * 1000))
-        document.cookie = `public_user_id=${userId}; expires=${d.toUTCString()}; path=/`
+        document.cookie = `public_user_id=${encodeURIComponent(userId)}; expires=${d.toUTCString()}; path=/`
         
         // 刷新认证状态
         return this.checkAuth()

@@ -3,6 +3,18 @@ import crypto from 'crypto'
 import { sessionQueryOne, sessionExecute, sessionQueryAll } from '../session-database'
 
 /**
+ * Session 最后更新时间缓存 (sessionId -> lastUpdateTime)
+ * 用于减少频繁的数据库更新
+ */
+const sessionUpdateCache = new Map<string, number>()
+
+/**
+ * 最小更新间隔(毫秒) - 只有超过这个时间才更新数据库
+ * 默认 5 分钟,避免每次请求都写数据库
+ */
+const MIN_UPDATE_INTERVAL = 5 * 60 * 1000
+
+/**
  * Session 数据接口
  */
 export interface SessionData {
@@ -110,22 +122,37 @@ export function verifySession(event: H3Event): AuthUser | null {
     return null
   }
 
-  // 滑动过期：每次访问时更新过期时间和最后访问时间
-  const newExpiresAt = Date.now() + session.max_age * 1000
-  sessionExecute(
-    'UPDATE sessions SET expires_at = ?, last_accessed_at = CURRENT_TIMESTAMP WHERE id = ?',
-    [newExpiresAt, sessionId]
-  )
-  
-  // 更新 Cookie 的过期时间
-  setCookie(event, 'sessionid', sessionId, {
-    httpOnly: true,
-    path: '/',
-    maxAge: session.max_age,
-    sameSite: 'lax'
-  })
-  
-  console.log(`[Session] Extended session ${sessionId}, new expires at: ${new Date(newExpiresAt).toISOString()}`)
+  // 滑动过期优化：只在以下情况更新数据库
+  // 1. 距离上次更新超过 MIN_UPDATE_INTERVAL (5分钟)
+  // 2. 或者 Session 即将过期(剩余时间 < 20%)
+  const now = Date.now()
+  const lastUpdateTime = sessionUpdateCache.get(sessionId) || 0
+  const timeSinceLastUpdate = now - lastUpdateTime
+  const remainingTime = session.expiresAt - now
+  const shouldUpdate = 
+    timeSinceLastUpdate >= MIN_UPDATE_INTERVAL || 
+    remainingTime < session.max_age * 1000 * 0.2 // 剩余时间不足 20%
+
+  if (shouldUpdate) {
+    const newExpiresAt = now + session.max_age * 1000
+    sessionExecute(
+      'UPDATE sessions SET expires_at = ?, last_accessed_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [newExpiresAt, sessionId]
+    )
+    
+    // 更新缓存
+    sessionUpdateCache.set(sessionId, now)
+    
+    // 更新 Cookie 的过期时间
+    setCookie(event, 'sessionid', sessionId, {
+      httpOnly: true,
+      path: '/',
+      maxAge: session.max_age,
+      sameSite: 'lax'
+    })
+    
+    console.log(`[Session] Extended session ${sessionId}, new expires at: ${new Date(newExpiresAt).toISOString()}`)
+  }
   
   return {
     userId: session.user_id,
@@ -144,6 +171,8 @@ export function destroySession(event: H3Event): void {
 
   if (sessionId) {
     sessionExecute('DELETE FROM sessions WHERE id = ?', [sessionId])
+    // 清理缓存
+    sessionUpdateCache.delete(sessionId)
     deleteCookie(event, 'sessionid', { path: '/' })
     console.log(`[Session] Destroyed session: ${sessionId}`)
   }
@@ -155,6 +184,8 @@ export function destroySession(event: H3Event): void {
 export function clearAllSessions(): void {
   const count = sessionQueryOne<{ count: number }>('SELECT COUNT(*) as count FROM sessions')?.count || 0
   sessionExecute('DELETE FROM sessions')
+  // 同时清理缓存
+  sessionUpdateCache.clear()
   console.log(`[Session] All sessions cleared (${count} sessions removed)`)
 }
 
@@ -174,6 +205,15 @@ export function cleanupExpiredSessions(): number {
   if (expiredCount > 0) {
     // 删除过期 session
     sessionExecute('DELETE FROM sessions WHERE expires_at < ?', [now])
+    
+    // 清理缓存中对应的记录
+    for (const [sessionId] of sessionUpdateCache.entries()) {
+      const session = getSessionById(sessionId)
+      if (!session || session.expiresAt < now) {
+        sessionUpdateCache.delete(sessionId)
+      }
+    }
+    
     console.log(`[Session] Cleaned up ${expiredCount} expired sessions`)
   }
 
@@ -216,6 +256,15 @@ export function invalidateUserSessions(userId: string): void {
   )?.count || 0
   
   sessionExecute('DELETE FROM sessions WHERE user_id = ?', [userId])
+  
+  // 清理该用户的缓存记录
+  for (const [sessionId] of sessionUpdateCache.entries()) {
+    const session = getSessionById(sessionId)
+    if (!session || session.user_id === userId) {
+      sessionUpdateCache.delete(sessionId)
+    }
+  }
+  
   console.log(`[Session] Invalidated ${count} sessions for user: ${userId}`)
 }
 
@@ -250,6 +299,30 @@ export function extendSession(sessionId: string, additionalSeconds: number): boo
     [newExpiresAt, sessionId]
   )
   
+  // 更新缓存
+  sessionUpdateCache.set(sessionId, Date.now())
+  
   console.log(`[Session] Extended session ${sessionId} by ${additionalSeconds}s`)
   return true
+}
+
+/**
+ * 清理过期的缓存记录（防止内存泄漏）
+ * 建议定期调用，例如每小时一次
+ */
+export function cleanupSessionCache(): void {
+  const now = Date.now()
+  let cleanedCount = 0
+  
+  for (const [sessionId, lastUpdateTime] of sessionUpdateCache.entries()) {
+    // 如果超过 1 小时未更新，从缓存中移除
+    if (now - lastUpdateTime > 60 * 60 * 1000) {
+      sessionUpdateCache.delete(sessionId)
+      cleanedCount++
+    }
+  }
+  
+  if (cleanedCount > 0) {
+    console.log(`[Session] Cleaned up ${cleanedCount} stale cache entries`)
+  }
 }

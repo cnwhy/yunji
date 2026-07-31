@@ -39,16 +39,38 @@ function getDefaultPublicUser(): AuthUser | null {
 }
 
 /**
+ * 将 latin1 乱码还原为 UTF-8 原始字符串
+ * 用于兼容旧版本未编码的中文用户 ID cookie
+ * （旧版本直接把含中文的用户 ID 写入 cookie，浏览器按 UTF-8 字节发送、Node 按 latin1 解码后产生乱码）
+ */
+function fixMojibake(str: string): string {
+  try {
+    return Buffer.from(str, 'latin1').toString('utf8')
+  } catch {
+    return str
+  }
+}
+
+/**
  * 获取用户手动选择的公开用户（从 cookie 中获取）
  */
 function getSelectedPublicUser(event: any): AuthUser | null {
   const selectedPublicUserId = getCookie(event, 'public_user_id')
   if (selectedPublicUserId) {
     try {
-      const user = queryOne<any>(
+      // 先按解码后的 ID 查询
+      let user = queryOne<any>(
         'SELECT id, username, role FROM users WHERE id = ? AND is_public = 1 AND is_disabled = 0 LIMIT 1',
         [selectedPublicUserId]
       )
+      // 兼容旧版本未编码的中文 ID cookie：将 latin1 乱码还原为 UTF-8 后再次查询
+      if (!user && /[^\x00-\x7F]/.test(selectedPublicUserId)) {
+        const fixedUserId = fixMojibake(selectedPublicUserId)
+        user = queryOne<any>(
+          'SELECT id, username, role FROM users WHERE id = ? AND is_public = 1 AND is_disabled = 0 LIMIT 1',
+          [fixedUserId]
+        )
+      }
       if (user) {
         return {
           userId: user.id,

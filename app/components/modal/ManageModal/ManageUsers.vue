@@ -22,6 +22,16 @@ const newUserForm = ref({
 })
 const userLoading = ref(false)
 
+// 编辑用户相关
+const showEditUserDialog = ref(false)
+const editingUser = ref<User | null>(null)
+const editUserForm = ref({
+  username: '',
+  role: 'user' as 'admin' | 'user',
+  is_public: false,
+  is_default: false
+})
+
 // 加载用户列表
 async function loadUsers() {
   try {
@@ -45,6 +55,18 @@ function openAddUserDialog() {
   showAddUserDialog.value = true
 }
 
+// 打开编辑用户对话框
+function openEditUserDialog(user: User) {
+  editingUser.value = user
+  editUserForm.value = {
+    username: user.username,
+    role: user.role,
+    is_public: user.is_public === 1,
+    is_default: user.is_default === 1
+  }
+  showEditUserDialog.value = true
+}
+
 // 创建用户
 async function handleCreateUser() {
   if (!newUserForm.value.username.trim() || !newUserForm.value.password.trim()) {
@@ -61,6 +83,52 @@ async function handleCreateUser() {
     await loadUsers()
   } catch (err: any) {
     showToast(err.data?.message || '创建用户失败', true)
+  } finally {
+    userLoading.value = false
+  }
+}
+
+// 保存编辑用户
+async function handleSaveEditUser() {
+  if (!editUserForm.value.username.trim()) {
+    showToast('用户名不能为空', true)
+    return
+  }
+
+  const targetId = editingUser.value?.id
+  if (!targetId) return
+
+  const isSelf = targetId === appStore.currentUser?.id
+  const usernameChanged = editUserForm.value.username.trim() !== editingUser.value?.username
+  const roleChanged = editUserForm.value.role !== editingUser.value?.role
+
+  userLoading.value = true
+  try {
+    const userService = new UserService()
+    await userService.updateUser(targetId, {
+      username: editUserForm.value.username.trim(),
+      role: editUserForm.value.role,
+      is_public: editUserForm.value.is_public ? 1 : 0,
+      is_default: editUserForm.value.is_default ? 1 : 0
+    })
+    showEditUserDialog.value = false
+
+    // 修改的是当前登录用户（用户名或角色被修改），会话已失效，需重新登录
+    if (isSelf && (usernameChanged || roleChanged)) {
+      showToast('你的账号信息已修改，请重新登录', false, 3000)
+      setTimeout(() => {
+        const authService = new AuthService()
+        authService.logout().then(() => {
+          window.location.reload()
+        })
+      }, 1500)
+      return
+    }
+
+    showToast('用户信息已更新')
+    await loadUsers()
+  } catch (err: any) {
+    showToast(err.data?.message || '更新失败', true)
   } finally {
     userLoading.value = false
   }
@@ -175,7 +243,7 @@ onMounted(() => {
             <th>角色</th>
             <th>状态</th>
             <th>创建时间</th>
-            <th style="width: 200px;">操作</th>
+            <th style="width: 230px;">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -203,6 +271,14 @@ onMounted(() => {
             </td>
             <td>
               <div class="action-buttons">
+                <button
+                  class="action-btn-sm"
+                  @click="openEditUserDialog(user)"
+                  title="编辑用户"
+                >
+                  <Icon icon="mdi:pencil" :width="16" :height="16" />
+                </button>
+
                 <button
                   class="action-btn-sm"
                   :class="{ active: user.is_disabled === 1 }"
@@ -339,6 +415,84 @@ onMounted(() => {
             <Icon v-if="userLoading" icon="mdi:loading" :width="16" :height="16" class="rotating" />
             <Icon v-else icon="mdi:check" :width="16" :height="16" />
             <span>{{ userLoading ? '创建中...' : '创建' }}</span>
+          </button>
+        </div>
+      </template>
+    </Dialog>
+
+    <!-- 编辑用户对话框 -->
+    <Dialog
+      :model-value="showEditUserDialog"
+      @update:model-value="showEditUserDialog = $event"
+      title="编辑用户"
+      :max-width="'450px'"
+    >
+      <div class="form-content">
+        <div class="form-row">
+          <label>
+            <Icon icon="mdi:account-outline" :width="16" :height="16" />
+            <span>用户名</span>
+          </label>
+          <input
+            v-model="editUserForm.username"
+            type="text"
+            placeholder="请输入用户名"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="form-row">
+          <label>
+            <Icon icon="mdi:shield-account-outline" :width="16" :height="16" />
+            <span>角色</span>
+          </label>
+          <select
+            v-model="editUserForm.role"
+            :disabled="editingUser?.id === appStore.currentUser?.id"
+          >
+            <option value="user">普通用户</option>
+            <option value="admin">管理员</option>
+          </select>
+          <span v-if="editingUser?.id === appStore.currentUser?.id" class="form-hint">不能修改自己的角色</span>
+        </div>
+
+        <div class="form-row checkbox-row">
+          <label>
+            <input
+              type="checkbox"
+              v-model="editUserForm.is_public"
+            />
+            <Icon icon="mdi:eye-outline" :width="16" :height="16" />
+            <span>公开账户</span>
+          </label>
+        </div>
+
+        <div class="form-row checkbox-row">
+          <label>
+            <input
+              type="checkbox"
+              v-model="editUserForm.is_default"
+            />
+            <Icon icon="mdi:star-outline" :width="16" :height="16" />
+            <span>设为默认用户</span>
+          </label>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="modal-actions">
+          <button class="btn" @click="showEditUserDialog = false">
+            <Icon icon="mdi:close" :width="16" :height="16" />
+            <span>取消</span>
+          </button>
+          <button
+            class="btn btn-primary"
+            @click="handleSaveEditUser"
+            :disabled="userLoading"
+          >
+            <Icon v-if="userLoading" icon="mdi:loading" :width="16" :height="16" class="rotating" />
+            <Icon v-else icon="mdi:check" :width="16" :height="16" />
+            <span>{{ userLoading ? '保存中...' : '保存' }}</span>
           </button>
         </div>
       </template>
@@ -586,6 +740,11 @@ onMounted(() => {
       }
     }
   }
+}
+
+.form-hint {
+  font-size: 12px;
+  color: var(--text-light);
 }
 
 .rotating {

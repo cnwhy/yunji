@@ -12,6 +12,8 @@ export interface CreateUserPayload {
 }
 
 export interface UpdateUserPayload {
+  username?: string
+  role?: 'admin' | 'user'
   is_disabled?: number
   is_public?: number
   is_default?: number
