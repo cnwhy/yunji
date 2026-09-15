@@ -6,7 +6,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, useAttrs, type ImgHTMLAttributes, type StyleValue } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, useAttrs, type ImgHTMLAttributes, type StyleValue } from 'vue';
 import { getDataUrlTextSvg } from '~/utils';
 
 // 禁用透传组件根节点属性（交由内部的 img 元素分别手动绑定）
@@ -172,6 +172,13 @@ const removeEvents = () => {
     }
 };
 
+const syncCachedImageStatus = async () => {
+    await nextTick();
+    if (status.value === 'loading' && realImgRef.value?.complete) {
+        status.value = realImgRef.value.naturalWidth > 0 ? 'success' : 'error';
+    }
+};
+
 const initLazyLoader = () => {
     if (props.lazy && !ready.value) {
         window.addEventListener('scroll', onScrollAndResize);
@@ -183,9 +190,7 @@ const initLazyLoader = () => {
 
 onMounted(() => {
     initLazyLoader();
-    if (status.value === 'loading' && realImgRef.value?.complete) {
-        status.value = realImgRef.value.naturalWidth > 0 ? 'success' : 'error';
-    }
+    syncCachedImageStatus();
 });
 
 onBeforeUnmount(() => {
@@ -199,6 +204,7 @@ watch(
         if (isReady) {
             if (newSrc) {
                 status.value = 'loading';
+                syncCachedImageStatus();
             } else {
                 status.value = 'nosrc';
                 emit('nosrc');

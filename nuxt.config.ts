@@ -5,6 +5,11 @@ export default defineNuxtConfig({
   
   // 启用 SSR
   ssr: true,
+
+  // 开发模式监听所有网卡，允许局域网设备访问
+  devServer: {
+    host: '0.0.0.0'
+  },
   
   // 运行时配置
   runtimeConfig: {

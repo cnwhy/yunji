@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source_tag:
-        description: '要同步的 ghcr.io 镜像标签，多个用英文逗号分隔 (如 latest, v1.0.0)'
+        description: '要同步的 ghcr.io 镜像标签，多个用英文逗号分隔 (如 latest, 1.0.0)'
         required: true
         default: 'latest'
         type: string

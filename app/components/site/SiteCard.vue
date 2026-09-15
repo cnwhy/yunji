@@ -4,8 +4,11 @@ import SiteIcon from './SiteIcon.vue'
 import ContextMenu from '@imengyu/vue3-context-menu'
 import { watch, h } from 'vue'
 import Icon from '~/components/Icon.vue'
+import { useTheme } from '~/composables/useTheme'
 
+const siteRef = ref(null)
 const { showToast } = useToast()
+const { theme } = useTheme();
 
 const props = withDefaults(defineProps<{
   site: Site
@@ -32,6 +35,17 @@ const isPinging = ref(false)
 const pingError = ref<string | null>(null)
 const autoPingTimer = ref<NodeJS.Timeout | null>(null)
 const pingCheckTimer = ref<NodeJS.Timeout | null>(null)
+
+const isMobileDevice = () => {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
+
+  return navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches
+}
+
+const isSorting = () => {
+  let dom = siteRef.value as unknown as HTMLDivElement
+  return dom?.classList.contains('dragging') || false;
+}
 
 // 清除自动ping定时器
 const clearAutoPingTimer = () => {
@@ -272,131 +286,140 @@ const copyEnvUrl = async (envId: string) => {
   }
 }
 
-// 显示右键菜单
-const handleContextMenu = (e: MouseEvent) => {
-  e.preventDefault()
-
-  // 根据当前主题设置菜单主题
-  const currentTheme = document.documentElement.getAttribute('data-theme')
-  const menuTheme = currentTheme === 'dark' ? 'yunji-dark' : 'default'
-
+const showMenu = (e:MouseEvent) => {
+  const menuTheme = theme.value === 'dark' ? 'yunji-dark' : 'default'
   ContextMenu.showContextMenu({
     x: e.x,
     y: e.y,
     theme: menuTheme,
     items: [
-      // 打开和复制链接相关
+    // 打开和复制链接相关
+    {
+      label: '打开',
+      icon: () => h(Icon, { icon: 'mdi:open-in-new' }),
+      onClick: () => handleClick(e as any),
+      disabled: !currentUrl.value
+    },
+    {
+      label: '复制 URL',
+      icon: () => h(Icon, { icon: 'mdi:content-copy' }),
+      onClick: () => copyUrl(),
+      disabled: !currentUrl.value
+    },
+    // 多环境操作（如果有多个环境）
+    ...(props.environments && props.environments.length > 0 ? [
       {
-        label: '打开',
-        icon: () => h(Icon, { icon: 'mdi:open-in-new' }),
-        onClick: () => handleClick(e as any),
-        disabled: !currentUrl.value
+        divided: 'self' as const
       },
       {
-        label: '复制 URL',
-        icon: () => h(Icon, { icon: 'mdi:content-copy' }),
-        onClick: () => copyUrl(),
-        disabled: !currentUrl.value
-      },
-      // 多环境操作（如果有多个环境）
-      ...(props.environments && props.environments.length > 0 ? [
-        {
-          divided: 'self' as const
-        },
-        {
-          label: '其他环境',
-          icon: () => h(Icon, { icon: 'mdi:swap-horizontal' }),
-          disabled: !props.environments!.some(env => env.id !== props.currentEnvId && !!getUrlForEnv(env.id)),
-          children: [
-            ...props.environments!
-              .filter(env => env.id !== props.currentEnvId)
-              .map(env => {
-                const hasUrl = !!getUrlForEnv(env.id)
-                return {
-                  icon: () => h('span', {
-                    class: 'env-color-dot',
-                    style: { '--env-color': env.color } as any
-                  }),
-                  label: () => h('div', { class: 'env-item' }, [
-                    h('span', { class: 'env-name' }, env.name),
-                    h('span', {
-                      class: hasUrl ? 'env-url' : 'env-url-empty'
-                    }, hasUrl ? getUrlForEnv(env.id) : '未配置')
-                  ]),
-                  children: [
-                    {
-                      label: '打开',
-                      icon: () => h(Icon, { icon: 'mdi:open-in-new' }),
-                      onClick: () => openEnvUrl(env.id),
-                      disabled: !hasUrl
-                    },
-                    {
-                      label: '复制 URL',
-                      icon: () => h(Icon, { icon: 'mdi:content-copy' }),
-                      onClick: () => copyEnvUrl(env.id),
-                      disabled: !hasUrl
-                    }
-                  ],
-                  disabled: !hasUrl
-                }
-              })
-          ]
-        }
-      ] : []),
-      // 编辑操作
-      {
-        divided: 'self'
-      },
-      {
-        label: '编辑',
-        icon: () => h(Icon, { icon: 'mdi:pencil' }),
-        onClick: () => emit('edit', props.site.id)
-      },
-      {
-        label: '克隆',
-        icon: () => h(Icon, { icon: 'mdi:content-duplicate' }),
-        onClick: () => emit('clone', props.site)
-      },
-      {
-        label: '删除',
-        icon: () => h(Icon, { icon: 'mdi:close' }),
-        customClass: 'menu-item-danger',
-        onClick: () => emit('delete', props.site.id)
-      },
-      // 分类管理
-      {
-        divided: 'self'
-      },
-      {
-        label: '移动到分类',
-        icon: () => h(Icon, { icon: 'mdi:folder-move' }),
+        label: '其他环境',
+        icon: () => h(Icon, { icon: 'mdi:swap-horizontal' }),
+        disabled: !props.environments!.some(env => env.id !== props.currentEnvId && !!getUrlForEnv(env.id)),
         children: [
-          ...(props.categories || [])
-            .filter(cat => cat.id !== props.site.category_id)
-            .map(cat => ({
-              icon: () => h(Icon, { icon: 'mdi:folder' }),
-              label: cat.name,
-              onClick: () => emit('moveToCategory', props.site.id, cat.id)
-            })),
-          ...(props.site.category_id !== null ? [{
-            icon: () => h(Icon, { icon: 'mdi:folder-outline' }),
-            label: '未分类',
-            onClick: () => emit('moveToCategory', props.site.id, null)
-          }] : [])
+          ...props.environments!
+            .filter(env => env.id !== props.currentEnvId)
+            .map(env => {
+              const hasUrl = !!getUrlForEnv(env.id)
+              return {
+                icon: () => h('span', {
+                  class: 'env-color-dot',
+                  style: { '--env-color': env.color } as any
+                }),
+                label: () => h('div', { class: 'env-item' }, [
+                  h('span', { class: 'env-name' }, env.name),
+                  h('span', {
+                    class: hasUrl ? 'env-url' : 'env-url-empty'
+                  }, hasUrl ? getUrlForEnv(env.id) : '未配置')
+                ]),
+                children: [
+                  {
+                    label: '打开',
+                    icon: () => h(Icon, { icon: 'mdi:open-in-new' }),
+                    onClick: () => openEnvUrl(env.id),
+                    disabled: !hasUrl
+                  },
+                  {
+                    label: '复制 URL',
+                    icon: () => h(Icon, { icon: 'mdi:content-copy' }),
+                    onClick: () => copyEnvUrl(env.id),
+                    disabled: !hasUrl
+                  }
+                ],
+                disabled: !hasUrl
+              }
+            })
         ]
-      },
-      // 工具
-      {
-        divided: 'self'
-      },
-      {
-        label: '检测延迟',
-        icon: () => h(Icon, { icon: 'mdi:speedometer' }),
-        onClick: () => checkPing(),
-        disabled: !currentUrl.value
       }
+    ] : []),
+    // 编辑操作
+    {
+      divided: 'self'
+    },
+    {
+      label: '编辑',
+      icon: () => h(Icon, { icon: 'mdi:pencil' }),
+      onClick: () => emit('edit', props.site.id)
+    },
+    {
+      label: '克隆',
+      icon: () => h(Icon, { icon: 'mdi:content-duplicate' }),
+      onClick: () => emit('clone', props.site)
+    },
+    {
+      label: '删除',
+      icon: () => h(Icon, { icon: 'mdi:close' }),
+      customClass: 'menu-item-danger',
+      onClick: () => emit('delete', props.site.id)
+    },
+    // 分类管理
+    {
+      divided: 'self'
+    },
+    {
+      label: '移动到分类',
+      icon: () => h(Icon, { icon: 'mdi:folder-move' }),
+      children: [
+        ...(props.categories || [])
+          .filter(cat => cat.id !== props.site.category_id)
+          .map(cat => ({
+            icon: () => h(Icon, { icon: 'mdi:folder' }),
+            label: cat.name,
+            onClick: () => emit('moveToCategory', props.site.id, cat.id)
+          })),
+        ...(props.site.category_id !== null ? [{
+          icon: () => h(Icon, { icon: 'mdi:folder-outline' }),
+          label: '未分类',
+          onClick: () => emit('moveToCategory', props.site.id, null)
+        }] : [])
+      ]
+    },
+    // 工具
+    {
+      divided: 'self'
+    },
+    {
+      label: '检测延迟',
+      icon: () => h(Icon, { icon: 'mdi:speedometer' }),
+      onClick: () => checkPing(),
+      disabled: !currentUrl.value
+    }
     ]
   })
+}
+
+// 显示右键菜单
+const handleContextMenu = (e: MouseEvent) => {
+  e.preventDefault()
+  if(!isMobileDevice()){
+    return showMenu(e);
+  }
+  // 移动端延迟弹出菜单，避免和拖拽排序冲突
+  setTimeout(() => {
+    // 拖拽排序时可能同时触发 contextmenu，延迟后通过排序状态 class 放弃显示菜单。
+    if (!isSorting()) {
+      showMenu(e);
+    }
+  }, 500)
 }
 // 组件挂载时安排自动检测
 onMounted(() => {
@@ -439,7 +462,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="site-card" draggable="true" :data-id="site.id" @click="handleClick" @contextmenu="handleContextMenu">
+  <div ref="siteRef" class="site-card" :data-id="site.id" @click="handleClick" @contextmenu="handleContextMenu">
     <SiteIcon :site-name="site.name" :site-icon="site.icon" :site-urls="site.site_urls" :title="site.remark" />
     <div class="site-info">
       <div class="site-name" :title="site.name">{{ site.name }}</div>

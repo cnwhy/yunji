@@ -881,6 +881,7 @@ body {
 }
 
 .site-card {
+  touch-action: pan-y;
   background: var(--bg-card-alpha);
   backdrop-filter: blur(0px);
   border-radius: 12px;

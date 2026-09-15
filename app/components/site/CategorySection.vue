@@ -350,6 +350,9 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
       :ghost-class="'dragging'"
       :group="isSearching ? '' : 'sites'"
       :disabled="isSearching"
+      :delay="200"
+      :delay-on-touch-only="true"
+      :touch-start-threshold="20"
     >
       <template #item="{ element: site }">
         <SiteCard
