@@ -16,6 +16,7 @@ const props = withDefaults(defineProps<{
   environments?: Environment[]
   categories?: Category[]
   viewMode?: 'normal' | 'compact'
+  categoryMenuItems?: any[]
 }>(), {
   viewMode: 'normal'
 })
@@ -306,6 +307,12 @@ const showMenu = (e:MouseEvent) => {
       onClick: () => copyUrl(),
       disabled: !currentUrl.value
     },
+    {
+      label: '检测延迟',
+      icon: () => h(Icon, { icon: 'mdi:speedometer' }),
+      onClick: () => checkPing(),
+      disabled: !currentUrl.value
+    },
     // 多环境操作（如果有多个环境）
     ...(props.environments && props.environments.length > 0 ? [
       {
@@ -393,16 +400,13 @@ const showMenu = (e:MouseEvent) => {
         }] : [])
       ]
     },
-    // 工具
-    {
-      divided: 'self'
-    },
-    {
-      label: '检测延迟',
-      icon: () => h(Icon, { icon: 'mdi:speedometer' }),
-      onClick: () => checkPing(),
-      disabled: !currentUrl.value
-    }
+    ...(props.categoryMenuItems?.length ? [{
+      divided: 'self' as const
+    }, {
+      label: '分类操作',
+      icon: () => h(Icon, { icon: 'mdi:folder-cog' }),
+      children: props.categoryMenuItems
+    }] : [])
     ]
   })
 }

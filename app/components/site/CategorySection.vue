@@ -74,12 +74,32 @@ const toggleTitleBar = () => {
   titleBarVisible.value = !titleBarVisible.value
 }
 
+const categoryMenuItems = computed(() => [
+  {
+    label: '显示标题栏',
+    divided: true,
+    icon: () => h(Icon, { icon: 'mdi:eye' }),
+    onClick: () => toggleTitleBar()
+  },
+  {
+    label: '添加站点',
+    icon: () => h(Icon, { icon: 'mdi:plus' }),
+    onClick: () => handleAddSite(props.categoryId),
+    hidden: props.hideAddButton,
+  },
+  {
+    label: viewMode.value === 'normal' ? '切换到紧凑视图' : '切换到普通视图',
+    icon: () => h(Icon, { icon: viewMode.value === 'normal' ? 'mdi:view-list' : 'mdi:view-grid' }),
+    onClick: () => toggleViewMode()
+  }
+])
+
 // 分类区域的右键菜单（标题栏隐藏时生效）
 const handleCategoryContextMenu = (e: MouseEvent) => {
   // 搜索时禁用右键菜单
   if (props.isSearching) return
   
-  if (titleBarVisible.value) return
+  // if (titleBarVisible.value) return
   // 如果点击来自站点卡片或添加站点卡片，不拦截
   const target = e.target as HTMLElement
   if (target.closest('.site-card') || target.closest('.add-site-card')) {
@@ -96,23 +116,7 @@ const handleCategoryContextMenu = (e: MouseEvent) => {
     y: e.y,
     theme: menuTheme,
     items: [
-      {
-        label: '显示标题栏',
-        divided: true,
-        icon: () => h(Icon, { icon: 'mdi:eye' }),
-        onClick: () => toggleTitleBar()
-      },
-      {
-        label: '添加站点',
-        icon: () => h(Icon, { icon: 'mdi:plus' }),
-        onClick: () => handleAddSite(props.categoryId),
-        hidden: props.hideAddButton,
-      },
-      {
-        label: viewMode.value === 'normal' ? '切换到紧凑视图' : '切换到普通视图',
-        icon: () => h(Icon, { icon: viewMode.value === 'normal' ? 'mdi:view-list' : 'mdi:view-grid' }),
-        onClick: () => toggleViewMode()
-      }
+      ...categoryMenuItems.value
     ]
   })
 }
@@ -361,6 +365,7 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
           :environments="environments"
           :categories="categories"
           :view-mode="viewMode"
+          :category-menu-items="!titleBarVisible ? categoryMenuItems : undefined"
           @edit="handleEditSite"
           @delete="handleDeleteSite"
           @clone="handleCloneSite"
