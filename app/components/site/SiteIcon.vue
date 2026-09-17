@@ -5,6 +5,7 @@ import { watch, ref, computed } from 'vue'
 import { generateLetterIcon } from '~/utils'
 // import { getIcon } from '@iconify/vue';
 
+const RequireBF = false
 
 const props = defineProps<{
   siteName: string
@@ -34,7 +35,7 @@ const parsedIcon = computed(() => {
   }
 
   // 如果是 data URL 处理成普通图片
-  if (icon.startsWith('data:image/')){
+  if (icon.startsWith('data:image/')) {
     // 检查是否是 SVG 格式
     // if (icon.startsWith('data:image/svg+xml')) {
     //   // 提取 SVG 内容（去掉 data:image/svg+xml;base64, 或 data:image/svg+xml, 前缀）
@@ -84,20 +85,19 @@ const parsedIcon = computed(() => {
 })
 
 const letterIcon = computed(() => generateLetterIcon(props.siteName, theme.value))
-const errorIcon = computed(()=> 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgNDggNDgiPjxnIGZpbGw9Im5vbmUiPjxwYXRoIGZpbGw9IiNjM2M0YzciIGQ9Ik00NCAyMy45OTRhMiAyIDAgMCAwLTQgMHptLTIwLTE2YTIgMiAwIDEgMCAwLTR6bTE1IDMySDl2NGgzMHptLTMxLTF2LTMwSDR2MzB6bTMyLTE1djE1aDR2LTE1em0tMzEtMTZoMTV2LTRIOXptMCAzMmExIDEgMCAwIDEtMS0xSDRhNSA1IDAgMCAwIDUgNXptMzAgNGE1IDUgMCAwIDAgNS01aC00YTEgMSAwIDAgMS0xIDF6bS0zMS0zNWExIDEgMCAwIDEgMS0xdi00YTUgNSAwIDAgMC01IDV6Ii8+PHBhdGggc3Ryb2tlPSIjYzNjNGM3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iNCIgZD0ibTYgMzVsMTAuNjkzLTkuODAyYTIgMiAwIDAgMSAyLjY1My0uMDQ0TDMyIDM2bS00LTVsNC43NzMtNC43NzNhMiAyIDAgMCAxIDIuNjE1LS4xODZMNDIgMzFNMzMgN2w4IDhtMC04bC04IDgiLz48L2c+PC9zdmc+')
+const errorIcon =
+  'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgNDggNDgiPjxnIGZpbGw9Im5vbmUiPjxwYXRoIGZpbGw9IiNjM2M0YzciIGQ9Ik00NCAyMy45OTRhMiAyIDAgMCAwLTQgMHptLTIwLTE2YTIgMiAwIDEgMCAwLTR6bTE1IDMySDl2NGgzMHptLTMxLTF2LTMwSDR2MzB6bTMyLTE1djE1aDR2LTE1em0tMzEtMTZoMTV2LTRIOXptMCAzMmExIDEgMCAwIDEtMS0xSDRhNSA1IDAgMCAwIDUgNXptMzAgNGE1IDUgMCAwIDAgNS01aC00YTEgMSAwIDAgMS0xIDF6bS0zMS0zNWExIDEgMCAwIDEgMS0xdi00YTUgNSAwIDAgMC01IDV6Ii8+PHBhdGggc3Ryb2tlPSIjYzNjNGM3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iNCIgZD0ibTYgMzVsMTAuNjkzLTkuODAyYTIgMiAwIDAgMSAyLjY1My0uMDQ0TDMyIDM2bS00LTVsNC43NzMtNC43NzNhMiAyIDAgMCAxIDIuNjE1LS4xODZMNDIgMzFNMzMgN2w4IDhtMC04bC04IDgiLz48L2c+PC9zdmc+'
 
 // const errorIcon = `data:image/svg+xml,` + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 48 48">
 // ${getIcon('icon-park-outline:error-picture')?.body}
 // </svg>`.trim());
 
-
 // 计算最终显示的图标 - 响应式，会根据主题变化而更新
 const displayIcon = ref<string>(props.siteIcon || letterIcon.value)
-const notDefIcon = ref<boolean>(!!props.siteIcon);
+const notDefIcon = ref<boolean>(!!props.siteIcon)
 
 // 异步加载图标的函数
 const loadIconAsync = async () => {
-
   // 如果是 Iconify 图标，不需要异步加载
   if (parsedIcon.value.type === 'iconify') {
     return
@@ -121,38 +121,54 @@ const loadIconAsync = async () => {
     // 优先级2: 如果有 URLs，并发请求，取最快成功的那个，且仅在客户端
     else if (props.siteUrls && props.siteUrls.length > 0 && import.meta.client) {
       // 过滤出有值的 URL
-      const validUrls = props.siteUrls.filter(item => item.url && item.url.trim())
+      const validUrls = props.siteUrls.filter((item) => item.url && item.url.trim())
 
       if (validUrls.length > 0) {
-        // 创建竞态 Promise
-        const racePromises = validUrls.map(({ environment_id, url }) => {
-          return new Promise<{ icon: string; envId: string }>((resolve, reject) => {
-            analyzeIcon(url.trim())
-              .then(icon => {
-                if (icon) {
-                  resolve({ icon, envId: environment_id })
-                } else {
-                  reject(new Error(`${environment_id} 未找到图标`))
-                }
-              })
-              .catch(error => {
-                reject(error)
-              })
+        // 并发获取
+        if (RequireBF) {
+          // 创建竞态 Promise
+          const racePromises = validUrls.map(({ environment_id, url }) => {
+            return new Promise<{ icon: string; envId: string }>((resolve, reject) => {
+              analyzeIcon(url.trim())
+                .then((icon) => {
+                  if (icon) {
+                    resolve({ icon, envId: environment_id })
+                  } else {
+                    reject(new Error(`${environment_id} 未找到图标`))
+                  }
+                })
+                .catch((error) => {
+                  reject(error)
+                })
+            })
           })
-        })
-
-        // 使用 Promise.any 获取第一个成功的结果
-        try {
-          const winner = await Promise.any(racePromises)
-          iconToTry = winner.icon
-          // console.log(`[SiteIcon] 🏆 最快图标来自: ${winner.envId}`)
-        } catch (error) {
-          // console.warn('[SiteIcon] 所有 URL 都未能获取图标')
+          // 使用 Promise.any 获取第一个成功的结果
+          try {
+            const winner = await Promise.any(racePromises)
+            iconToTry = winner.icon
+            // console.log(`[SiteIcon] 🏆 最快图标来自: ${winner.envId}`)
+          } catch (error) {
+            // console.warn('[SiteIcon] 所有 URL 都未能获取图标')
+          }
+        } else {
+          for (let i = 0; i < validUrls.length; i++) {
+            try {
+              let { url } = validUrls[i]!
+              let _icon = await analyzeIcon(url.trim())
+              if (_icon) {
+                await testIconLoad(_icon)
+                await nextTick()
+                displayIcon.value = _icon
+                notDefIcon.value = true
+                return
+              }
+            } catch (e) {
+              continue
+            }
+          }
         }
       }
     }
-
-    // 如果有要尝试的图标，进行预加载测试
     if (iconToTry) {
       await testIconLoad(iconToTry)
       // 如果测试成功，更新显示图标
@@ -172,14 +188,15 @@ const testIconLoad = (iconUrl: string): Promise<void> => {
     const img = new Image()
     img.onload = () => resolve()
     img.onerror = () => reject(new Error('图标加载失败'))
+    img.fetchPriority = 'high'
     img.src = iconUrl
 
     // 设置超时，避免长时间等待
-    setTimeout(() => reject(new Error('图标加载超时')), 5000)
+    // setTimeout(() => reject(new Error("图标加载超时")), 10000); // 请求太多时会导致因等待超时的问正则，暂时去掉
   })
 }
 const _mark = ref(0)
-onMounted(()=>{
+onMounted(() => {
   loadIconAsync()
   // _mark.value = 1;
 })
@@ -203,8 +220,11 @@ watch(
         for (let i = 0; i < newUrls.length; i++) {
           const newUrl = newUrls[i]
           const oldUrl = oldUrls[i]
-          if (newUrl && oldUrl && (newUrl.url !== oldUrl.url ||
-            newUrl.environment_id !== oldUrl.environment_id)) {
+          if (
+            newUrl &&
+            oldUrl &&
+            (newUrl.url !== oldUrl.url || newUrl.environment_id !== oldUrl.environment_id)
+          ) {
             urlsChanged = true
             break
           }
@@ -214,7 +234,7 @@ watch(
       // 一个有值一个没值
       urlsChanged = true
     }
-    
+
     // 只有在真正需要时才重新加载图标
     if (iconChanged || urlsChanged) {
       loadIconAsync()
@@ -229,13 +249,26 @@ watch(
 <template>
   <!-- Iconify 图标 -->
   <div :title="props.title" v-if="parsedIcon.type === 'iconify'" class="site-icon iconify-wrapper">
-    <Icon :icon="parsedIcon.name" :error-icon="true" width="100%" height="100%" :style="{ color: parsedIcon.color || undefined }" />
+    <Icon
+      :icon="parsedIcon.name"
+      :error-icon="true"
+      width="100%"
+      height="100%"
+      :style="{ color: parsedIcon.color || undefined }"
+    />
   </div>
 
   <!-- SVG Data URL - 使用 img 标签渲染（浏览器阻断 <img> 中 SVG 的脚本执行，防止 XSS） -->
 
   <!-- 普通图片（含 SVG data URI） -->
-  <Image :title="props.title" v-else :src="displayIcon" class="site-icon" alt="" :img-placeholder="{ error: errorIcon }" />
+  <Image
+    :title="props.title"
+    v-else
+    :src="displayIcon"
+    class="site-icon"
+    alt=""
+    :img-placeholder="{ error: errorIcon }"
+  />
 </template>
 
 <style scoped lang="scss">
@@ -249,7 +282,6 @@ watch(
 }
 
 .sites-grid.compact & {
-
   /* 紧凑模式下的 Iconify 图标容器 */
   .iconify-wrapper {
     width: 64px;
