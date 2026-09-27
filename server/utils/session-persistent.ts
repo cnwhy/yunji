@@ -15,6 +15,12 @@ const sessionUpdateCache = new Map<string, number>()
 const MIN_UPDATE_INTERVAL = 5 * 60 * 1000
 
 /**
+ * 是否仅在 HTTPS 下发送 Cookie
+ * 生产环境启用 secure，防止会话 Cookie 通过明文 HTTP 传输
+ */
+const COOKIE_SECURE = process.env.NODE_ENV === 'production'
+
+/**
  * Session 数据接口
  */
 export interface SessionData {
@@ -85,7 +91,8 @@ export function createSession(
     httpOnly: true,
     path: '/',
     maxAge: maxAge,
-    sameSite: 'lax'
+    sameSite: 'lax',
+    secure: COOKIE_SECURE
   })
 
   console.log(`[Session] Created session: ${sessionId} for user: ${user.username}`)
@@ -148,7 +155,8 @@ export function verifySession(event: H3Event): AuthUser | null {
       httpOnly: true,
       path: '/',
       maxAge: session.max_age,
-      sameSite: 'lax'
+      sameSite: 'lax',
+      secure: COOKIE_SECURE
     })
     
     console.log(`[Session] Extended session ${sessionId}, new expires at: ${new Date(newExpiresAt).toISOString()}`)

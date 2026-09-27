@@ -106,8 +106,10 @@ export default defineEventHandler(async (event) => {
     values.push(id)
     execute(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, values)
 
-    // 修改用户名或角色后，使该用户的活跃会话失效，强制重新登录以获取最新信息
-    if (username !== undefined || role !== undefined) {
+    // 修改用户名、角色或禁用状态后，使该用户的活跃会话失效
+    // - 用户名/角色变化：强制重新登录以获取最新信息
+    // - 禁用账户：立即踢下线，避免被禁用的用户继续使用既有会话
+    if (username !== undefined || role !== undefined || is_disabled !== undefined) {
       invalidateUserSessions(id)
     }
 

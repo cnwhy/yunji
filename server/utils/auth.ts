@@ -21,7 +21,8 @@ export function requireAuth(event: any): AuthUser {
  */
 export function requireAdmin(event: any): AuthUser {
   const user = requireAuth(event)
-  if (user?.role !== 'admin') {
+  // 必须为已登录状态：匿名公开用户（isLoggedIn=false）即使 role 为 admin 也不授予管理权限
+  if (!user.isLoggedIn || user.role !== 'admin') {
     throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: '需要管理员权限' })
   }
   return user

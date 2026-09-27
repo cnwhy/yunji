@@ -1,6 +1,6 @@
 import { defineEventHandler, createError } from 'h3'
 import { execute, queryOne } from '../../database'
-import { requireAdmin } from '#server/utils'
+import { requireAdmin, invalidateUserSessions } from '#server/utils'
 
 export default defineEventHandler((event) => {
   try {
@@ -29,6 +29,9 @@ export default defineEventHandler((event) => {
 
     // 删除用户
     execute('DELETE FROM users WHERE id = ?', [id])
+
+    // 清除该用户的所有会话，防止已删除用户继续使用既有会话
+    invalidateUserSessions(id)
 
     return { success: true }
   } catch (error: any) {
