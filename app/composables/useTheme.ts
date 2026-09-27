@@ -1,4 +1,6 @@
 const THEME_KEY = 'theme';
+// 客户端提示：由服务端通过 Accept-CH 响应头声明（见 server/middleware/client-hints.ts）
+const COLOR_SCHEME_HINT = 'sec-ch-prefers-color-scheme'
 
 const applyTheme = (newTheme: 'light' | 'dark') => {
   useHead({
@@ -9,26 +11,34 @@ const applyTheme = (newTheme: 'light' | 'dark') => {
 }
 
 export function initTheme() {
-  console.log('[initTheme] initTheme')
   const { theme } = useTheme();
-  let finalTheme: 'light' | 'dark' = 'light'
   const themeCookie = useCookie<'light' | 'dark'>(THEME_KEY, {
     maxAge: 60 * 60 * 24 * 365, // 1年
     path: '/',
     sameSite: 'lax'
   })
-  const savedTheme = themeCookie.value
 
-  if (savedTheme && (savedTheme === 'light' || savedTheme === 'dark')) {
-    finalTheme = savedTheme
-    theme.value = finalTheme
-  } else if (import.meta.client) {
-    console.log('[initTheme] import.meta.client')
-    // 如果 cookie 中没有，检查系统偏好
-    const prefersDark = window?.matchMedia?.('(prefers-color-scheme: dark)')?.matches
-    finalTheme = prefersDark ? 'dark' : 'light'
-    theme.value = finalTheme
+  // 1. 已保存的主题（cookie）优先级最高
+  const savedTheme = themeCookie.value
+  if (savedTheme === 'light' || savedTheme === 'dark') {
+    theme.value = savedTheme
+    return
   }
+
+  // 2. SSR：读取 Sec-CH-Prefers-Color-Scheme 客户端提示，首屏即确定主题，避免闪烁
+  if (import.meta.server) {
+    const headers = useRequestHeaders([COLOR_SCHEME_HINT])
+    const hint = headers[COLOR_SCHEME_HINT]
+    if (hint === 'light' || hint === 'dark') {
+      theme.value = hint
+    }
+    // 没有提示时保持默认（light），交由客户端回退判断，避免在服务端写入错误的 cookie
+    return
+  }
+
+  // 3. 客户端：回退到系统偏好
+  const prefersDark = window?.matchMedia?.('(prefers-color-scheme: dark)')?.matches
+  theme.value = prefersDark ? 'dark' : 'light'
 }
 
 
