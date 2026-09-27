@@ -111,6 +111,8 @@ CREATE TABLE IF NOT EXISTS sessions (
 - 这类用户 `isLoggedIn:false`，但带真实 `userId` 和 `role`，用于 GET 只读展示。
 - 兼容旧 Cookie 的中文乱码：`fixMojibake` 用 latin1→utf8 还原后再查。
 
+> 进阶用法：登录后可切换浏览其他公开空间并切回自己（保持登录），也支持 `/u/<username>` URL 直达公开空间。详见 `docs/PLAN_switch_account.md`。
+
 ## 六、会话失效场景汇总
 
 | 触发 | 位置 | 行为 |

@@ -1,4 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { fileURLToPath } from 'node:url'
+
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   devtools: { enabled: true },
@@ -56,6 +58,17 @@ export default defineNuxtConfig({
           drop_debugger: true  // 移除 debugger
         }
       }
+    }
+  },
+
+  // 路由扩展：/u/<username> 复用首页组件（地址栏保留该 URL）
+  hooks: {
+    'pages:extend'(pages) {
+      pages.push({
+        name: 'public-space',
+        path: '/u/:username',
+        file: fileURLToPath(new URL('./app/pages/index.vue', import.meta.url))
+      })
     }
   }
 })

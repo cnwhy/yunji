@@ -38,7 +38,7 @@ export class AuthService {
   /**
    * 获取当前用户信息
    */
-  async getCurrentUser(): Promise<{ user: User | null }> {
+  async getCurrentUser(): Promise<{ user: User | null; sessionUser: User | null; isViewingAsPublic: boolean }> {
     const res = await this.fetch('/api/auth/me') as any
     return res
   }

@@ -1,10 +1,12 @@
 import { useAppStore } from '~/stores/app'
+import { useToast } from '~/composables/useToast'
 
 // 保持全局状态以实现防重复登录窗口
 const loginPromise = ref<Promise<void> | null>(null)
 
 export const useAuth = () => {
     const appStore = useAppStore()
+    const { showToast } = useToast()
 
     async function openLoginModal() {
         if (loginPromise.value) {
@@ -51,15 +53,30 @@ export const useAuth = () => {
      * @param callback 登录成功后的回调
      */
     const autoOpenLogin = async (callback?: () => Promise<void>) => {
-        if (isAuthenticated.value) return;
+        if (hasSession.value) return;
         return openLoginModal().then(() => callback?.());
     }
 
     /**
-     * 检查用户是否已登录
+     * 是否拥有登录会话（真实登录身份）
+     * 注意：与「当前浏览身份」解耦——查看公开空间时仍为 true
+     */
+    const hasSession = computed(() => {
+        return !!appStore.sessionUser
+    })
+
+    /**
+     * 是否正处于「已登录但浏览公开空间」状态（只读）
+     */
+    const isViewingAsPublic = computed(() => {
+        return appStore.isViewingAsPublic
+    })
+
+    /**
+     * 检查用户是否可进行写/管理操作（已登录且未处于公开浏览模式）
      */
     const isAuthenticated = computed(() => {
-        return !!(appStore.currentUser && appStore.currentUser.isLoggedIn)
+        return hasSession.value && !appStore.isViewingAsPublic
     })
 
     /**
@@ -67,18 +84,33 @@ export const useAuth = () => {
      * @description 是否有用户信息
      */
     const canDisplayData = computed(() => {
-        return appStore.currentUser && appStore.currentUser.id
+        return !!(appStore.currentUser && appStore.currentUser.id)
     })
 
     /**
-     * 获取当前用户信息
+     * 编辑权限守卫：浏览他人公开空间时提示不可编辑
+     * @returns 是否允许继续编辑
+     */
+    const ensureEditable = (): boolean => {
+        if (appStore.isViewingAsPublic) {
+            showToast('正在浏览公开空间，无法编辑，请先返回我的账号', true)
+            return false
+        }
+        return true
+    }
+
+    /**
+     * 获取当前用户信息（当前浏览身份）
      */
     const currentUser = computed(() => appStore.currentUser)
 
     return {
         runAutoLogin,
         autoOpenLogin,
+        hasSession,
         isAuthenticated,
+        isViewingAsPublic,
+        ensureEditable,
         canDisplayData,
         currentUser
     }

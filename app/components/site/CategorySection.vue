@@ -7,7 +7,7 @@ import ContextMenu from '@imengyu/vue3-context-menu'
 import { h, computed } from 'vue'
 import Icon from '~/components/Icon.vue'
 
-const { runAutoLogin, autoOpenLogin } = useAuth()
+const { runAutoLogin, autoOpenLogin, isViewingAsPublic } = useAuth()
 
 const props = defineProps<{
   categoryName: string
@@ -353,7 +353,7 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
       :animation="200"
       :ghost-class="'dragging'"
       :group="isSearching ? '' : 'sites'"
-      :disabled="isSearching"
+      :disabled="isSearching || isViewingAsPublic"
       :delay="200"
       :delay-on-touch-only="true"
       :touch-start-threshold="20"

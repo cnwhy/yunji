@@ -1,4 +1,4 @@
-import { defineEventHandler, readBody } from 'h3'
+import { defineEventHandler, readBody, deleteCookie } from 'h3'
 import { queryOne, verifyPassword } from '#server/database'
 import { createSession } from '#server/utils'
 
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   const user = queryOne<any>('SELECT * FROM users WHERE username = ?', [username])
   
   // 检查用户是否被禁用
-  if (user.is_disabled === 1) {
+  if (user && user.is_disabled === 1) {
     return { error: '该账户已被禁用，请联系管理员' }
   }
 
@@ -42,6 +42,9 @@ export default defineEventHandler(async (event) => {
     is_public: user.is_public || 0,
     is_default: user.is_default || 0
   }, maxAge)
+
+  // 登录后清除公开账号选择，确保落到自己的账号
+  deleteCookie(event, 'public_user_id', { path: '/' })
 
   return {
     success: true,

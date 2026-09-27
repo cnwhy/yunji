@@ -1,101 +1,73 @@
-import { defineEventHandler, getCookie, createError } from 'h3'
-import { queryOne } from '../database'
-import { verifySession, type AuthUser } from '#server/utils'
-
-
+import { defineEventHandler, createError, getRequestHeader, setCookie, deleteCookie } from 'h3'
+import {
+  verifySession,
+  getDefaultPublicUser,
+  getSelectedPublicUser,
+  findValidPublicUserByUsername,
+  type AuthUser
+} from '#server/utils'
 
 /**
- * 获取默认公开用户（用于匿名访问）
- * 优先返回 is_default=1 的用户，否则返回第一个 is_public=1 的用户
+ * 解析本次请求显式指定的公开空间：
+ * 1. SSR 内部请求透传的 `x-view-username` header（来自 /u/<username> 页面）
+ * 2. 页面路径 /u/<username>
+ * 仅接受「公开且未禁用」的用户，因此不会造成越权。
  */
-function getDefaultPublicUser(): AuthUser | null {
-  try {
-    // 先查找默认用户
-    let user = queryOne<any>(
-      'SELECT id, username, role FROM users WHERE is_public = 1 AND is_default = 1 AND is_disabled = 0 LIMIT 1'
-    )
-    
-    // 如果没有默认用户，查找第一个公开用户
-    if (!user) {
-      user = queryOne<any>(
-        'SELECT id, username, role FROM users WHERE is_public = 1 AND is_disabled = 0 ORDER BY created_at ASC LIMIT 1'
-      )
-    }
-    
-    if (!user) {
-      return null
-    }
-    
-    return {
-      userId: user.id,
-      username: user.username,
-      role: user.role,
-      isLoggedIn: false  // 匿名访问，未登录状态
-    }
-  } catch (error) {
-    console.error('[Auth] Failed to get default public user:', error)
-    return null
+function resolveRequestedPublicUser(event: any): AuthUser | null {
+  const headerUsername = getRequestHeader(event, 'x-view-username')
+  if (headerUsername) {
+    const user = findValidPublicUserByUsername(headerUsername)
+    if (user) return user
   }
-}
 
-/**
- * 将 latin1 乱码还原为 UTF-8 原始字符串
- * 用于兼容旧版本未编码的中文用户 ID cookie
- * （旧版本直接把含中文的用户 ID 写入 cookie，浏览器按 UTF-8 字节发送、Node 按 latin1 解码后产生乱码）
- */
-function fixMojibake(str: string): string {
-  try {
-    return Buffer.from(str, 'latin1').toString('utf8')
-  } catch {
-    return str
-  }
-}
-
-/**
- * 获取用户手动选择的公开用户（从 cookie 中获取）
- */
-function getSelectedPublicUser(event: any): AuthUser | null {
-  const selectedPublicUserId = getCookie(event, 'public_user_id')
-  if (selectedPublicUserId) {
-    try {
-      // 先按解码后的 ID 查询
-      let user = queryOne<any>(
-        'SELECT id, username, role FROM users WHERE id = ? AND is_public = 1 AND is_disabled = 0 LIMIT 1',
-        [selectedPublicUserId]
-      )
-      // 兼容旧版本未编码的中文 ID cookie：将 latin1 乱码还原为 UTF-8 后再次查询
-      if (!user && /[^\x00-\x7F]/.test(selectedPublicUserId)) {
-        const fixedUserId = fixMojibake(selectedPublicUserId)
-        user = queryOne<any>(
-          'SELECT id, username, role FROM users WHERE id = ? AND is_public = 1 AND is_disabled = 0 LIMIT 1',
-          [fixedUserId]
-        )
+  const pathname = (event.path || '').split('?')[0]
+  if (pathname.startsWith('/u/')) {
+    const segment = pathname.slice(3)
+    if (segment) {
+      let username = segment
+      try {
+        username = decodeURIComponent(segment)
+      } catch {
+        username = segment
       }
-      if (user) {
-        return {
-          userId: user.id,
-          username: user.username,
-          role: user.role,
-          isLoggedIn: false
-        }
-      }
-    } catch (error) {
-      console.error('[Auth] Failed to get selected public user:', error)
+      const user = findValidPublicUserByUsername(username)
+      if (user) return user
     }
   }
+
   return null
 }
 
 /**
+ * 改写本次请求的 Cookie 头（仅影响当前服务端请求，供 SSR 内部 API 调用透传）
+ */
+function writeRequestCookie(event: any, name: string, value: string | null) {
+  const raw = getRequestHeader(event, 'cookie') || ''
+  const parts = raw.split(';').map(s => s.trim()).filter(Boolean).filter(c => !c.startsWith(`${name}=`))
+  if (value !== null) parts.push(`${name}=${encodeURIComponent(value)}`)
+  if (parts.length) {
+    event.node.req.headers.cookie = parts.join('; ')
+  } else {
+    delete event.node.req.headers.cookie
+  }
+}
+
+/**
  * 全局认证中间件
- * 对所有 /api 路径（除了公开接口）进行认证检查
+ *
+ * 采用「两层身份」模型：
+ * - sessionUser：真实登录身份（由 sessionid cookie 决定），只有它决定能否写/管理/登出
+ * - user：当前浏览身份（effective），可被 /u/<username> 或 public_user_id cookie 覆盖为某个公开账号，
+ *         所有数据接口使用它进行数据隔离；被覆盖时 isLoggedIn=false，天然只读。
+ *
+ * 对所有 /api 路径（除了公开接口）进行认证检查：
  * - GET 请求：允许匿名访问（使用公开用户）
- * - POST/PUT/DELETE 请求：必须登录
+ * - POST/PUT/DELETE/PATCH 请求：必须真实登录且未处于公开浏览模式
  */
 export default defineEventHandler((event) => {
   const url = event.path
   const method = event.method?.toUpperCase() || 'GET'
-  
+
   // 定义公开接口（不需要认证）
   const publicPaths = [
     '/api/auth/login',
@@ -112,14 +84,48 @@ export default defineEventHandler((event) => {
     '/api/backup',
   ]
 
-  let user = verifySession(event)
-  if(!user) {
-    // 优先获取手动选择的公开用户，没有则获取默认公开用户
-    user = getSelectedPublicUser(event) || getDefaultPublicUser()
+  // 根路径 / 始终表示「自己的账号 / 默认公开空间」：忽略并清除公开空间选择，
+  // 避免切换后再次访问根路径仍显示上次选择的公开空间。
+  const pathname = (url || '').split('?')[0]
+  if (pathname === '/') {
+    writeRequestCookie(event, 'public_user_id', null)
+    deleteCookie(event, 'public_user_id', { path: '/' })
   }
 
+  // 1. 真实登录身份
+  const sessionUser = verifySession(event)
+
+  // 2. 解析显式指定的公开空间（URL / SSR header），并持久化到 cookie
+  const requestedPublicUser = resolveRequestedPublicUser(event)
+  if (requestedPublicUser) {
+    setCookie(event, 'public_user_id', requestedPublicUser.userId, {
+      path: '/',
+      maxAge: 30 * 24 * 60 * 60,
+      sameSite: 'lax',
+      httpOnly: false
+    })
+  }
+
+  // 3. 计算当前浏览身份
+  const selectedPublicUser = requestedPublicUser || getSelectedPublicUser(event)
+  let user: AuthUser | null = null
+  let isViewingAsPublic = false
+
+  if (sessionUser) {
+    if (selectedPublicUser) {
+      user = selectedPublicUser
+      isViewingAsPublic = true
+    } else {
+      user = sessionUser
+    }
+  } else {
+    user = selectedPublicUser || getDefaultPublicUser()
+  }
+
+  event.context.sessionUser = sessionUser
   event.context.user = user
-  
+  event.context.isViewingAsPublic = isViewingAsPublic
+
   // 如果是公开接口，跳过认证
   if (publicPaths.some(path => url.startsWith(path))) {
     return
@@ -127,18 +133,18 @@ export default defineEventHandler((event) => {
 
   // 对所有其他 API 请求进行认证检查
   if (url.startsWith('/api/')) {
-    const urlParent = new URL(url, 'http://localhost');
+    const urlParent = new URL(url, 'http://localhost')
 
     console.log('[Auth] Checking auth for', urlParent.pathname, 'method', method)
-    
-    // 如果是私有路径或写操作，必须登录且需要相应权限
+
+    // 如果是私有路径或写操作，必须真实登录且未处于公开浏览模式
     if (privatePaths.includes(urlParent.pathname) || ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
-      if (!user || !user.isLoggedIn) {
+      if (!sessionUser || isViewingAsPublic) {
         throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: '未登录' })
       }
       return
     }
-    
+
     // GET 请求如果没有用户（没有公开用户），返回 401
     if (!user) {
       throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: '未登录' })

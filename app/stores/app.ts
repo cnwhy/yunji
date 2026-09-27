@@ -13,6 +13,8 @@ export const useAppStore = defineStore('app', {
     isLoading: false,
     isInitialLoad: true, // 标记是否为首次加载
     currentUser: null as User | null,
+    sessionUser: null as User | null, // 真实登录身份（与当前浏览身份解耦）
+    isViewingAsPublic: false, // 已登录但正在浏览某个公开空间
     showLoginModal: false, // 控制登录模态框显示
     loginCallback: null as ((error?: any) => void | Promise<void>) | null, // 登录成功后的回调
     publicUsers: [] as Array<{ id: string; username: string; is_default: number }>, // 公开用户列表
@@ -22,6 +24,11 @@ export const useAppStore = defineStore('app', {
     // 获取当前环境的网站
     currentSites: (state) => {
       return state.sites
+    },
+
+    // 可切换浏览的公开用户（排除当前登录用户自己，避免重复项）
+    switchablePublicUsers: (state) => {
+      return state.publicUsers.filter(u => u.id !== state.sessionUser?.id)
     },
 
     // 按分类分组的网站
@@ -121,7 +128,7 @@ export const useAppStore = defineStore('app', {
       const res = await authService.login(username, password, keepLoggedIn)
       
       this.currentUser = res.user
-      // 登录后加载数据
+      // 登录后加载数据（同时会更新 sessionUser / isViewingAsPublic）
       await this.checkAuth()
     },
 
@@ -133,6 +140,8 @@ export const useAppStore = defineStore('app', {
       await authService.logout()
       // 清空所有状态
       this.currentUser = null
+      this.sessionUser = null
+      this.isViewingAsPublic = false
       this.sites = []
       this.categories = []
       this.environments = []
@@ -154,6 +163,8 @@ export const useAppStore = defineStore('app', {
         const authService = new AuthService(fetchFn)
         const res = await authService.getCurrentUser()
         this.currentUser = res.user
+        this.sessionUser = res.sessionUser || null
+        this.isViewingAsPublic = !!res.isViewingAsPublic
         // 只要有用户（已登录或公开用户），就加载数据和设置
         if (this.currentUser) {
           await this.loadData(fetchFn)
@@ -161,6 +172,8 @@ export const useAppStore = defineStore('app', {
       } catch (e: any) {
         // 未登录或会话过期，不加载数据
         this.currentUser = null
+        this.sessionUser = null
+        this.isViewingAsPublic = false
         console.log('[Auth] 未登录，等待用户手动登录')
       }
     },
@@ -180,17 +193,40 @@ export const useAppStore = defineStore('app', {
     },
 
     /**
-     * 切换公开用户
+     * 切换公开用户（写入 cookie，浏览他人公开空间）
      */
     switchPublicUser(userId: string) {
       if (import.meta.client) {
-        // 设置 cookie (有效期 30 天)
         // 用户 ID 可能包含中文等非 ASCII 字符，必须进行 URL 编码，否则服务端解码后无法匹配
         const d = new Date()
         d.setTime(d.getTime() + (30 * 24 * 60 * 60 * 1000))
         document.cookie = `public_user_id=${encodeURIComponent(userId)}; expires=${d.toUTCString()}; path=/`
-        
-        // 刷新认证状态
+        return this.checkAuth()
+      }
+      return Promise.resolve()
+    },
+
+    /**
+     * 按用户名切换公开空间（供 /u/<username> 页面使用）
+     */
+    async switchPublicUserByName(username: string) {
+      if (!import.meta.client) return
+      // 已经在该空间则不重复请求
+      if (this.currentUser?.username === username) return
+      let target = this.publicUsers.find(u => u.username === username)
+      if (!target) {
+        await this.fetchPublicUsers()
+        target = this.publicUsers.find(u => u.username === username)
+      }
+      if (target) return this.switchPublicUser(target.id)
+    },
+
+    /**
+     * 返回自己的账号（清除公开空间选择）
+     */
+    switchToSelf() {
+      if (import.meta.client) {
+        document.cookie = 'public_user_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
         return this.checkAuth()
       }
       return Promise.resolve()

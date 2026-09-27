@@ -10,10 +10,27 @@ const DRAG_SORT_STEP = 100
 
 // 首页 - SSR 数据预加载
 const appStore = useAppStore()
-const { isAuthenticated, canDisplayData } = useAuth()
+const { isAuthenticated, canDisplayData, ensureEditable } = useAuth()
 const { showToast } = useToast()
 const { theme, toggleTheme } = useTheme()
 const { settings: siteSettings } = useSiteSettings()
+
+// /u/<username> 路由：切换到对应公开空间（客户端）
+const route = useRoute()
+watch(
+  () => route.params.username,
+  (username) => {
+    if (username) {
+      appStore.switchPublicUserByName(String(username))
+    }
+  }
+)
+onMounted(() => {
+  const username = route.params.username
+  if (username) {
+    appStore.switchPublicUserByName(String(username))
+  }
+})
 
 // 模态框状态
 const showSiteModal = ref(false)
@@ -160,6 +177,7 @@ const handleEnvChange = (envId: string) => {
 
 // 处理添加网站
 const handleAddSite = (categoryId: string) => {
+  if (!ensureEditable()) return
   editingSiteId.value = null
   preCategoryId.value = categoryId || null
   showSiteModal.value = true
@@ -167,6 +185,7 @@ const handleAddSite = (categoryId: string) => {
 
 // 处理编辑网站
 const handleEditSite = (siteId: string) => {
+  if (!ensureEditable()) return
   editingSiteId.value = siteId
   preCategoryId.value = null
   showSiteModal.value = true
@@ -174,6 +193,7 @@ const handleEditSite = (siteId: string) => {
 
 // 处理删除网站
 const handleDeleteSite = (siteId: string) => {
+  if (!ensureEditable()) return
   deletingSiteId.value = siteId
   showDeleteConfirm.value = true
 }
@@ -197,6 +217,7 @@ const confirmDeleteSite = async () => {
 
 // 处理克隆网站
 const handleCloneSite = (site: typeof appStore.sites[0]) => {
+  if (!ensureEditable()) return
   // 准备克隆数据
   cloneData.value = {
     name: `${site.name} (副本)`,
@@ -217,6 +238,10 @@ const handleCloneSite = (site: typeof appStore.sites[0]) => {
 
 // 处理网站重排序
 const handleReorderSites = async (categoryId: string, reorderedSites: typeof appStore.sites) => {
+  if (!ensureEditable()) {
+    await appStore.refreshData()
+    return
+  }
   try {
     const dataService = new DataService()
 
@@ -253,6 +278,10 @@ const handleDropCrossCategory = async (
   targetCategoryId: string,
   targetSiteId: string
 ) => {
+  if (!ensureEditable()) {
+    await appStore.refreshData()
+    return
+  }
   console.log('[处理跨分类拖拽]', {
     draggedSiteId,
     sourceCategoryId,
@@ -353,6 +382,7 @@ const handleDropCrossCategory = async (
 
 // 处理右键菜单移动到分类
 const handleMoveToCategory = async (siteId: string, targetCategoryId: string | null) => {
+  if (!ensureEditable()) return
   try {
     const dataService = new DataService()
 

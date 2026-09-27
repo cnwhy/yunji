@@ -8,10 +8,19 @@ import { useRequestFetch } from '#app'
 const appStore = useAppStore()
 const route = useRoute()
 
-// SSR：检查登录状态
-if (import.meta.server){
+// SSR：检查登录状态（/u/<username> 时透传 x-view-username，保证首屏即正确身份）
+if (import.meta.server) {
   console.log('[server] layouts ')
-  await appStore.checkAuth(useRequestFetch())
+  const viewUsername = route.params.username as string | undefined
+  let fetchFn: any = useRequestFetch()
+  if (viewUsername) {
+    const base = fetchFn
+    fetchFn = (url: string, opts: any = {}) => base(url, {
+      ...opts,
+      headers: { ...(opts.headers || {}), 'x-view-username': String(viewUsername) }
+    })
+  }
+  await appStore.checkAuth(fetchFn)
 }
 
 onMounted(async () => {

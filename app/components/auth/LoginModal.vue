@@ -99,7 +99,7 @@ watch(() => appStore.showLoginModal, (visible) => {
     password.value = ''
     error.value = ''
     keepLoggedIn.value = false
-    if (appStore.currentUser && !appStore.currentUser.isLoggedIn) {
+    if (!appStore.sessionUser && appStore.currentUser && !appStore.currentUser.isLoggedIn) {
       username.value = appStore.currentUser.username
       isPasswordOnly.value = true
     } else {
