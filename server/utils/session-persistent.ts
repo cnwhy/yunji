@@ -16,9 +16,9 @@ const MIN_UPDATE_INTERVAL = 5 * 60 * 1000
 
 /**
  * 是否仅在 HTTPS 下发送 Cookie
- * 生产环境启用 secure，防止会话 Cookie 通过明文 HTTP 传输
+ * 仅在 COOKIE_SECURE=true 时启用，默认 false 内网应用一般没有 HTTPS
  */
-const COOKIE_SECURE = process.env.NODE_ENV === 'production'
+const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true' 
 
 /**
  * Session 数据接口
