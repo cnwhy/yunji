@@ -1,3 +1,124 @@
+interface PendingRequest {
+  resolve: (value: unknown) => void
+  reject: (error: Error) => void
+  timer: number
+}
+
+interface SharedSocket {
+  socket: WebSocket
+  pending: Map<string, PendingRequest>
+  queue: string[]
+  idleTimer: number | undefined
+}
+
+// 页面级共享连接：同一接口路径的所有请求复用同一条 WebSocket，通过 requestId 多路复用
+const sharedSockets = new Map<string, SharedSocket>()
+
+const REQUEST_TIMEOUT_MS = 15000
+const IDLE_CLOSE_MS = 30000
+
+function armIdleClose(entry: SharedSocket) {
+  if (entry.idleTimer !== undefined) window.clearTimeout(entry.idleTimer)
+  entry.idleTimer = window.setTimeout(() => {
+    entry.idleTimer = undefined
+    if (entry.pending.size === 0 && entry.socket.readyState === WebSocket.OPEN) {
+      entry.socket.close()
+    }
+  }, IDLE_CLOSE_MS)
+}
+
+function settleRequest(entry: SharedSocket, requestId: string, error?: Error, result?: unknown) {
+  const request = entry.pending.get(requestId)
+  if (!request) return
+  entry.pending.delete(requestId)
+  window.clearTimeout(request.timer)
+  if (error) request.reject(error)
+  else request.resolve(result)
+  armIdleClose(entry)
+}
+
+function getSharedSocket(path: string): SharedSocket {
+  const existing = sharedSockets.get(path)
+  if (existing && existing.socket.readyState < WebSocket.CLOSING) {
+    return existing
+  }
+
+  const endpoint = new URL(path, window.location.origin)
+  endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:'
+  const socket = new WebSocket(endpoint)
+  const entry: SharedSocket = { socket, pending: new Map(), queue: [], idleTimer: undefined }
+  sharedSockets.set(path, entry)
+
+  socket.addEventListener('open', () => {
+    const queued = entry.queue
+    entry.queue = []
+    for (const message of queued) socket.send(message)
+  })
+
+  socket.addEventListener('message', (event) => {
+    let response: { requestId?: unknown; ok?: unknown; error?: unknown }
+    try {
+      response = JSON.parse(event.data)
+    } catch {
+      return
+    }
+    if (typeof response.requestId !== 'string') return
+    const error =
+      response.ok === true
+        ? undefined
+        : new Error(typeof response.error === 'string' && response.error ? response.error : '请求失败')
+    settleRequest(entry, response.requestId, error, response)
+  })
+
+  socket.addEventListener('close', () => {
+    if (entry.idleTimer !== undefined) {
+      window.clearTimeout(entry.idleTimer)
+      entry.idleTimer = undefined
+    }
+    entry.queue = []
+    for (const request of entry.pending.values()) {
+      window.clearTimeout(request.timer)
+      request.reject(new Error('WebSocket 连接已关闭'))
+    }
+    entry.pending.clear()
+    // 仅当映射仍指向当前连接时才移除，避免误删重建后的新连接
+    if (sharedSockets.get(path) === entry) {
+      sharedSockets.delete(path)
+    }
+  })
+
+  return entry
+}
+
+function requestViaWebSocket<T>(path: string, payload: Record<string, unknown>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const entry = getSharedSocket(path)
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`
+
+    const timer = window.setTimeout(() => {
+      entry.pending.delete(requestId)
+      reject(new Error('WebSocket 请求超时'))
+      armIdleClose(entry)
+    }, REQUEST_TIMEOUT_MS)
+
+    entry.pending.set(requestId, {
+      resolve: resolve as (value: unknown) => void,
+      reject,
+      timer
+    })
+
+    const message = JSON.stringify({ requestId, ...payload })
+    if (entry.socket.readyState === WebSocket.OPEN) {
+      entry.socket.send(message)
+    } else {
+      // CONNECTING 期间先入队，连接建立后统一发送
+      entry.queue.push(message)
+    }
+
+    armIdleClose(entry)
+  })
+}
+
 /**
  * 自动分析网站图标
  */
@@ -12,6 +133,14 @@ export const useIconAnalyzer = () => {
     return /^[a-z0-9-]+:[a-z0-9-]+(:#?[a-fA-F0-9]{6})?$/.test(iconName)
   }
 
+  function convertIconViaWebSocket(url: string): Promise<{ dataUrl: string; size: number; contentType: string }> {
+    return requestViaWebSocket('/api/icon-to-dataurl/ws', { url })
+  }
+
+  function analyzeIconViaWebSocket(url: string): Promise<{ icon: string | null }> {
+    return requestViaWebSocket('/api/icon-analyzer/ws', { url })
+  }
+
   /**
    * 分析 URL 并获取图标地址
    * @param url 网站 URL
@@ -19,11 +148,16 @@ export const useIconAnalyzer = () => {
    */
   const analyzeIcon = async (url: string): Promise<string | null> => {
     try {
-      const result = await $fetch<{ icon: string | null }>('/api/icon-analyzer', {
-        method: 'POST',
-        body: { url }
-      })
-      
+      let result: { icon: string | null }
+      try {
+        result = await analyzeIconViaWebSocket(url)
+      } catch {
+        result = await $fetch<{ icon: string | null }>('/api/icon-analyzer', {
+          method: 'POST',
+          body: { url }
+        })
+      }
+
       return result.icon
     } catch (error) {
       console.error('分析图标失败:', error)
@@ -46,10 +180,15 @@ export const useIconAnalyzer = () => {
 
     // 普通 URL，调用后端 API
     try {
-      const result = await $fetch<{ dataUrl: string; size: number; contentType: string }>('/api/icon-to-dataurl', {
-        method: 'POST',
-        body: { url: iconUrl }
-      })
+      let result: { dataUrl: string; size: number; contentType: string }
+      try {
+        result = await convertIconViaWebSocket(iconUrl)
+      } catch {
+        result = await $fetch<{ dataUrl: string; size: number; contentType: string }>('/api/icon-to-dataurl', {
+          method: 'POST',
+          body: { url: iconUrl }
+        })
+      }
       
       console.log(`[Icon Converter] 转换成功，大小: ${(result.size / 1024).toFixed(2)} KB`)
       return result.dataUrl

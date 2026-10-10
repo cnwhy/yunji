@@ -70,5 +70,12 @@ export default defineNuxtConfig({
         file: fileURLToPath(new URL('./app/pages/index.vue', import.meta.url))
       })
     }
+  },
+
+  // Nitro：启用 WebSocket 支持（/api/icon-to-dataurl/ws 依赖）
+  nitro: {
+    experimental: {
+      websocket: true
+    }
   }
 })
