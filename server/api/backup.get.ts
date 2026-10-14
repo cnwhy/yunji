@@ -1,45 +1,40 @@
-import { defineEventHandler, createError, sendStream } from 'h3'
+import { defineEventHandler, createError, sendStream, getQuery } from 'h3'
 import fs from 'fs'
 import path from 'path'
-// import { closeDatabase, reinitializeDatabase } from '../database'
+import os from 'os'
 import { requireAdmin } from '#server/utils'
-import { execute } from '../database'
-import { tmpdir } from 'os'; // 导入 os 模块的 tmpdir 方法
-
-
-const backupData = () => {
-  const timestamp = new Date().toISOString().replace(/[:.\-]/g, '');
-  const backupFileName = `backup-${timestamp}.db`;
-  const backupFilePath = path.join(tmpdir(), backupFileName);
-  execute(`VACUUM INTO ?`, [backupFilePath]);
-  console.log(`[Backup] Created backup file: ${backupFilePath}`)
-  return backupFilePath;
-}
-
+import { dialect, vacuumIntoBackup } from '#server/db/client'
+import { exportAllData } from '#server/db/repositories/backup'
 
 export default defineEventHandler(async (event) => {
   requireAdmin(event)
   try {
-    // 验证管理员权限(中间件已验证登录,这里只验证角色)
+    const timestamp = new Date().toISOString().replace(/[:.\-]/g, '')
+    const wantJson = getQuery(event).format === 'json' || dialect === 'postgres'
 
-    // const dbPath = path.join(process.cwd(), 'data', 'navigation.db')
-    const tempDbPath = backupData();
-    const filename = path.parse(tempDbPath).name
-    // console.log(path.parse(tempDbPath))
-    // 设置响应头
+    if (wantJson) {
+      // JSON 备份（Postgres 模式默认；任意模式可通过 ?format=json 指定，用于跨数据库迁移）
+      const data = await exportAllData()
+      event.node.res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      event.node.res.setHeader('Content-Disposition', `attachment; filename="backup-${timestamp}.json"`)
+      return JSON.stringify(data, null, 2)
+    }
+
+    // SQLite 文件备份（VACUUM INTO 快照）
+    const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'yunji-backup-'))
+    const backupFilePath = path.join(backupDir, `backup-${timestamp}.db`)
+    vacuumIntoBackup(backupFilePath)
+    console.log(`[Backup] Created backup file: ${backupFilePath}`)
+
     event.node.res.setHeader('Content-Type', 'application/octet-stream')
-    event.node.res.setHeader('Content-Disposition', `attachment; filename="${filename}.db"`)
-    event.node.res.setHeader('Content-Length', fs.statSync(tempDbPath).size.toString())
-    
-    // 创建可读流并发送
-    const fileStream = fs.createReadStream(tempDbPath)
-    
-    // const cleanup = () => {
-    //   console.log(`[Backup] Reinitializing database...`)
-    // }
-    // fileStream.on('end', cleanup)
-    // fileStream.on('error', cleanup)
-    
+    event.node.res.setHeader('Content-Disposition', `attachment; filename="backup-${timestamp}.db"`)
+    event.node.res.setHeader('Content-Length', fs.statSync(backupFilePath).size.toString())
+
+    const fileStream = fs.createReadStream(backupFilePath)
+    fileStream.on('close', () => {
+      try { fs.rmSync(backupDir, { recursive: true, force: true }) } catch {}
+    })
+
     return sendStream(event, fileStream)
   } catch (error: any) {
     throw createError({

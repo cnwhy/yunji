@@ -1,6 +1,6 @@
 /**
  * Session 清理定时任务
- * 
+ *
  * 这个模块提供定期清理过期 Sessions 的功能
  * 可以在服务器启动时初始化
  */
@@ -19,25 +19,22 @@ export function startSessionCleanup(intervalMinutes: number = 60): void {
     clearInterval(cleanupInterval)
   }
 
-  const intervalMs = intervalMinutes * 60 * 1000
-  
   console.log(`[Session Cleanup] Starting cleanup task, interval: ${intervalMinutes} minutes`)
-  
+
   // 立即执行一次清理
   performCleanup()
-  
-  // 设置定时任务
-  cleanupInterval = setInterval(performCleanup, intervalMs)
+
+  cleanupInterval = setInterval(performCleanup, intervalMinutes * 60 * 1000)
 }
 
 /**
  * 执行清理操作
  */
-function performCleanup(): void {
+async function performCleanup(): Promise<void> {
   try {
-    const cleanedCount = cleanupExpiredSessions()
-    const activeCount = getActiveSessionCount()
-    
+    const cleanedCount = await cleanupExpiredSessions()
+    const activeCount = await getActiveSessionCount()
+
     console.log(`[Session Cleanup] Cleaned: ${cleanedCount}, Active sessions: ${activeCount}`)
   } catch (error) {
     console.error('[Session Cleanup] Error during cleanup:', error)
@@ -58,19 +55,19 @@ export function stopSessionCleanup(): void {
 /**
  * 手动触发一次清理
  */
-export function manualCleanup(): { cleaned: number; active: number } {
-  const cleaned = cleanupExpiredSessions()
-  const active = getActiveSessionCount()
-  
+export async function manualCleanup(): Promise<{ cleaned: number; active: number }> {
+  const cleaned = await cleanupExpiredSessions()
+  const active = await getActiveSessionCount()
+
   console.log(`[Session Cleanup] Manual cleanup - Cleaned: ${cleaned}, Active: ${active}`)
-  
+
   return { cleaned, active }
 }
 
 // 导出当前状态
-export function getCleanupStatus(): { isRunning: boolean; activeSessions: number } {
+export async function getCleanupStatus(): Promise<{ isRunning: boolean; activeSessions: number }> {
   return {
     isRunning: cleanupInterval !== null,
-    activeSessions: getActiveSessionCount()
+    activeSessions: await getActiveSessionCount()
   }
 }

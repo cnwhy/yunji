@@ -23,6 +23,17 @@ async function handleBackup() {
   }
 }
 
+// 导出 JSON 备份（跨数据库迁移用，如迁移到 Supabase/Postgres）
+async function handleJsonBackup() {
+  try {
+    const timestamp = Date.now()
+    window.open(`/api/backup?t=${timestamp}&format=json`, '_blank')
+    showToast('JSON 备份已开始下载')
+  } catch (err: any) {
+    showToast(err.message || '备份失败', true)
+  }
+}
+
 // 恢复数据库
 async function handleRestore(event: Event) {
   const target = event.target as HTMLInputElement
@@ -31,8 +42,8 @@ async function handleRestore(event: Event) {
   if (!file) return
 
   // 验证文件类型
-  if (!file.name.endsWith('.db')) {
-    showToast('请选择.db数据库文件', true)
+  if (!/\.(db|json)$/i.test(file.name)) {
+    showToast('请选择 .db 或 .json 备份文件', true)
     return
   }
 
@@ -98,6 +109,10 @@ async function confirmRestore() {
         <Icon icon="mdi:download" :width="18" :height="18" />
         <span>下载备份</span>
       </button>
+      <button class="btn backup-btn json-backup-btn" @click="handleJsonBackup">
+        <Icon icon="mdi:code-json" :width="18" :height="18" />
+        <span>导出 JSON 备份（迁移用）</span>
+      </button>
     </div>
 
     <div class="backup-card restore-card">
@@ -115,7 +130,7 @@ async function confirmRestore() {
       <input
         ref="backupFileInput"
         type="file"
-        accept=".db"
+        accept=".db,.json"
         class="file-input-hidden"
         @change="handleRestore"
       />
@@ -196,6 +211,10 @@ async function confirmRestore() {
   width: 100%;
   justify-content: center;
   padding: 12px;
+}
+
+.json-backup-btn {
+  margin-top: 8px;
 }
 
 .restore-card {

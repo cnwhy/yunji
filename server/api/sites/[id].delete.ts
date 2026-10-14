@@ -1,5 +1,5 @@
 import { defineEventHandler, createError } from 'h3'
-import { execute } from '../../database'
+import { deleteSite } from '#server/db/repositories/sites'
 import { requireAuth } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
@@ -8,13 +8,9 @@ export default defineEventHandler(async (event) => {
 
     const id = event.context.params?.id
     if (!id) throw new Error('缺少 ID')
-    
-    // 先删除关联的 URL
-    execute('DELETE FROM site_urls WHERE site_id = ? AND user_id = ?', [id, user.userId])
-    
-    // 再删除网站
-    execute('DELETE FROM sites WHERE id = ? AND user_id = ?', [id, user.userId])
-    
+
+    await deleteSite(id, user.userId)
+
     return { success: true }
   } catch (error: any) {
     throw createError({

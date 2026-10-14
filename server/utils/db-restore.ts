@@ -1,7 +1,8 @@
 import fs from 'fs'
 import path from 'path'
 import Database from 'better-sqlite3'
-import { closeDatabase, reinitializeDatabase } from '#server/database'
+import { closeMainDb, reinitializeMainDb, MAIN_DB_PATH, dialect } from '#server/db/client'
+import { validateBackupData, type BackupFile } from '#server/db/repositories/backup'
 import { H3Event, readRawBody, createError, type EventHandlerRequest } from 'h3'
 
 export interface ValidateResult {
@@ -14,7 +15,73 @@ export interface ReplaceResult {
     backupPath: string
 }
 
-// 验证上传的数据库文件
+export type BackupFormat = 'sqlite' | 'json'
+
+/** 备份文件数据（SQLite 原始文件 或 已解析的 JSON 备份） */
+export interface ParsedBackup {
+    format: BackupFormat
+    /** SQLite 临时文件路径 */
+    tempPath?: string
+    /** JSON 解析结果 */
+    json?: BackupFile
+    userCount: number
+}
+
+/**
+ * 探测上传文件是 SQLite 数据库还是 JSON 备份
+ */
+export function detectBackupFormat(filePath: string): BackupFormat | null {
+    const fd = fs.openSync(filePath, 'r')
+    try {
+        const buffer = Buffer.alloc(64)
+        const bytesRead = fs.readSync(fd, buffer, 0, 64, 0)
+        const head = buffer.subarray(0, bytesRead)
+        if (head.subarray(0, 16).toString('latin1') === 'SQLite format 3\u0000') {
+            return 'sqlite'
+        }
+        const text = head.toString('utf8').trimStart()
+        if (text.startsWith('{')) {
+            return 'json'
+        }
+        return null
+    } finally {
+        fs.closeSync(fd)
+    }
+}
+
+/** 解析并校验上传的备份文件（SQLite 或 JSON） */
+export function parseBackupFile(tempPath: string): { valid: true; backup: ParsedBackup } | { valid: false; error: string } {
+    const format = detectBackupFormat(tempPath)
+    if (!format) {
+        return { valid: false, error: '无法识别的备份文件格式（仅支持 .db 或 JSON 备份）' }
+    }
+
+    if (format === 'sqlite') {
+        if (dialect !== 'sqlite') {
+            return { valid: false, error: 'Postgres 模式不支持 .db 文件恢复，请使用 JSON 备份' }
+        }
+        const validation = validateDatabaseFile(tempPath, true)
+        if (!validation.valid) {
+            return { valid: false, error: validation.error || '数据库文件无效' }
+        }
+        return { valid: true, backup: { format, tempPath, userCount: validation.userCount || 0 } }
+    }
+
+    // JSON 备份
+    let parsed: unknown
+    try {
+        parsed = JSON.parse(fs.readFileSync(tempPath, 'utf8'))
+    } catch (error: any) {
+        return { valid: false, error: `JSON 解析失败: ${error.message}` }
+    }
+    const validation = validateBackupData(parsed)
+    if (!validation.valid) {
+        return { valid: false, error: validation.error || 'JSON 备份文件无效' }
+    }
+    return { valid: true, backup: { format, json: parsed as BackupFile, userCount: validation.userCount || 0 } }
+}
+
+// 验证上传的数据库文件（SQLite 专用）
 export function validateDatabaseFile(
     tempPath: string,
     checkUserData = false
@@ -55,12 +122,15 @@ export function validateDatabaseFile(
     }
 }
 
-// 替换数据库文件（备份旧库 → 关闭连接 → 替换 → 重连）
+// 替换数据库文件（备份旧库 → 关闭连接 → 替换 → 重连），仅 SQLite 模式
 export function replaceDatabaseFile(
     tempPath: string,
     options?: { cleanupWal?: boolean; waitMs?: number }
 ): ReplaceResult {
-    const dbPath = path.join(process.cwd(), 'data', 'navigation.db')
+    if (dialect !== 'sqlite') {
+        throw new Error('Postgres 模式不支持文件替换，请使用 JSON 备份恢复')
+    }
+    const dbPath = MAIN_DB_PATH
     const backupPath = `${dbPath}.backup-${Date.now()}`
     const { cleanupWal = false, waitMs = 300 } = options || {}
 
@@ -70,11 +140,10 @@ export function replaceDatabaseFile(
     }
 
     // 关闭数据库连接
-    closeDatabase()
+    closeMainDb()
 
     // 等待确保连接完全关闭
     if (waitMs > 0) {
-        // Use a dummy sleep approach
         const start = Date.now()
         while (Date.now() - start < waitMs) {
             // busy wait
@@ -93,18 +162,16 @@ export function replaceDatabaseFile(
     // 将验证过的临时文件移动为正式数据库文件
     fs.renameSync(tempPath, dbPath)
 
-    // 重新初始化数据库连接
-    reinitializeDatabase()
-
     return { backupPath }
 }
 
 // 清理残留的临时文件
 export function cleanupTempFiles() {
     try {
-        const dataDir = path.join(process.cwd(), 'data')
+        const dataDir = path.dirname(MAIN_DB_PATH)
+        const prefix = path.basename(MAIN_DB_PATH)
         const tempFiles = fs.readdirSync(dataDir)
-            .filter(f => f.startsWith('navigation.db.temp-'))
+            .filter(f => f.startsWith(`${prefix}.temp-`))
         tempFiles.forEach(f => {
             try {
                 fs.unlinkSync(path.join(dataDir, f))
@@ -124,15 +191,10 @@ export async function saveDataToTemp(event: H3Event<EventHandlerRequest>) {
         throw createError({ statusCode: 400, message: '没有接收到文件数据' })
     }
 
-    // // 限制文件大小 (100MB)
-    // if (body.length > 100 * 1024 * 1024) {
-    //     throw createError({ statusCode: 400, message: '文件大小超过限制（最大 100MB）' })
-    // }
+    const tempPath = `${MAIN_DB_PATH}.temp-${Date.now()}`
 
-    const dbPath = path.join(process.cwd(), 'data', 'navigation.db')
-    const tempPath = `${dbPath}.temp-${Date.now()}`
-
-    // 写入临时文件并验证（含用户表和数据检查）
+    // 写入临时文件并验证
+    fs.mkdirSync(path.dirname(tempPath), { recursive: true })
     fs.writeFileSync(tempPath, body)
     return tempPath;
 }

@@ -13,10 +13,10 @@ import {
  * 2. 页面路径 /u/<username>
  * 仅接受「公开且未禁用」的用户，因此不会造成越权。
  */
-function resolveRequestedPublicUser(event: any): AuthUser | null {
+async function resolveRequestedPublicUser(event: any): Promise<AuthUser | null> {
   const headerUsername = getRequestHeader(event, 'x-view-username')
   if (headerUsername) {
-    const user = findValidPublicUserByUsername(headerUsername)
+    const user = await findValidPublicUserByUsername(headerUsername)
     if (user) return user
   }
 
@@ -30,7 +30,7 @@ function resolveRequestedPublicUser(event: any): AuthUser | null {
       } catch {
         username = segment
       }
-      const user = findValidPublicUserByUsername(username)
+      const user = await findValidPublicUserByUsername(username)
       if (user) return user
     }
   }
@@ -64,7 +64,7 @@ function writeRequestCookie(event: any, name: string, value: string | null) {
  * - GET 请求：允许匿名访问（使用公开用户）
  * - POST/PUT/DELETE/PATCH 请求：必须真实登录且未处于公开浏览模式
  */
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const url = event.path
   const method = event.method?.toUpperCase() || 'GET'
 
@@ -93,10 +93,10 @@ export default defineEventHandler((event) => {
   }
 
   // 1. 真实登录身份
-  const sessionUser = verifySession(event)
+  const sessionUser = await verifySession(event)
 
   // 2. 解析显式指定的公开空间（URL / SSR header），并持久化到 cookie
-  const requestedPublicUser = resolveRequestedPublicUser(event)
+  const requestedPublicUser = await resolveRequestedPublicUser(event)
   if (requestedPublicUser) {
     setCookie(event, 'public_user_id', requestedPublicUser.userId, {
       path: '/',
@@ -107,7 +107,7 @@ export default defineEventHandler((event) => {
   }
 
   // 3. 计算当前浏览身份
-  const selectedPublicUser = requestedPublicUser || getSelectedPublicUser(event)
+  const selectedPublicUser = requestedPublicUser || (await getSelectedPublicUser(event))
   let user: AuthUser | null = null
   let isViewingAsPublic = false
 
@@ -119,7 +119,7 @@ export default defineEventHandler((event) => {
       user = sessionUser
     }
   } else {
-    user = selectedPublicUser || getDefaultPublicUser()
+    user = selectedPublicUser || (await getDefaultPublicUser())
   }
 
   event.context.sessionUser = sessionUser

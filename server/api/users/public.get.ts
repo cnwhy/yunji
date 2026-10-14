@@ -1,16 +1,10 @@
 import { defineEventHandler, createError } from 'h3'
-import { queryAll } from '../../database'
+import { listPublicUsers } from '#server/db/repositories/users'
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async () => {
   try {
     // 获取所有启用的公开用户（按是否默认降序排列，再按创建时间升序排列）
-    const users = queryAll(`
-      SELECT id, username, is_default
-      FROM users
-      WHERE is_public = 1 AND is_disabled = 0
-      ORDER BY is_default DESC, created_at ASC
-    `)
-
+    const users = await listPublicUsers()
     return { users }
   } catch (error: any) {
     throw createError({

@@ -331,7 +331,7 @@ const passwordStrength = computed(() => {
 
         <!-- 导入备份 -->
         <div v-else class="import-section">
-          <p class="import-desc">上传之前备份的数据库文件（.db 格式），系统将恢复所有数据</p>
+          <p class="import-desc">上传之前备份的文件（.db 数据库或 .json 备份），系统将恢复所有数据</p>
 
           <div
             class="upload-zone"
@@ -344,7 +344,7 @@ const passwordStrength = computed(() => {
             <template v-if="!importFile">
               <Icon icon="mdi:cloud-upload-outline" :width="48" :height="48" class="upload-icon" />
               <p class="upload-text">拖拽文件到此处，或点击选择文件</p>
-              <p class="upload-hint">支持 .db 格式的备份文件</p>
+              <p class="upload-hint">支持 .db、.json 格式的备份文件</p>
             </template>
             <template v-else>
               <Icon icon="mdi:file-database-outline" :width="40" :height="40" class="file-icon" />
@@ -361,7 +361,7 @@ const passwordStrength = computed(() => {
           <input
             ref="fileInputRef"
             type="file"
-            accept=".db,.sqlite,.sqlite3"
+            accept=".db,.sqlite,.sqlite3,.json"
             @change="handleFileSelect"
             style="display: none"
           />

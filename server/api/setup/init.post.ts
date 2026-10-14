@@ -1,6 +1,15 @@
 import { defineEventHandler, readBody } from 'h3'
-import { queryOne, execute, hashPassword, transaction } from '#server/database'
+import { runInTransaction } from '#server/db/client'
+import {
+  countUsers,
+  createUser,
+  adoptOrphanData,
+  getUserByUsername
+} from '#server/db/repositories/users'
+import { countEnvironments, createEnvironment } from '#server/db/repositories/environments'
+import { countCategories, createCategory } from '#server/db/repositories/categories'
 import { createSession } from '#server/utils'
+import { hashPassword } from '#server/utils/password'
 import crypto from 'crypto'
 
 export default defineEventHandler(async (event) => {
@@ -23,44 +32,39 @@ export default defineEventHandler(async (event) => {
   }
 
   // 检查是否已初始化（防止重复初始化）
-  const userCount = queryOne<{ count: number }>('SELECT COUNT(*) as count FROM users')?.count || 0
-  if (userCount > 0) {
+  if ((await countUsers()) > 0) {
     return { error: '系统已初始化，不能重复操作' }
   }
 
   try {
+    const adminId = crypto.randomUUID()
+    const passwordHash = hashPassword(password)
+
     // 在事务中执行初始化
-    transaction(() => {
+    await runInTransaction(async (tx) => {
       // 创建管理员用户
-      const adminId = crypto.randomUUID()
-      const passwordHash = hashPassword(password)
-      execute(
-        'INSERT INTO users (id, username, password_hash, role) VALUES (?, ?, ?, ?)',
-        [adminId, username.trim(), passwordHash, 'admin']
+      await createUser(
+        { id: adminId, username: username.trim(), password_hash: passwordHash, role: 'admin' },
+        tx
       )
 
       // 将旧数据（user_id 为 NULL）归到新创建的管理员名下
       // 这样旧版本数据库中的已有数据在初始化后也能被新管理员访问
-      execute('UPDATE categories SET user_id = ? WHERE user_id IS NULL', [adminId])
-      execute('UPDATE environments SET user_id = ? WHERE user_id IS NULL', [adminId])
-      execute('UPDATE sites SET user_id = ? WHERE user_id IS NULL', [adminId])
-      execute('UPDATE site_urls SET user_id = ? WHERE user_id IS NULL', [adminId])
-
-      // 检查是否有旧的环境/分类数据
-      const existingEnvCount = queryOne<{ count: number }>('SELECT COUNT(*) as count FROM environments')?.count || 0
-      const existingCatCount = queryOne<{ count: number }>('SELECT COUNT(*) as count FROM categories')?.count || 0
+      await adoptOrphanData(adminId, tx)
 
       // 只有在没有旧数据时才创建默认环境和分类
+      const [existingEnvCount, existingCatCount] = await Promise.all([
+        countEnvironments(tx),
+        countCategories(tx)
+      ])
+
       if (existingEnvCount === 0) {
         const environments = [
           { id: crypto.randomUUID(), name: '内网', color: '#10b981', sort_order: 100 },
           { id: crypto.randomUUID(), name: '外网', color: '#f59e0b', sort_order: 200 }
         ]
         for (const env of environments) {
-          execute(
-            'INSERT INTO environments (id, name, color, sort_order, user_id) VALUES (?, ?, ?, ?, ?)',
-            [env.id, env.name, env.color, env.sort_order, adminId]
-          )
+          await createEnvironment({ ...env, user_id: adminId }, tx)
         }
       }
 
@@ -71,13 +75,10 @@ export default defineEventHandler(async (event) => {
           { id: crypto.randomUUID(), name: '文档资料', sort_order: 300 }
         ]
         for (const cat of categories) {
-          execute(
-            'INSERT INTO categories (id, name, sort_order, user_id) VALUES (?, ?, ?, ?)',
-            [cat.id, cat.name, cat.sort_order, adminId]
-          )
+          await createCategory({ ...cat, user_id: adminId }, tx)
         }
       }
-    })()
+    })
 
     // 初始化成功后自动登录
     const isDev = process.env.NODE_ENV === 'development'
@@ -85,13 +86,13 @@ export default defineEventHandler(async (event) => {
     const maxAge = 30 * 24 * 60 * 60 // 保持登录30天
 
     // 重新获取用户信息
-    const admin = queryOne<any>('SELECT id, username, role FROM users WHERE username = ?', [username.trim()])
+    const admin = await getUserByUsername(username.trim())
 
     if (admin) {
-      createSession(event, {
+      await createSession(event, {
         id: admin.id,
         username: admin.username,
-        role: admin.role
+        role: admin.role as 'admin' | 'user'
       }, maxAge)
     }
 

@@ -1,8 +1,8 @@
 import { defineEventHandler, createError } from 'h3'
-import { execute, queryOne } from '../../database'
+import { getUserById, deleteUser } from '#server/db/repositories/users'
 import { requireAdmin, invalidateUserSessions } from '#server/utils'
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   try {
     // 验证管理员权限
     const admin = requireAdmin(event)
@@ -19,7 +19,7 @@ export default defineEventHandler((event) => {
     }
 
     // 检查用户是否存在
-    const user = queryOne('SELECT id FROM users WHERE id = ?', [id])
+    const user = await getUserById(id)
     if (!user) {
       throw createError({
         statusCode: 404,
@@ -28,10 +28,10 @@ export default defineEventHandler((event) => {
     }
 
     // 删除用户
-    execute('DELETE FROM users WHERE id = ?', [id])
+    await deleteUser(id)
 
     // 清除该用户的所有会话，防止已删除用户继续使用既有会话
-    invalidateUserSessions(id)
+    await invalidateUserSessions(id)
 
     return { success: true }
   } catch (error: any) {

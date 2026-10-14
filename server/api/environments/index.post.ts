@@ -1,5 +1,5 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-import { execute } from '../../database'
+import { createEnvironment } from '#server/db/repositories/environments'
 import { requireAuth } from '#server/utils'
 import crypto from 'crypto'
 
@@ -9,11 +9,11 @@ export default defineEventHandler(async (event) => {
 
     const body = await readBody(event)
     const { name, color, sort_order } = body
-    
+
     const id = crypto.randomUUID()
-    
-    execute('INSERT INTO environments (id, name, color, sort_order, user_id) VALUES (?, ?, ?, ?, ?)', [id, name, color, sort_order, user.userId])
-    
+
+    await createEnvironment({ id, name, color, sort_order, user_id: user.userId })
+
     return { id }
   } catch (error: any) {
     throw createError({

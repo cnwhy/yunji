@@ -1,5 +1,6 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-import { execute, queryOne, hashPassword, verifyPassword } from '#server/database'
+import { getUserById, updatePasswordHash } from '#server/db/repositories/users'
+import { hashPassword, verifyPassword } from '#server/utils/password'
 import { requireAuth } from '#server/utils'
 import { invalidateUserSessions } from '#server/utils/session-persistent'
 
@@ -12,7 +13,7 @@ export default defineEventHandler(async (event) => {
     if (!id) throw new Error('缺少用户 ID')
 
     // 检查用户是否存在
-    const user = queryOne('SELECT id, username FROM users WHERE id = ?', [id])
+    const user = await getUserById(id)
     if (!user) {
       throw createError({
         statusCode: 404,
@@ -47,9 +48,7 @@ export default defineEventHandler(async (event) => {
         })
       }
 
-      // 获取用户的密码哈希进行验证
-      const userData = queryOne('SELECT password_hash FROM users WHERE id = ?', [id])
-      if (!userData || !verifyPassword(oldPassword, userData.password_hash)) {
+      if (!verifyPassword(oldPassword, user.password_hash)) {
         throw createError({
           statusCode: 401,
           message: '当前密码不正确'
@@ -59,12 +58,12 @@ export default defineEventHandler(async (event) => {
 
     // 更新密码
     const newPasswordHash = hashPassword(newPassword)
-    execute('UPDATE users SET password_hash = ? WHERE id = ?', [newPasswordHash, id])
+    await updatePasswordHash(id, newPasswordHash)
 
     // 清除该用户的所有 session，强制重新登录
-    invalidateUserSessions(id)
+    await invalidateUserSessions(id)
 
-    return { 
+    return {
       success: true,
       message: '密码修改成功，请重新登录'
     }

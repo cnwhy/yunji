@@ -19,7 +19,6 @@
     "postinstall": "nuxt prepare",
     "prebuild": "node scripts/generate-bg-images.mjs",
     "generate-bg-images": "node scripts/generate-bg-images.mjs",
-    "init-db": "node init-db.mjs",
     "test-db": "node test-db.mjs",
     "docker:build": "docker compose build",
     "docker:up": "docker compose up -d",
@@ -36,8 +35,10 @@
     "@imengyu/vue3-context-menu": "^1.5.4",
     "@pinia/nuxt": "^0.11.3",
     "better-sqlite3": "^12.9.0",
+    "drizzle-orm": "^0.45.4",
     "nuxt": "^4.4.2",
     "pinia": "^3.0.4",
+    "postgres": "^3.4.9",
     "reka-ui": "^2.9.6",
     "undici": "^8.3.0",
     "vuedraggable": "^4.1.0"

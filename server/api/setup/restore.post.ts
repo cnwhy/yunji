@@ -1,55 +1,55 @@
-import { defineEventHandler, readRawBody, createError } from 'h3'
+import { defineEventHandler, createError } from 'h3'
 import fs from 'fs'
-import path from 'path'
-import { initializeDb, isDbFileExists, isDbInitialized, queryOne } from '#server/database'
+import { isDbInitialized } from '#server/db/client'
+import { importBackupData } from '#server/db/repositories/backup'
+import { getFirstAdmin } from '#server/db/repositories/users'
 import {
-    validateDatabaseFile, replaceDatabaseFile, cleanupTempFiles, saveDataToTemp
+    replaceDatabaseFile, cleanupTempFiles, saveDataToTemp, parseBackupFile
 } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
     try {
         // 检查系统是否已初始化，防止未授权覆盖数据库
-        if (isDbInitialized()) {
+        if (await isDbInitialized()) {
             throw createError({
                 statusCode: 403,
                 message: '系统已初始化，不能通过引导页导入，请使用管理员登录后在系统管理中导入'
             })
         }
 
-        // 获取上传的文件数据
+        // 获取上传的文件数据并解析（自动识别 SQLite / JSON）
         const tempPath = await saveDataToTemp(event)
-        
-        // 验证数据库文件
-        const validation = validateDatabaseFile(tempPath, true)
-        if (!validation.valid) {
+        const parsed = parseBackupFile(tempPath)
+        if (!parsed.valid) {
             if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath)
-            throw createError({ statusCode: 500, message: validation.error || '上传的数据库文件无效' })
+            throw createError({ statusCode: 400, message: parsed.error || '上传的备份文件无效' })
         }
-        // 确保数据目录已创建
-        if (!isDbFileExists()) {
-            initializeDb()
-        }
+        const { backup } = parsed
 
-        // 替换数据库文件（清理 WAL 文件，完整等待关闭）
-        const { backupPath } = replaceDatabaseFile(tempPath, {
-            cleanupWal: true,
-            waitMs: 500
-        })
+        let backupPath: string | null = null
+        if (backup.format === 'sqlite') {
+            // SQLite 数据库文件整体替换（清理 WAL 文件，完整等待关闭；Postgres 模式已在解析阶段被拒绝）
+            backupPath = replaceDatabaseFile(backup.tempPath!, {
+                cleanupWal: true,
+                waitMs: 500
+            }).backupPath
+        } else {
+            // JSON 备份：事务内清空并重建数据（连接惰性初始化会自动建表）
+            await importBackupData(backup.json!)
+            backupPath = null
+        }
 
         // 获取管理员信息供前端展示
-        const adminUser = queryOne<any>(
-            'SELECT id, username, role FROM users WHERE role = ? ORDER BY created_at ASC LIMIT 1',
-            ['admin']
-        )
+        const adminUser = await getFirstAdmin()
 
         return {
             success: true,
-            message: `数据导入成功！共 ${validation.userCount} 个用户`,
-            userCount: validation.userCount,
+            message: `数据导入成功！共 ${backup.userCount} 个用户`,
+            userCount: backup.userCount,
             adminUser: adminUser
                 ? { id: adminUser.id, username: adminUser.username, role: adminUser.role }
                 : null,
-            hasBackup: fs.existsSync(backupPath)
+            hasBackup: backupPath ? fs.existsSync(backupPath) : false
         }
     } catch (error: any) {
         cleanupTempFiles()

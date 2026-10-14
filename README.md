@@ -1,6 +1,6 @@
 # 云笈 - 本地导航管理器
 
-本地导航管理工具，使用 SQLite 数据库存储数据，无需登录即可使用。
+本地导航管理工具，默认使用 SQLite 数据库存储数据（支持 PostgreSQL / Supabase），无需登录即可使用。
 
 > "云笈"取自《云笈七签》，意为收藏珍贵典籍的书箱，象征云端知识的宝库。
 
@@ -11,9 +11,9 @@
 - 🔗 网站管理：添加、编辑、删除网站导航链接
 - 🎨 主题切换：支持亮色/暗色主题
 - 📱 响应式设计：支持桌面和移动端
-- 💾 本地存储：使用 SQLite 数据库，数据存储在本地
+- 💾 多数据库支持：默认 SQLite（本地存储，零配置），可切换 PostgreSQL / Supabase
 - 🚀 拖拽排序：支持拖拽调整分类和网站顺序
-- 📦 数据备份恢复：支持数据导入导出
+- 📦 数据备份恢复：支持数据导入导出（SQLite 全库快照 / 跨数据库 JSON 备份）
 - 🎯 Iconify 图标：支持丰富的图标库，可自定义图标
 
 ## 技术栈
@@ -21,7 +21,7 @@
 - **前端框架**: Nuxt 3 (Vue 3)
 - **状态管理**: Pinia
 - **UI 组件**: Reka UI
-- **数据库**: SQLite (通过 better-sqlite3)
+- **数据库**: Drizzle ORM（SQLite via better-sqlite3 / PostgreSQL via postgres.js）
 - **样式**: SCSS
 - **图标**: Iconify
 - **类型安全**: TypeScript
@@ -195,6 +195,27 @@ networks:
 | `NUXT_PUBLIC_SITE_URL` | 站点访问地址 | `http://localhost:3000` | `https://nav.example.com` |
 | `PORT` | 服务端口 | `3000` | `8080` |
 
+### 数据库配置
+
+| 变量名 | 说明 | 默认值 | 示例 |
+|--------|------|--------|------|
+| `DB_TYPE` | 数据库类型：`sqlite` / `postgres` / `supabase` | 自动推断 | `supabase` |
+| `DATABASE_URL` | PostgreSQL 连接串（postgres 方言必填） | 无 | `postgres://postgres:pass@host:5432/postgres` |
+| `DB_FILE_PATH` | SQLite 主库文件路径 | `data/navigation.db` | `/app/data/navigation.db` |
+| `SESSION_DB_FILE_PATH` | SQLite 会话库文件路径 | `data/sessions.db` | `/app/data/sessions.db` |
+| `PG_MAX_CONNECTIONS` | PostgreSQL 连接池大小 | `10` | `20` |
+
+未设置 `DB_TYPE` 时，若 `DATABASE_URL` 以 `postgres://` 开头则自动使用 PostgreSQL，否则默认 SQLite。详见 [数据库配置指南](docs/DATABASE.md)。
+
+#### 使用 Supabase
+
+```bash
+DB_TYPE=supabase
+DATABASE_URL=postgres://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
+```
+
+使用 Supavisor 事务模式端口（6543）时自动关闭预编译语句，无需额外配置。接入与迁移步骤见 [docs/DATABASE.md](docs/DATABASE.md)。
+
 ### Iconify 图标配置
 
 | 变量名 | 说明 | 默认值 | 示例 |
@@ -224,39 +245,70 @@ NUXT_PUBLIC_USE_ICONIFY_PROXY=true
 
 ## 数据库
 
-项目使用 SQLite 数据库，数据库文件位于 `data/navigation.db`。首次运行时会自动创建数据库文件和所需的表结构。
+默认使用 SQLite，数据库文件位于 `data/navigation.db`，首次运行时会自动创建数据库文件和所需的表结构。通过环境变量可切换为 PostgreSQL / Supabase（配置方法与迁移步骤见 [docs/DATABASE.md](docs/DATABASE.md)）。
 
 ### 数据库表结构
+
+- **users**: 用户表
+  - `id`: TEXT, 主键，唯一标识符
+  - `username`: TEXT, 用户名，唯一
+  - `password_hash`: TEXT, 密码哈希
+  - `role`: TEXT, 角色（`admin` / `user`）
+  - `is_disabled`: INTEGER, 是否禁用（0/1）
+  - `is_public`: INTEGER, 是否为公共空间用户（0/1）
+  - `is_default`: INTEGER, 是否为默认公共用户（0/1）
+  - `created_at`: TEXT, 创建时间
 
 - **categories**: 分类表
   - `id`: TEXT, 主键，唯一标识符
   - `name`: TEXT, 分类名称，不能为空
   - `sort_order`: INTEGER, 排序值，默认为 0
+  - `user_id`: TEXT, 所属用户 ID，可为空，外键关联 users 表（级联删除）
 
 - **environments**: 环境表
   - `id`: TEXT, 主键，唯一标识符
   - `name`: TEXT, 环境名称，不能为空
   - `color`: TEXT, 环境颜色，默认为 '#3b82f6'
   - `sort_order`: INTEGER, 排序值，默认为 0
+  - `user_id`: TEXT, 所属用户 ID，可为空，外键关联 users 表（级联删除）
 
 - **sites**: 网站表
   - `id`: TEXT, 主键，唯一标识符
   - `name`: TEXT, 网站名称，不能为空
   - `icon`: TEXT, 网站图标，默认为空字符串
-  - `category_id`: TEXT, 所属分类 ID，可为空，外键关联 categories 表
+  - `category_id`: TEXT, 所属分类 ID，可为空，外键关联 categories 表（删除分类时置空）
   - `sort_order`: INTEGER, 排序值，默认为 0
   - `remark`: TEXT, 备注信息，默认为空字符串
+  - `user_id`: TEXT, 所属用户 ID，可为空，外键关联 users 表（级联删除）
 
 - **site_urls**: 网站 URL 表
   - `id`: TEXT, 主键，唯一标识符
   - `site_id`: TEXT, 关联的网站 ID，不能为空，外键关联 sites 表（级联删除）
   - `environment_id`: TEXT, 关联的环境 ID，不能为空，外键关联 environments 表（级联删除）
   - `url`: TEXT, URL 地址，不能为空
+  - `user_id`: TEXT, 所属用户 ID，可为空，外键关联 users 表（级联删除）
+
+- **system_settings**: 系统设置表
+  - `key`: TEXT, 主键，设置项名称
+  - `value`: TEXT, 设置项值
+  - `updated_at`: TEXT, 更新时间
+
+- **sessions**: 会话表（SQLite 模式位于独立文件 `data/sessions.db`；Postgres 模式复用主库）
+  - `id`: TEXT, 主键，会话 ID
+  - `user_id`: TEXT, 用户 ID；`username` / `role` / `is_disabled` / `is_public` / `is_default` 为登录时的快照
+  - `max_age`: INTEGER, 会话时长（秒）
+  - `expires_at`: INTEGER, 过期时间（毫秒时间戳）
+  - `created_at` / `last_accessed_at`: TEXT, 创建与最近访问时间
 
 **索引**:
+- `idx_categories_user_id`: categories 表的 user_id 字段索引
+- `idx_environments_user_id`: environments 表的 user_id 字段索引
 - `idx_sites_category_id`: sites 表的 category_id 字段索引
+- `idx_sites_user_id`: sites 表的 user_id 字段索引
 - `idx_site_urls_site_id`: site_urls 表的 site_id 字段索引
 - `idx_site_urls_environment_id`: site_urls 表的 environment_id 字段索引
+- `idx_sessions_user_id`: sessions 表的 user_id 字段索引
+- `idx_sessions_expires_at`: sessions 表的 expires_at 字段索引
 
 ## 许可证
 

@@ -1,5 +1,9 @@
 import { getCookie, type H3Event } from 'h3'
-import { queryOne } from '../database'
+import {
+  findPublicUserById,
+  findPublicUserByUsername,
+  getDefaultPublicUser as fetchDefaultPublicUser
+} from '#server/db/repositories/users'
 import type { AuthUser } from './session-persistent'
 
 /**
@@ -21,11 +25,11 @@ export function fixMojibake(str: string): string {
   }
 }
 
-function toAuthUser(user: any): AuthUser {
+function toAuthUser(user: { id: string; username: string; role: string }): AuthUser {
   return {
     userId: user.id,
     username: user.username,
-    role: user.role,
+    role: user.role as AuthUser['role'],
     isLoggedIn: false
   }
 }
@@ -33,21 +37,14 @@ function toAuthUser(user: any): AuthUser {
 /**
  * 根据用户 ID 查找有效的公开用户（is_public=1 且未禁用）
  */
-export function findValidPublicUserById(id: string): AuthUser | null {
+export async function findValidPublicUserById(id: string): Promise<AuthUser | null> {
   if (!id) return null
   try {
     // 先按解码后的 ID 查询
-    let user = queryOne<any>(
-      'SELECT id, username, role FROM users WHERE id = ? AND is_public = 1 AND is_disabled = 0 LIMIT 1',
-      [id]
-    )
+    let user = await findPublicUserById(id)
     // 兼容旧版本未编码的中文 ID cookie：将 latin1 乱码还原为 UTF-8 后再次查询
     if (!user && /[^\x00-\x7F]/.test(id)) {
-      const fixedUserId = fixMojibake(id)
-      user = queryOne<any>(
-        'SELECT id, username, role FROM users WHERE id = ? AND is_public = 1 AND is_disabled = 0 LIMIT 1',
-        [fixedUserId]
-      )
+      user = await findPublicUserById(fixMojibake(id))
     }
     return user ? toAuthUser(user) : null
   } catch (error) {
@@ -60,13 +57,10 @@ export function findValidPublicUserById(id: string): AuthUser | null {
  * 根据用户名查找有效的公开用户（is_public=1 且未禁用）
  * 用户名在系统中唯一，可用于 /u/<username> 直达
  */
-export function findValidPublicUserByUsername(username: string): AuthUser | null {
+export async function findValidPublicUserByUsername(username: string): Promise<AuthUser | null> {
   if (!username) return null
   try {
-    const user = queryOne<any>(
-      'SELECT id, username, role FROM users WHERE username = ? AND is_public = 1 AND is_disabled = 0 LIMIT 1',
-      [username]
-    )
+    const user = await findPublicUserByUsername(username)
     return user ? toAuthUser(user) : null
   } catch (error) {
     console.error('[Auth] Failed to find public user by username:', error)
@@ -78,20 +72,9 @@ export function findValidPublicUserByUsername(username: string): AuthUser | null
  * 获取默认公开用户（用于匿名访问）
  * 优先返回 is_default=1 的用户，否则返回第一个 is_public=1 的用户
  */
-export function getDefaultPublicUser(): AuthUser | null {
+export async function getDefaultPublicUser(): Promise<AuthUser | null> {
   try {
-    // 先查找默认用户
-    let user = queryOne<any>(
-      'SELECT id, username, role FROM users WHERE is_public = 1 AND is_default = 1 AND is_disabled = 0 LIMIT 1'
-    )
-
-    // 如果没有默认用户，查找第一个公开用户
-    if (!user) {
-      user = queryOne<any>(
-        'SELECT id, username, role FROM users WHERE is_public = 1 AND is_disabled = 0 ORDER BY created_at ASC LIMIT 1'
-      )
-    }
-
+    const user = await fetchDefaultPublicUser()
     return user ? toAuthUser(user) : null
   } catch (error) {
     console.error('[Auth] Failed to get default public user:', error)
@@ -102,7 +85,7 @@ export function getDefaultPublicUser(): AuthUser | null {
 /**
  * 获取用户手动选择的公开用户（从 cookie 中获取）
  */
-export function getSelectedPublicUser(event: H3Event): AuthUser | null {
+export async function getSelectedPublicUser(event: H3Event): Promise<AuthUser | null> {
   const selectedPublicUserId = getCookie(event, 'public_user_id')
   if (!selectedPublicUserId) return null
   return findValidPublicUserById(selectedPublicUserId)

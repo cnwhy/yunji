@@ -1,10 +1,15 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-import { execute, queryOne, hashPassword } from '../../database'
+import {
+  createUser,
+  usernameExists,
+  clearDefaultUsers
+} from '#server/db/repositories/users'
+import { hashPassword } from '#server/utils/password'
 import { requireAdmin } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
   try {
-    // 验证管理员权�?
+    // 验证管理员权限
     requireAdmin(event)
 
     const body = await readBody(event)
@@ -17,32 +22,34 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // 检查用户名是否已存�?
-    const existingUser = queryOne('SELECT id FROM users WHERE username = ?', [username])
-    if (existingUser) {
+    // 检查用户名是否已存在
+    if (await usernameExists(username)) {
       throw createError({
         statusCode: 409,
         message: '用户名已存在'
       })
     }
 
-    // 如果设置为默认用户，先取消其他用户的默认状�?
+    // 如果设置为默认用户，先取消其他用户的默认状态
     if (is_default === 1) {
-      execute('UPDATE users SET is_default = 0')
+      await clearDefaultUsers()
     }
 
     // 生成用户 ID
     const userId = `${username}-${Date.now()}`
-    
+
     // 哈希密码
     const passwordHash = hashPassword(password)
 
-    // 插入新用�?
-    execute(
-      `INSERT INTO users (id, username, password_hash, role, is_disabled, is_public, is_default) 
-       VALUES (?, ?, ?, ?, 0, ?, ?)`,
-      [userId, username, passwordHash, role, is_public ? 1 : 0, is_default ? 1 : 0]
-    )
+    // 插入新用户
+    await createUser({
+      id: userId,
+      username,
+      password_hash: passwordHash,
+      role,
+      is_public: is_public ? 1 : 0,
+      is_default: is_default ? 1 : 0
+    })
 
     return {
       success: true,

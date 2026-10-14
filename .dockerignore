@@ -58,7 +58,6 @@ LICENSE
 # 测试和开发文件
 test/
 test-*.mjs
-init-db.mjs
 dev.md
 
 # Docker 文件（避免循环）

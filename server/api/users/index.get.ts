@@ -1,18 +1,14 @@
 import { defineEventHandler, createError } from 'h3'
-import { queryAll } from '../../database'
+import { listUsers } from '#server/db/repositories/users'
 import { requireAdmin } from '#server/utils'
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   try {
     // 验证管理员权限
-    const admin = requireAdmin(event)
+    requireAdmin(event)
 
     // 获取所有用户（不返回密码哈希）
-    const users = queryAll(`
-      SELECT id, username, role, is_disabled, is_public, is_default, created_at
-      FROM users
-      ORDER BY created_at DESC
-    `)
+    const users = await listUsers()
 
     return { users }
   } catch (error: any) {

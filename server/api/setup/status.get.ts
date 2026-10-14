@@ -1,15 +1,15 @@
 import { defineEventHandler } from 'h3'
-import { isDbFileExists, isDbInitialized } from '#server/database'
+import { isDbFileExists, isDbInitialized } from '#server/db/client'
 
-export default defineEventHandler(() => {
+export default defineEventHandler(async () => {
   try {
-    // 先检查文件是否存在（不触发 SQLite）
+    // SQLite 模式：先检查文件是否存在（不触发连接创建）；Postgres 恒为 true
     if (!isDbFileExists()) {
       return { needsSetup: true, isNewDatabase: true }
     }
-    
+
     // 文件存在，检查是否有用户数据
-    const initialized = isDbInitialized()
+    const initialized = await isDbInitialized()
     return {
       needsSetup: !initialized,
       isNewDatabase: false

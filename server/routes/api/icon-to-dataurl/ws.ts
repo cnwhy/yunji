@@ -8,11 +8,11 @@ function getSessionId(cookieHeader: string | null): string | null {
 }
 
 export default defineWebSocketHandler({
-  upgrade(request) {
+  async upgrade(request) {
     const sessionId = getSessionId(request.headers.get('cookie'))
-    const session = sessionId ? getSessionById(sessionId) : null
+    const session = sessionId ? await getSessionById(sessionId) : null
 
-    if (!session || session.expiresAt <= Date.now() || session.is_disabled) {
+    if (!session || session.expires_at <= Date.now() || session.is_disabled) {
       return new Response('未登录', { status: 401 })
     }
   },

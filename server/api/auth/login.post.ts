@@ -1,5 +1,6 @@
 import { defineEventHandler, readBody, deleteCookie } from 'h3'
-import { queryOne, verifyPassword } from '#server/database'
+import { getUserByUsername } from '#server/db/repositories/users'
+import { verifyPassword } from '#server/utils/password'
 import { createSession } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
@@ -15,8 +16,8 @@ export default defineEventHandler(async (event) => {
   }
 
   // 查找用户
-  const user = queryOne<any>('SELECT * FROM users WHERE username = ?', [username])
-  
+  const user = await getUserByUsername(username)
+
   // 检查用户是否被禁用
   if (user && user.is_disabled === 1) {
     return { error: '该账户已被禁用，请联系管理员' }
@@ -34,10 +35,10 @@ export default defineEventHandler(async (event) => {
   const maxAge = keepLoggedIn ? 30 * 24 * 60 * 60 : defaultMaxAge
 
   // 创建 Session
-  createSession(event, {
+  await createSession(event, {
     id: user.id,
     username: user.username,
-    role: user.role,
+    role: user.role as 'admin' | 'user',
     is_disabled: user.is_disabled || 0,
     is_public: user.is_public || 0,
     is_default: user.is_default || 0

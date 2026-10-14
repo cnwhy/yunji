@@ -1,5 +1,5 @@
 import { defineEventHandler, createError } from 'h3'
-import { execute } from '../../database'
+import { deleteCategory } from '#server/db/repositories/categories'
 import { requireAuth } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
@@ -8,9 +8,9 @@ export default defineEventHandler(async (event) => {
 
     const id = event.context.params?.id
     if (!id) throw new Error('缺少 ID')
-    
-    execute('DELETE FROM categories WHERE id = ? AND user_id = ?', [id, user.userId])
-    
+
+    await deleteCategory(id, user.userId)
+
     return { success: true }
   } catch (error: any) {
     throw createError({

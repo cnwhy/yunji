@@ -1,5 +1,10 @@
 import { defineEventHandler, createError, readBody } from 'h3'
-import { execute, queryAll } from '../../database'
+import {
+  getMaxSiteSortOrder,
+  createSite,
+  insertSiteUrls,
+  type SiteUrlInput
+} from '#server/db/repositories/sites'
 import { requireAuth } from '#server/utils'
 import crypto from 'crypto'
 
@@ -16,37 +21,25 @@ export default defineEventHandler(async (event) => {
     }
 
     const id = crypto.randomUUID()
-    
-    // 获取当前分类中最大的 sort_order
-    let maxSortOrder = 0
-    if (categoryId) {
-      const result = queryAll(
-        'SELECT MAX(sort_order) as max_order FROM sites WHERE category_id = ? AND user_id = ?',
-        [categoryId, user.userId]
-      )
-      maxSortOrder = result[0]?.max_order || 0
-    } else {
-      // 未分类的站点
-      const result = queryAll(
-        'SELECT MAX(sort_order) as max_order FROM sites WHERE category_id IS NULL AND user_id = ?',
-        [user.userId]
-      )
-      maxSortOrder = result[0]?.max_order || 0
-    }
-    
-    // 新站点的排序值为最大�?+ 100
+
+    // 获取当前分类中最大的 sort_order，新站点的排序值为最大值 + 100
+    const maxSortOrder = await getMaxSiteSortOrder(user.userId, categoryId || null)
     const sortOrder = maxSortOrder + 100
-    
+
     // 插入网站
-    execute('INSERT INTO sites (id, name, category_id, icon, sort_order, remark, user_id) VALUES (?, ?, ?, ?, ?, ?, ?)', 
-      [id, name.trim(), categoryId || null, icon || '', sortOrder, remark || '', user.userId])
+    await createSite({
+      id,
+      name: name.trim(),
+      category_id: categoryId || null,
+      icon: icon || '',
+      sort_order: sortOrder,
+      remark: remark || '',
+      user_id: user.userId
+    })
 
     // 插入 URL
     if (urls && urls.length > 0) {
-      for (const u of urls) {
-        execute('INSERT INTO site_urls (id, site_id, environment_id, url, user_id) VALUES (?, ?, ?, ?, ?)',
-          [crypto.randomUUID(), id, u.environment_id, u.url, user.userId])
-      }
+      await insertSiteUrls(id, user.userId, urls as SiteUrlInput[], () => crypto.randomUUID())
     }
 
     return { id }
