@@ -4,6 +4,10 @@ import { fileURLToPath } from 'node:url'
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   devtools: { enabled: true },
+  sourcemap: {
+    server: false,
+    client: false
+  },
   
   // 启用 SSR
   ssr: true,
