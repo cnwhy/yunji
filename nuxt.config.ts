@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { fileURLToPath } from 'node:url'
+import terser from '@rollup/plugin-terser'
 
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
@@ -54,6 +55,28 @@ export default defineNuxtConfig({
   
   // Vite 配置 - 生产环境移除 debug 代码
   vite: {
+    resolve: {
+      alias: {
+        // vuedraggable 4.x 的 dist（package.json 的 main/module）是 webpack 打包产物，
+        // 内联了一整套 core-js 及 webpack 的 global shim：
+        //   g = (function(){ return this })(); try { g = g || new Function("return this")() } catch {}
+        // 严格模式 this 为 undefined，而 workerd 禁止 eval，最终 global 变成 undefined，
+        // 该库再读取 global.console 就抛 TypeError，导致 Workers 上 SSR 全站 500。
+        // 改为直接引用其源码（无 core-js、无 global shim），仅依赖 sortablejs。
+        vuedraggable: fileURLToPath(
+          new URL('./node_modules/vuedraggable/src/vuedraggable.js', import.meta.url)
+        )
+      }
+    },
+    ssr: {
+      // 强制打包（不外部化），确保 SSR 侧也走上面的源码别名
+      noExternal: ['vuedraggable']
+    },
+    // Workers 运行时没有 Node 的 `global` 对象：源码 util/console.js 在无 window 时
+    // 读取 `global.console`，统一把 global 标识符指向 globalThis，Node / 浏览器语义不变。
+    define: {
+      global: 'globalThis'
+    },
     build: {
       minify: 'terser',
       terserOptions: {
@@ -76,10 +99,44 @@ export default defineNuxtConfig({
     }
   },
 
-  // Nitro：启用 WebSocket 支持（/api/icon-to-dataurl/ws 依赖）
+  // Nitro：WebSocket + 按需启用 Cloudflare Workers 构建
   nitro: {
     experimental: {
-      websocket: true
+      websocket: true,
+      // Workers 下需要通过请求级 async context（useEvent）读取 binding；
+      // Node/Docker 下同样生效但无副作用，保证两套环境共用一份代码。
+      asyncContext: true
+    },
+    // 仅显式设置 CF_WORKERS=1 时才切到 Cloudflare 构建，
+    // 本地 npm run dev / Docker 构建仍走默认 node-server preset，行为不变。
+    // （也可直接用 NITRO_PRESET=cloudflare_module 触发，Nitro 原生支持）
+    preset: process.env.CF_WORKERS === '1' ? 'cloudflare_module' : undefined,
+    // Workers 构建（CF_WORKERS=1）时移除 server 产物中的全部 console/debugger 语句。
+    // 注意：Nitro 服务端打包不走 vite.build.terserOptions，且其内置 minify 的
+    // terser 参数是硬编码的（不读 nitro.terser），所以这里直接挂自定义 terser 插件。
+    // 本地 npm run dev / Docker 构建不注入该插件，日志完整可查。
+    minify: false,
+    rollupConfig: {
+      plugins:
+        process.env.CF_WORKERS === '1'
+          ? [
+              terser({
+                compress: {
+                  drop_console: true,
+                  drop_debugger: true,
+                  passes: 2
+                },
+                format: { comments: false },
+                mangle: { keep_fnames: true, keep_classnames: true }
+              }) as any
+            ]
+          : []
+    },
+    cloudflare: {
+      // Workers 需要 Node.js API 兼容（postgres.js / node:* 模块）
+      nodeCompat: true,
+      // 部署配置以仓库根目录 wrangler.jsonc 为唯一来源，不在 .output 内重复生成
+      deployConfig: false
     }
   }
 })

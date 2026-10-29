@@ -11,17 +11,22 @@
 
 | 变量名 | 说明 | 默认值 |
 |--------|------|--------|
-| `DB_TYPE` | 数据库类型：`sqlite` / `postgres` / `postgresql` / `supabase` | 自动推断（见下） |
-| `DATABASE_URL` | PostgreSQL 连接串（postgres 方言必填） | 无 |
+| `DB_DRIVER` | 运行模式：`sqlite` / `postgres` / `hyperdrive` | `sqlite` |
+| `DB_TYPE` | 旧变量，仍兼容：`sqlite` / `postgres` / `postgresql` / `supabase` | 自动推断（见下） |
+| `DATABASE_URL` | PostgreSQL 连接串（`postgres` 模式必填；`hyperdrive` 模式由 binding 注入） | 无 |
 | `DB_FILE_PATH` | SQLite 主库文件路径 | `data/navigation.db` |
 | `SESSION_DB_FILE_PATH` | SQLite 会话库文件路径 | `data/sessions.db` |
-| `PG_MAX_CONNECTIONS` | PostgreSQL 连接池大小 | `10` |
+| `PG_MAX_CONNECTIONS` | PostgreSQL 连接池大小（`postgres` 模式） | `10` |
+| `PG_PREPARE` | 是否启用预处理语句（`postgres` 模式） | `true` |
 
 ### 方言判定规则
 
-1. `DB_TYPE` 显式指定时优先生效（`postgres` / `postgresql` / `supabase` 均视为 postgres 方言）
-2. 未设置 `DB_TYPE` 时，若 `DATABASE_URL` 以 `postgres://` 或 `postgresql://` 开头则自动使用 postgres 方言
-3. 其余情况默认 sqlite
+1. `DB_DRIVER` 显式指定时优先生效，取值为 `sqlite` / `postgres` / `hyperdrive`
+2. 未设置 `DB_DRIVER` 时，`DB_TYPE` 生效（`postgres` / `postgresql` / `supabase` 均视为 postgres 方言）
+3. 再回退：若 `DATABASE_URL` 以 `postgres://` 或 `postgresql://` 开头则使用 postgres 方言
+4. 其余情况默认 sqlite（本地开发 / Docker 的默认行为，与旧版本一致）
+
+> 所有判定均为**惰性/请求级**读取，不在模块加载期缓存，因此同一份构建产物可通过环境变量切换模式（Workers 上 binding 只能请求期读取）。
 
 ### 方言差异
 
@@ -32,7 +37,7 @@
 | 备份格式 | `.db` 文件快照（默认）或 JSON | 仅 JSON |
 | 初始化 | 首次运行自动建表 | 首次连接自动建表 |
 
-> 注意：即使使用 PostgreSQL，用户上传的文件仍保存在本地磁盘，Docker 部署时数据卷依然需要挂载。
+> 注意：PostgreSQL 模式下用户上传的文件默认仍保存在本地磁盘（`data/uploads`），Docker 部署时数据卷依然需要挂载。若部署在 Cloudflare Workers 并绑定 R2 桶（`UPLOADS`），上传与 `/uploads/*` 读取会自动改用 R2，无需额外配置。
 
 ## Supabase 接入
 
@@ -47,7 +52,7 @@
 2. 配置环境变量并重启：
 
    ```bash
-   DB_TYPE=supabase
+   DB_DRIVER=postgres
    DATABASE_URL=postgres://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
    ```
 
@@ -58,9 +63,15 @@
 Supavisor 提供两种模式，云笈均兼容：
 
 - **`5432`（Session 模式）**：连接与 PostgreSQL 会话一一绑定，支持预编译语句
-- **`6543`（Transaction 模式）**：轻量连接池，Serverless / 容器部署推荐，但不支持预编译语句
+- **`6543`（Transaction 模式）**：轻量连接池，Serverless / 容器部署推荐，预编译语句支持受限
 
-云笈会自动检测连接串端口：使用 `6543` 时自动关闭预编译语句（`prepare: false`），无需手动配置。
+预编译语句默认开启（`PG_PREPARE` 默认 `true`），与 Hyperdrive 的强要求保持一致。项目**不再根据端口号自动推断**池化模式；若在 `6543` 上遇到预处理语句相关错误，请显式设置：
+
+```bash
+PG_PREPARE=false
+```
+
+> 使用 Cloudflare Workers + Hyperdrive 时，`prepare` 必须为 `true`（由驱动内部固定），不要设置 `PG_PREPARE=false`。详见 [CLOUDFLARE.md](CLOUDFLARE.md)。
 
 自建 PostgreSQL 同样支持，直接填入连接串即可：
 

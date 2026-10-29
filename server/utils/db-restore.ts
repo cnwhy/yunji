@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import Database from 'better-sqlite3'
-import { closeMainDb, reinitializeMainDb, MAIN_DB_PATH, dialect } from '#server/db/client'
+import { closeMainDb, reinitializeMainDb, getMainDbPath, isSqliteDriver } from '#server/db/client'
 import { validateBackupData, type BackupFile } from '#server/db/repositories/backup'
 import { H3Event, readRawBody, createError, type EventHandlerRequest } from 'h3'
 
@@ -57,7 +57,7 @@ export function parseBackupFile(tempPath: string): { valid: true; backup: Parsed
     }
 
     if (format === 'sqlite') {
-        if (dialect !== 'sqlite') {
+        if (!isSqliteDriver()) {
             return { valid: false, error: 'Postgres 模式不支持 .db 文件恢复，请使用 JSON 备份' }
         }
         const validation = validateDatabaseFile(tempPath, true)
@@ -127,10 +127,10 @@ export function replaceDatabaseFile(
     tempPath: string,
     options?: { cleanupWal?: boolean; waitMs?: number }
 ): ReplaceResult {
-    if (dialect !== 'sqlite') {
+    if (!isSqliteDriver()) {
         throw new Error('Postgres 模式不支持文件替换，请使用 JSON 备份恢复')
     }
-    const dbPath = MAIN_DB_PATH
+    const dbPath = getMainDbPath()
     const backupPath = `${dbPath}.backup-${Date.now()}`
     const { cleanupWal = false, waitMs = 300 } = options || {}
 
@@ -168,8 +168,9 @@ export function replaceDatabaseFile(
 // 清理残留的临时文件
 export function cleanupTempFiles() {
     try {
-        const dataDir = path.dirname(MAIN_DB_PATH)
-        const prefix = path.basename(MAIN_DB_PATH)
+        const dbPath = getMainDbPath()
+        const dataDir = path.dirname(dbPath)
+        const prefix = path.basename(dbPath)
         const tempFiles = fs.readdirSync(dataDir)
             .filter(f => f.startsWith(`${prefix}.temp-`))
         tempFiles.forEach(f => {
@@ -191,7 +192,7 @@ export async function saveDataToTemp(event: H3Event<EventHandlerRequest>) {
         throw createError({ statusCode: 400, message: '没有接收到文件数据' })
     }
 
-    const tempPath = `${MAIN_DB_PATH}.temp-${Date.now()}`
+    const tempPath = `${getMainDbPath()}.temp-${Date.now()}`
 
     // 写入临时文件并验证
     fs.mkdirSync(path.dirname(tempPath), { recursive: true })

@@ -1,0 +1,44 @@
+/**
+ * Cloudflare Workers 部署配置（wrangler）
+ *
+ * 仅用于 Workers 部署链路，本地 npm run dev / Docker 不读取此文件。
+ * Hyperdrive 与 R2 已绑定，id / 桶名见下文。
+ * NUXT_PUBLIC_SITE_URL 为可选：当前代码未读取该配置，Cookie 走 host-only，
+ * 不填不影响功能（仅在未来接入绝对链接 / OG 分享时需要）。
+ * hyperdrive[0].caching.disabled = true 用于关闭查询缓存：Hyperdrive 默认缓存
+ * 只读查询 60 秒且写入不失效，本项目「写完立刻读列表」会读到旧值。
+ *
+ * 构建产物来自 `CF_WORKERS=1 npm run build`（即 nitro cloudflare_module preset）。
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yunji",
+  "main": "./.output/server/index.mjs",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./.output/public",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "DB_DRIVER": "hyperdrive"
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "449bd35b5a4046328f5c96bf66e074e4",
+      "caching": {
+        "disabled": true
+      }
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "UPLOADS",
+      "bucket_name": "yunji"
+    }
+  ]
+}

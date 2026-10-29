@@ -1,17 +1,12 @@
 import { defineEventHandler, readMultipartFormData, createError } from 'h3'
-import { promises as fs } from 'fs'
-import { resolve, extname } from 'path'
+import { extname } from 'node:path'
 import { requireAdmin } from '#server/utils'
-
-const UPLOADS_DIR = resolve('./data/uploads')
+import { saveUpload } from '../utils/storage'
 
 export default defineEventHandler(async (event) => {
   try {
     // 验证管理员权限
     requireAdmin(event)
-
-    // 确保上传目录存在
-    await fs.mkdir(UPLOADS_DIR, { recursive: true })
 
     // 读取上传的文件
     const body = await readMultipartFormData(event)
@@ -32,7 +27,7 @@ export default defineEventHandler(async (event) => {
 
     // 验证文件大小（最大 5MB）
     const MAX_SIZE = 5 * 1024 * 1024
-    if ((file.data as Buffer).length > MAX_SIZE) {
+    if (file.data.length > MAX_SIZE) {
       throw createError({ statusCode: 400, message: '图片大小不能超过 5MB' })
     }
 
@@ -41,10 +36,9 @@ export default defineEventHandler(async (event) => {
     const timestamp = Date.now()
     const randomStr = Math.random().toString(36).substring(2, 8)
     const filename = `${timestamp}-${randomStr}${ext}`
-    const filePath = resolve(UPLOADS_DIR, filename)
 
-    // 保存文件
-    await fs.writeFile(filePath, file.data as Buffer)
+    // 保存文件：Workers → R2，本地/Docker → data/uploads
+    await saveUpload(filename, new Uint8Array(file.data), file.type)
 
     // 返回可访问的 URL
     return {

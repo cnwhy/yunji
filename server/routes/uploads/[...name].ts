@@ -1,50 +1,25 @@
-import { defineEventHandler, createError, getRequestHeader, setResponseHeader } from 'h3'
-import { promises as fs } from 'fs'
-import { resolve } from 'path'
-
-const UPLOADS_DIR = resolve('./data/uploads')
+import { defineEventHandler, createError, setResponseHeader } from 'h3'
+import { readUpload } from '../../utils/storage'
 
 export default defineEventHandler(async (event) => {
   // 获取文件路径
-  const path = event.path || ''
-  
+  const requestPath = event.path || ''
+
   // 移除 /uploads/ 前缀
-  const relativePath = path.replace(/^\/uploads\//, '')
-  
+  const relativePath = requestPath.replace(/^\/uploads\//, '')
+
   if (!relativePath || relativePath.includes('..')) {
     throw createError({ statusCode: 403, message: 'Forbidden' })
   }
 
-  const filePath = resolve(UPLOADS_DIR, relativePath)
-
-  // 安全检查：确保解析后的路径仍在 data/uploads 内
-  if (!filePath.startsWith(UPLOADS_DIR)) {
-    throw createError({ statusCode: 403, message: 'Forbidden' })
-  }
-
-  try {
-    // 检查文件是否存在
-    await fs.access(filePath)
-
-    // 读取文件
-    const data = await fs.readFile(filePath)
-
-    // 根据扩展名设置 Content-Type
-    const ext = relativePath.split('.').pop()?.toLowerCase()
-    const mimeTypes: Record<string, string> = {
-      jpg: 'image/jpeg',
-      jpeg: 'image/jpeg',
-      png: 'image/png',
-      gif: 'image/gif',
-      webp: 'image/webp',
-      svg: 'image/svg+xml'
-    }
-
-    setResponseHeader(event, 'Content-Type', mimeTypes[ext || ''] || 'application/octet-stream')
-    setResponseHeader(event, 'Cache-Control', 'public, max-age=31536000')
-
-    return data
-  } catch {
+  // 运行时自动选择存储：Workers → R2 binding，本地/Docker → data/uploads
+  const stored = await readUpload(relativePath)
+  if (!stored) {
     throw createError({ statusCode: 404, message: '文件未找到' })
   }
+
+  setResponseHeader(event, 'Content-Type', stored.contentType)
+  setResponseHeader(event, 'Cache-Control', 'public, max-age=31536000')
+
+  return stored.data
 })

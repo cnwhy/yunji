@@ -199,22 +199,30 @@ networks:
 
 | 变量名 | 说明 | 默认值 | 示例 |
 |--------|------|--------|------|
-| `DB_TYPE` | 数据库类型：`sqlite` / `postgres` / `supabase` | 自动推断 | `supabase` |
-| `DATABASE_URL` | PostgreSQL 连接串（postgres 方言必填） | 无 | `postgres://postgres:pass@host:5432/postgres` |
+| `DB_DRIVER` | 运行模式：`sqlite` / `postgres` / `hyperdrive` | `sqlite` | `hyperdrive` |
+| `DB_TYPE` | 旧变量，仍兼容：`sqlite` / `postgres` / `supabase` | 自动推断 | `supabase` |
+| `DATABASE_URL` | PostgreSQL 连接串（`postgres` 模式必填；`hyperdrive` 模式不读此项） | 无 | `postgres://postgres:pass@host:5432/postgres` |
 | `DB_FILE_PATH` | SQLite 主库文件路径 | `data/navigation.db` | `/app/data/navigation.db` |
 | `SESSION_DB_FILE_PATH` | SQLite 会话库文件路径 | `data/sessions.db` | `/app/data/sessions.db` |
-| `PG_MAX_CONNECTIONS` | PostgreSQL 连接池大小 | `10` | `20` |
+| `PG_MAX_CONNECTIONS` | PostgreSQL 连接池大小（`postgres` 模式） | `10` | `20` |
+| `PG_PREPARE` | 是否启用预处理语句（`postgres` 模式） | `true` | `false` |
 
-未设置 `DB_TYPE` 时，若 `DATABASE_URL` 以 `postgres://` 开头则自动使用 PostgreSQL，否则默认 SQLite。详见 [数据库配置指南](docs/DATABASE.md)。
+`DB_DRIVER` 的三种取值：
+
+- `sqlite`：本地 `better-sqlite3` 文件，**默认值**，本地开发 / Docker 零配置，行为与以往完全一致
+- `postgres`：`postgres.js` 直连 PostgreSQL / Supabase，适合自建服务器、VPS、Node/Docker 部署
+- `hyperdrive`：Cloudflare Workers + Hyperdrive，连接串由 `HYPERDRIVE` binding 注入，请求级连接
+
+未设置 `DB_DRIVER` 时依次回退：`DB_TYPE` → `DATABASE_URL` 协议判断 → `sqlite`。详见 [数据库配置指南](docs/DATABASE.md)。
 
 #### 使用 Supabase
 
 ```bash
-DB_TYPE=supabase
+DB_DRIVER=postgres
 DATABASE_URL=postgres://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
 ```
 
-使用 Supavisor 事务模式端口（6543）时自动关闭预编译语句，无需额外配置。接入与迁移步骤见 [docs/DATABASE.md](docs/DATABASE.md)。
+连接池预编译语句默认开启（Hyperdrive 也依赖此设置）。如确需在 Supavisor 事务池模式下关闭，请显式设置 `PG_PREPARE=false`——项目已不再根据端口号自动推断池化模式。接入与迁移步骤见 [docs/DATABASE.md](docs/DATABASE.md)。
 
 ### Iconify 图标配置
 
@@ -309,6 +317,53 @@ NUXT_PUBLIC_USE_ICONIFY_PROXY=true
 - `idx_site_urls_environment_id`: site_urls 表的 environment_id 字段索引
 - `idx_sessions_user_id`: sessions 表的 user_id 字段索引
 - `idx_sessions_expires_at`: sessions 表的 expires_at 字段索引
+
+## ☁️ Cloudflare Workers 部署（Hyperdrive + R2）
+
+本项目支持部署到 Cloudflare Workers：数据库走 **Hyperdrive（PostgreSQL）**，图标上传走 **R2**。
+本地开发与 Docker 部署完全不受影响（默认仍是 `sqlite` + 本地 `data/uploads`）。
+
+> 架构说明、限制清单与切换细节见 [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)。
+
+### 1. 准备外部资源
+
+```bash
+# 1) R2 桶（存储上传的图标）
+npx wrangler r2 bucket create yunji
+
+# 2) Hyperdrive 配置（指向可公网访问的 PostgreSQL / Supabase，主机名不能是 IP）
+npx wrangler hyperdrive create yunji-db \
+  --connection-string="postgres://postgres:<password>@db.<project-ref>.supabase.co:5432/postgres"
+```
+
+本项目已创建资源：Hyperdrive 配置 ID `449bd35b5a4046328f5c96bf66e074e4`、R2 桶 `yunji`，
+均已写入 `wrangler.jsonc`。如需换库或换桶，改 `hyperdrive[0].id` 与 `r2_buckets[0].bucket_name` 即可。
+
+### 2. 构建与部署
+
+```bash
+npm run build:cf     # 等价于 CF_WORKERS=1 + NITRO_PRESET=cloudflare_module 构建
+npx wrangler deploy  # 使用仓库根目录 wrangler.jsonc 部署
+```
+
+也可 `npm run deploy:cf` 一次完成构建 + 部署。本地预览 Workers 运行时用 `npm run preview:cf`（wrangler dev）。
+
+### 3. 关键配置说明
+
+| 项目 | 说明 |
+|------|------|
+| `wrangler.jsonc` | Workers 部署配置，声明 `nodejs_compat`、`HYPERDRIVE`、`UPLOADS` binding 与 `DB_DRIVER=hyperdrive` |
+| `DB_DRIVER=hyperdrive` | 数据库走 Hyperdrive binding；连接参数固定 `max: 5` / `fetch_types: false` / `prepare: true` |
+| `UPLOADS`（R2） | 存在该 binding 时上传/读取自动改用 R2，无需额外环境变量 |
+| 构建入口 | `scripts/build-cf.mjs`，仅此路径启用 `cloudflare_module` preset |
+| 本地 / Docker | 不设置上述变量，仍为 `sqlite` + 本地 `data/uploads`，`npm run dev`、`docker compose up` 原样可用 |
+
+### 4. Workers 环境下的已知差异
+
+- **Session 定时清理不启动**：Workers 无常驻定时器，`setInterval` 清理任务会自动跳过，请改用 Cron Trigger 调用清理接口。
+- **`.db` 全库文件备份不可用**：`/api/backup` 在 Postgres / Hyperdrive 模式下自动返回 JSON 备份，`.db` 文件仅 SQLite 模式可用。
+- **WebSocket 能力受限**：`/api/icon-to-dataurl/ws` 等长连接在 Workers 上不可用，前端已按 HTTP 降级路径工作。
+- **连接不能跨请求复用**：Workers 下数据库客户端按请求创建，请求结束通过 `ctx.waitUntil` 释放。
 
 ## 许可证
 

@@ -45,10 +45,13 @@ function writeRequestCookie(event: any, name: string, value: string | null) {
   const raw = getRequestHeader(event, 'cookie') || ''
   const parts = raw.split(';').map(s => s.trim()).filter(Boolean).filter(c => !c.startsWith(`${name}=`))
   if (value !== null) parts.push(`${name}=${encodeURIComponent(value)}`)
+  // Workers 运行时的事件对象没有 Node 请求对象，此处的改写会安全跳过
+  const headers = event.node?.req?.headers
+  if (!headers) return
   if (parts.length) {
-    event.node.req.headers.cookie = parts.join('; ')
+    headers.cookie = parts.join('; ')
   } else {
-    delete event.node.req.headers.cookie
+    delete headers.cookie
   }
 }
 

@@ -21,6 +21,9 @@
     "generate-bg-images": "node scripts/generate-bg-images.mjs",
     "seed:stress": "node scripts/seed-stress-data.mjs",
     "test-db": "node test-db.mjs",
+    "build:cf": "node scripts/build-cf.mjs",
+    "preview:cf": "wrangler dev",
+    "deploy:cf": "npm run build:cf && wrangler deploy",
     "docker:build": "docker compose build",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
@@ -45,10 +48,12 @@
     "vuedraggable": "^4.1.0"
   },
   "devDependencies": {
+    "@rollup/plugin-terser": "^1.0.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^25.6.0",
     "sass": "^1.99.0",
     "terser": "^5.47.1",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.2",
+    "wrangler": "^4.155.0"
   }
 }
