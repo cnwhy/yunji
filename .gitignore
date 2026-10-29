@@ -27,6 +27,9 @@ Thumbs.db
 *.log
 npm-debug.log*
 
+# 压测脚本生成的探活缓存
+scripts/verified.json
+
 # Qoder
 .qoder
 skills-lock.json

@@ -19,6 +19,7 @@
     "postinstall": "nuxt prepare",
     "prebuild": "node scripts/generate-bg-images.mjs",
     "generate-bg-images": "node scripts/generate-bg-images.mjs",
+    "seed:stress": "node scripts/seed-stress-data.mjs",
     "test-db": "node test-db.mjs",
     "docker:build": "docker compose build",
     "docker:up": "docker compose up -d",
