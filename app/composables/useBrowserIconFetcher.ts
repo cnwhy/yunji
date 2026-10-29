@@ -11,7 +11,8 @@
  * 任一步失败都返回 null，由调用方降级到服务端链路。
  */
 
-import { extractIcon } from '../../shared/utils/icon-extract'
+// 用 Nuxt 的 #shared 别名引用，避免 SSR 打包时按相对路径解析到 .nuxt/dist 下而找不到源文件
+import { extractIcon } from '#shared/utils/icon-extract'
 
 const HTML_TIMEOUT_MS = 8000
 const IMAGE_TIMEOUT_MS = 6000

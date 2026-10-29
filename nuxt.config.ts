@@ -2,6 +2,12 @@
 import { fileURLToPath } from 'node:url'
 import terser from '@rollup/plugin-terser'
 
+// 是否为 Cloudflare Workers 构建目标。
+// Workers 运行时没有 undici 的 dispatcher，也无法忽略自签证书，且出口 IP 易被目标站点风控，
+// 服务端抓图标成功率明显低于浏览器端，因此该构建下默认优先走浏览器端获取站点图标。
+const isCloudflareWorkersBuild =
+  process.env.CF_WORKERS === '1' || (process.env.NITRO_PRESET ?? '').startsWith('cloudflare')
+
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   devtools: { enabled: true },
@@ -23,7 +29,12 @@ export default defineNuxtConfig({
     public: {
       siteUrl: 'http://localhost:3000',
       iconifyApiUrl: '', // 自定义 Iconify API 地址
-      useIconifyProxy: false // 是否启用本地反代
+      useIconifyProxy: false, // 是否启用本地反代
+      // 站点图标获取来源默认值（server | browser）
+      // - Cloudflare Workers 构建：browser（服务端抓取在 Workers 上受限，优先浏览器端）
+      // - 本地 / Docker 构建：server（与历史行为一致）
+      // 可被 NUXT_PUBLIC_ICON_SOURCE_DEFAULT 覆盖；用户手动切换后以 localStorage 为准
+      iconSourceDefault: isCloudflareWorkersBuild ? 'browser' : 'server'
     }
   },
   

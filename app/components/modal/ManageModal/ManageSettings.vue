@@ -10,7 +10,7 @@ const { showToast } = useToast()
 const { settings: siteSettings, updateSiteSettings, resetSiteSettings } = useSiteSettings()
 const { theme } = useTheme()
 // 图标获取来源偏好（仅存浏览器本地）
-const { preferBrowser, togglePreferBrowser } = useIconSourceSettings()
+const { preferBrowser, defaultSource, togglePreferBrowser } = useIconSourceSettings()
 
 // 保存打开时的原始主题，关闭时还原
 const savedTheme = ref(theme.value)
@@ -288,6 +288,9 @@ async function handleFileUpload(event: Event) {
               </span>
               <p class="form-hint-text">
                 开启后由浏览器直接读取目标站点页面抓取图标（可配合浏览器插件放开跨域），适合服务端无法访问的内网地址、自签证书站点或被 Cloudflare 拦截的站点；失败会自动回退到服务端。该开关仅保存在本机浏览器，不随账号同步，切换后对后续获取图标生效。
+              </p>
+              <p class="form-hint-text">
+                当前部署默认：{{ defaultSource === 'browser' ? '浏览器端优先（Cloudflare Workers 部署）' : '服务端优先（本地 / Docker 部署）' }}，未手动切换前以此为准。
               </p>
             </div>
             <button

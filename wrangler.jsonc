@@ -24,7 +24,11 @@
     "enabled": true
   },
   "vars": {
-    "DB_DRIVER": "hyperdrive"
+    "DB_DRIVER": "hyperdrive",
+    // Workers 上服务端抓图标受限（无 undici dispatcher、不能忽略自签证书、出口 IP 易被风控），
+    // 默认优先走浏览器端。构建期 nuxt.config 已按 CF_WORKERS 设定同一默认值，此处为运行时显式兜底；
+    // 用户在设置里手动切换后以 localStorage 为准。
+    "NUXT_PUBLIC_ICON_SOURCE_DEFAULT": "browser"
   },
   "hyperdrive": [
     {
