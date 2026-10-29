@@ -1,3 +1,6 @@
+import { useBrowserIconFetcher } from '~/composables/useBrowserIconFetcher'
+import { getPreferredIconSource } from '~/composables/useIconSourceSettings'
+
 interface PendingRequest {
   resolve: (value: unknown) => void
   reject: (error: Error) => void
@@ -124,6 +127,7 @@ function requestViaWebSocket<T>(path: string, payload: Record<string, unknown>):
  */
 export const useIconAnalyzer = () => {
   const { iconifyApiUrl } = useIconifyApi()
+  const { analyzeIconInBrowser, convertIconToDataUrlInBrowser } = useBrowserIconFetcher()
   /**
    * 判断是否是 Iconify 图标名称格式
    * 格式: prefix:name 或 prefix:name:color (颜色可以是 #RRGGBB 或 RRGGBB)
@@ -142,33 +146,79 @@ export const useIconAnalyzer = () => {
   }
 
   /**
+   * 服务端分析图标（WebSocket 优先，失败降级 $fetch）
+   */
+  const analyzeIconViaServer = async (url: string): Promise<string | null> => {
+    let result: { icon: string | null }
+    try {
+      result = await analyzeIconViaWebSocket(url)
+    } catch {
+      result = await $fetch<{ icon: string | null }>('/api/icon-analyzer', {
+        method: 'POST',
+        body: { url }
+      })
+    }
+    return result.icon
+  }
+
+  /**
    * 分析 URL 并获取图标地址
+   * 按用户偏好决定优先使用浏览器端还是服务端，优先方失败时自动降级到另一方
    * @param url 网站 URL
-   * @returns 图标地址，如果失败返回 null
+   * @returns 图标地址，如果全部失败返回 null
    */
   const analyzeIcon = async (url: string): Promise<string | null> => {
-    try {
-      let result: { icon: string | null }
-      try {
-        result = await analyzeIconViaWebSocket(url)
-      } catch {
-        result = await $fetch<{ icon: string | null }>('/api/icon-analyzer', {
-          method: 'POST',
-          body: { url }
-        })
-      }
+    const preferBrowser = getPreferredIconSource() === 'browser'
+    const sources: Array<'browser' | 'server'> = preferBrowser ? ['browser', 'server'] : ['server', 'browser']
 
-      return result.icon
-    } catch (error) {
-      console.error('分析图标失败:', error)
-      return null
+    for (const source of sources) {
+      try {
+        if (source === 'browser') {
+          if (!import.meta.client) continue
+          const icon = await analyzeIconInBrowser(url)
+          if (icon) {
+            console.log('[Icon Analyzer] 浏览器端获取成功:', icon)
+            return icon
+          }
+          console.warn('[Icon Analyzer] 浏览器端未获取到图标，尝试降级')
+          continue
+        }
+
+        const icon = await analyzeIconViaServer(url)
+        if (icon) {
+          return icon
+        }
+        console.warn('[Icon Analyzer] 服务端未获取到图标，尝试降级')
+      } catch (error) {
+        console.error(`[Icon Analyzer] ${source === 'browser' ? '浏览器端' : '服务端'}分析图标失败:`, error)
+      }
     }
+
+    return null
+  }
+
+  /**
+   * 服务端将图标 URL 转换为 data URL（WebSocket 优先，失败降级 $fetch）
+   */
+  const convertIconViaServer = async (iconUrl: string): Promise<string | null> => {
+    let result: { dataUrl: string; size: number; contentType: string }
+    try {
+      result = await convertIconViaWebSocket(iconUrl)
+    } catch {
+      result = await $fetch<{ dataUrl: string; size: number; contentType: string }>('/api/icon-to-dataurl', {
+        method: 'POST',
+        body: { url: iconUrl }
+      })
+    }
+
+    console.log(`[Icon Converter] 转换成功，大小: ${(result.size / 1024).toFixed(2)} KB`)
+    return result.dataUrl
   }
 
   /**
    * 将图标 URL 转换为 data URL
    * - Iconify 图标名称：在前端通过 Iconify API 获取 SVG 并转换
-   * - 普通图片 URL：调用后端 API 转换
+   * - 普通图片 URL：按用户偏好决定优先浏览器端还是服务端，失败自动降级
    * @param iconUrl 图标 URL 或 Iconify 名称
    * @returns data URL，如果失败返回 null
    */
@@ -178,24 +228,33 @@ export const useIconAnalyzer = () => {
       return await convertIconifyToDataUrl(iconUrl)
     }
 
-    // 普通 URL，调用后端 API
-    try {
-      let result: { dataUrl: string; size: number; contentType: string }
+    const preferBrowser = getPreferredIconSource() === 'browser'
+    const sources: Array<'browser' | 'server'> = preferBrowser ? ['browser', 'server'] : ['server', 'browser']
+
+    for (const source of sources) {
       try {
-        result = await convertIconViaWebSocket(iconUrl)
-      } catch {
-        result = await $fetch<{ dataUrl: string; size: number; contentType: string }>('/api/icon-to-dataurl', {
-          method: 'POST',
-          body: { url: iconUrl }
-        })
+        if (source === 'browser') {
+          if (!import.meta.client) continue
+          const dataUrl = await convertIconToDataUrlInBrowser(iconUrl)
+          if (dataUrl) {
+            console.log('[Icon Converter] 浏览器端转换成功')
+            return dataUrl
+          }
+          console.warn('[Icon Converter] 浏览器端转换失败，尝试降级')
+          continue
+        }
+
+        const dataUrl = await convertIconViaServer(iconUrl)
+        if (dataUrl) {
+          return dataUrl
+        }
+        console.warn('[Icon Converter] 服务端转换失败，尝试降级')
+      } catch (error) {
+        console.error(`[Icon Converter] ${source === 'browser' ? '浏览器端' : '服务端'}转换失败:`, error)
       }
-      
-      console.log(`[Icon Converter] 转换成功，大小: ${(result.size / 1024).toFixed(2)} KB`)
-      return result.dataUrl
-    } catch (error) {
-      console.error('转换图标为 data URL 失败:', error)
-      return null
     }
+
+    return null
   }
 
   /**

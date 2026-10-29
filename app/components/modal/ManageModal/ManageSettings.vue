@@ -4,10 +4,13 @@ import type { SiteSettings } from '~/types/database'
 import Layout from './ManageContentLayout.vue'
 // 内置背景图片列表（由 scripts/generate-bg-images.mjs 自动生成）
 import builtinImages from '~/data/bg-images.json'
+import { useIconSourceSettings } from '~/composables/useIconSourceSettings'
 
 const { showToast } = useToast()
 const { settings: siteSettings, updateSiteSettings, resetSiteSettings } = useSiteSettings()
 const { theme } = useTheme()
+// 图标获取来源偏好（仅存浏览器本地）
+const { preferBrowser, togglePreferBrowser } = useIconSourceSettings()
 
 // 保存打开时的原始主题，关闭时还原
 const savedTheme = ref(theme.value)
@@ -274,6 +277,36 @@ async function handleFileUpload(event: Event) {
 
         <div class="form-group">
           <label>
+            <Icon icon="mdi:link-variant" :width="16" :height="16" />
+            <span>图标获取方式</span>
+          </label>
+          <div class="pref-row">
+            <div class="pref-text">
+              <span class="pref-name">
+                优先使用浏览器端获取站点图标
+                <em class="pref-badge">{{ preferBrowser ? '浏览器端优先' : '服务端优先' }}</em>
+              </span>
+              <p class="form-hint-text">
+                开启后由浏览器直接读取目标站点页面抓取图标（可配合浏览器插件放开跨域），适合服务端无法访问的内网地址、自签证书站点或被 Cloudflare 拦截的站点；失败会自动回退到服务端。该开关仅保存在本机浏览器，不随账号同步，切换后对后续获取图标生效。
+              </p>
+            </div>
+            <button
+              type="button"
+              class="switch"
+              :class="{ active: preferBrowser }"
+              role="switch"
+              :aria-checked="preferBrowser"
+              :title="preferBrowser ? '点击改为服务端优先' : '点击改为浏览器端优先'"
+              @click="togglePreferBrowser()"
+            >
+              <span class="switch-thumb" />
+            </button>
+          </div>
+        </div>
+
+
+        <div class="form-group">
+          <label>
             <Icon icon="mdi:wallpaper" :width="16" :height="16" />
             <span>页面背景</span>
           </label>
@@ -448,6 +481,77 @@ label {
   color: var(--text-light);
   margin: 0;
   line-height: 1.4;
+}
+
+/* 图标获取方式开关 */
+.pref-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+}
+
+.pref-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pref-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pref-badge {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--primary);
+  background: rgba(59, 130, 246, 0.12);
+}
+
+.switch {
+  flex-shrink: 0;
+  width: 42px;
+  height: 24px;
+  padding: 2px;
+  border: none;
+  border-radius: 999px;
+  background: var(--border);
+  cursor: pointer;
+  transition: background 0.2s;
+  position: relative;
+  margin-top: 2px;
+
+  .switch-thumb {
+    display: block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s;
+  }
+
+  &.active {
+    background: var(--primary);
+
+    .switch-thumb {
+      transform: translateX(18px);
+    }
+  }
 }
 
 .icon-picker-row {
