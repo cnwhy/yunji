@@ -1,5 +1,5 @@
 import { getMainDb, runInTransaction, type MainDb } from '../client'
-import { users, categories, environments, sites, siteUrls, systemSettings } from '../schema'
+import { users, categories, environments, sites, siteUrls, systemSettings, userSettings } from '../schema'
 
 /**
  * 备份/恢复（JSON 格式，跨数据库方言通用）
@@ -9,7 +9,8 @@ import { users, categories, environments, sites, siteUrls, systemSettings } from
  */
 
 export const BACKUP_FORMAT = 'yunji-backup'
-export const BACKUP_VERSION = 1
+// v2：新增 user_settings（每个空间自己的外观设置）；v1 备份仍可恢复
+export const BACKUP_VERSION = 2
 
 export interface BackupFile {
   format: string
@@ -22,6 +23,7 @@ export interface BackupFile {
     sites: Record<string, unknown>[]
     site_urls: Record<string, unknown>[]
     system_settings: Record<string, unknown>[]
+    user_settings?: Record<string, unknown>[]
   }
 }
 
@@ -34,13 +36,14 @@ export interface BackupValidation {
 /** 导出全量数据为备份结构 */
 export async function exportAllData(): Promise<BackupFile> {
   const db = await getMainDb()
-  const [userRows, categoryRows, environmentRows, siteRows, siteUrlRows, settingRows] = await Promise.all([
+  const [userRows, categoryRows, environmentRows, siteRows, siteUrlRows, settingRows, userSettingRows] = await Promise.all([
     db.select().from(users),
     db.select().from(categories),
     db.select().from(environments),
     db.select().from(sites),
     db.select().from(siteUrls),
-    db.select().from(systemSettings)
+    db.select().from(systemSettings),
+    db.select().from(userSettings)
   ])
 
   return {
@@ -53,7 +56,8 @@ export async function exportAllData(): Promise<BackupFile> {
       environments: environmentRows as Record<string, unknown>[],
       sites: siteRows as Record<string, unknown>[],
       site_urls: siteUrlRows as Record<string, unknown>[],
-      system_settings: settingRows as Record<string, unknown>[]
+      system_settings: settingRows as Record<string, unknown>[],
+      user_settings: userSettingRows as Record<string, unknown>[]
     }
   }
 }
@@ -67,7 +71,7 @@ export function validateBackupData(parsed: unknown): BackupValidation {
   if (backup.format !== BACKUP_FORMAT) {
     return { valid: false, error: '不是有效的云笈备份文件（format 不匹配）' }
   }
-  if (backup.version !== BACKUP_VERSION) {
+  if (backup.version !== 1 && backup.version !== BACKUP_VERSION) {
     return { valid: false, error: `不支持的备份版本：${backup.version}` }
   }
   const data = backup.data
@@ -80,13 +84,17 @@ export function validateBackupData(parsed: unknown): BackupValidation {
       return { valid: false, error: `备份文件缺少 ${table} 数据表` }
     }
   }
+  // v1 备份没有 user_settings，恢复后回落到全局默认设置
+  if (backup.version >= 2 && !Array.isArray(data.user_settings)) {
+    return { valid: false, error: '备份文件缺少 user_settings 数据表' }
+  }
   const userCount = data.users!.length
   if (userCount === 0) {
-    return { valid: false, error: '备份文件中没有用户数据' }
+    return { valid: false, error: '备份文件中没有空间数据' }
   }
   for (const user of data.users!) {
     if (!user.id || !user.username || !user.password_hash || !user.role) {
-      return { valid: false, error: '备份文件中的用户数据不完整（缺少 id/username/password_hash/role）' }
+      return { valid: false, error: '备份文件中的空间数据不完整（缺少 id/username/password_hash/role）' }
     }
   }
   return { valid: true, userCount }
@@ -99,6 +107,7 @@ async function wipeAllTables(db: MainDb) {
   await db.delete(categories)
   await db.delete(environments)
   await db.delete(systemSettings)
+  await db.delete(userSettings)
   await db.delete(users)
 }
 
@@ -110,6 +119,7 @@ async function insertAllTables(db: MainDb, data: BackupFile['data']) {
   if (data.sites.length) await db.insert(sites).values(data.sites as never)
   if (data.site_urls.length) await db.insert(siteUrls).values(data.site_urls as never)
   if (data.system_settings.length) await db.insert(systemSettings).values(data.system_settings as never)
+  if (data.user_settings?.length) await db.insert(userSettings).values(data.user_settings as never)
 }
 
 /** 将 JSON 备份导入当前数据库（事务内清空并重建全部数据） */

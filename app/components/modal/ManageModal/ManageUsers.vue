@@ -70,7 +70,7 @@ function openEditUserDialog(user: User) {
 // 创建用户
 async function handleCreateUser() {
   if (!newUserForm.value.username.trim() || !newUserForm.value.password.trim()) {
-    showToast('用户名和密码不能为空', true)
+    showToast('空间ID和密码不能为空', true)
     return
   }
 
@@ -78,11 +78,11 @@ async function handleCreateUser() {
   try {
     const userService = new UserService()
     await userService.createUser(newUserForm.value)
-    showToast('用户创建成功')
+    showToast('空间创建成功')
     showAddUserDialog.value = false
     await loadUsers()
   } catch (err: any) {
-    showToast(err.data?.message || '创建用户失败', true)
+    showToast(err.data?.message || '创建空间失败', true)
   } finally {
     userLoading.value = false
   }
@@ -91,7 +91,7 @@ async function handleCreateUser() {
 // 保存编辑用户
 async function handleSaveEditUser() {
   if (!editUserForm.value.username.trim()) {
-    showToast('用户名不能为空', true)
+    showToast('空间ID不能为空', true)
     return
   }
 
@@ -115,7 +115,7 @@ async function handleSaveEditUser() {
 
     // 修改的是当前登录用户（用户名或角色被修改），会话已失效，需重新登录
     if (isSelf && (usernameChanged || roleChanged)) {
-      showToast('你的账号信息已修改，请重新登录', false, 3000)
+      showToast('你的空间信息已修改，请重新登录', false, 3000)
       setTimeout(() => {
         const authService = new AuthService()
         authService.logout().then(() => {
@@ -125,7 +125,7 @@ async function handleSaveEditUser() {
       return
     }
 
-    showToast('用户信息已更新')
+    showToast('空间信息已更新')
     await loadUsers()
   } catch (err: any) {
     showToast(err.data?.message || '更新失败', true)
@@ -159,14 +159,14 @@ async function handleUpdateUser(user: User, field: 'is_disabled' | 'is_public' |
 
 // 删除用户
 async function handleDeleteUser(user: User) {
-  if (!confirm(`确定要删除用户 "${user.username}" 吗？`)) {
+  if (!confirm(`确定要删除空间 "${user.username}" 吗？`)) {
     return
   }
 
   try {
     const userService = new UserService()
     await userService.deleteUser(user.id)
-    showToast('用户已删除')
+    showToast('空间已删除')
     await loadUsers()
   } catch (err: any) {
     showToast(err.data?.message || '删除失败', true)
@@ -232,15 +232,15 @@ onMounted(() => {
   <div class="user-management">
     <button class="btn btn-primary add-user-btn" @click="openAddUserDialog">
       <Icon icon="mdi:account-plus" :width="18" :height="18" />
-      <span>添加用户</span>
+      <span>添加空间</span>
     </button>
 
     <div class="user-table-container">
       <table class="user-table">
         <thead>
           <tr>
-            <th>用户名</th>
-            <th>角色</th>
+            <th>空间ID</th>
+            <th>空间类型</th>
             <th>状态</th>
             <th>创建时间</th>
             <th style="width: 230px;">操作</th>
@@ -256,7 +256,7 @@ onMounted(() => {
             </td>
             <td>
               <span class="user-role" :class="user.role">
-                {{ user.role === 'admin' ? '管理员' : '普通用户' }}
+                {{ user.role === 'admin' ? '主空间' : '子空间' }}
               </span>
             </td>
             <td>
@@ -274,7 +274,7 @@ onMounted(() => {
                 <button
                   class="action-btn-sm"
                   @click="openEditUserDialog(user)"
-                  title="编辑用户"
+                  title="编辑空间"
                 >
                   <Icon icon="mdi:pencil" :width="16" :height="16" />
                 </button>
@@ -318,7 +318,7 @@ onMounted(() => {
                   v-if="user.id !== appStore.currentUser?.id"
                   class="action-btn-sm danger"
                   @click="handleDeleteUser(user)"
-                  title="删除用户"
+                  title="删除空间"
                 >
                   <Icon icon="mdi:delete" :width="16" :height="16" />
                 </button>
@@ -329,7 +329,7 @@ onMounted(() => {
       </table>
 
       <div v-if="users.length === 0" class="empty-state">
-        <p>暂无用户</p>
+        <p>暂无空间</p>
       </div>
     </div>
 
@@ -337,19 +337,19 @@ onMounted(() => {
     <Dialog
       :model-value="showAddUserDialog"
       @update:model-value="showAddUserDialog = $event"
-      title="添加用户"
+      title="添加空间"
       :max-width="'450px'"
     >
       <div class="form-content">
         <div class="form-row">
           <label>
             <Icon icon="mdi:account-outline" :width="16" :height="16" />
-            <span>用户名</span>
+            <span>空间ID</span>
           </label>
           <input
             v-model="newUserForm.username"
             type="text"
-            placeholder="请输入用户名"
+            placeholder="请输入空间ID"
             autocomplete="username"
           />
         </div>
@@ -370,11 +370,11 @@ onMounted(() => {
         <div class="form-row">
           <label>
             <Icon icon="mdi:shield-account-outline" :width="16" :height="16" />
-            <span>角色</span>
+            <span>空间类型</span>
           </label>
           <select v-model="newUserForm.role">
-            <option value="user">普通用户</option>
-            <option value="admin">管理员</option>
+            <option value="user">子空间</option>
+            <option value="admin">主空间</option>
           </select>
         </div>
 
@@ -385,7 +385,7 @@ onMounted(() => {
               v-model="newUserForm.is_public"
             />
             <Icon icon="mdi:eye-outline" :width="16" :height="16" />
-            <span>公开账户</span>
+            <span>公开空间</span>
           </label>
         </div>
 
@@ -396,7 +396,7 @@ onMounted(() => {
               v-model="newUserForm.is_default"
             />
             <Icon icon="mdi:star-outline" :width="16" :height="16" />
-            <span>设为默认用户</span>
+            <span>设为默认空间</span>
           </label>
         </div>
       </div>
@@ -424,19 +424,19 @@ onMounted(() => {
     <Dialog
       :model-value="showEditUserDialog"
       @update:model-value="showEditUserDialog = $event"
-      title="编辑用户"
+      title="编辑空间"
       :max-width="'450px'"
     >
       <div class="form-content">
         <div class="form-row">
           <label>
             <Icon icon="mdi:account-outline" :width="16" :height="16" />
-            <span>用户名</span>
+            <span>空间ID</span>
           </label>
           <input
             v-model="editUserForm.username"
             type="text"
-            placeholder="请输入用户名"
+            placeholder="请输入空间ID"
             autocomplete="off"
           />
         </div>
@@ -444,16 +444,16 @@ onMounted(() => {
         <div class="form-row">
           <label>
             <Icon icon="mdi:shield-account-outline" :width="16" :height="16" />
-            <span>角色</span>
+            <span>空间类型</span>
           </label>
           <select
             v-model="editUserForm.role"
             :disabled="editingUser?.id === appStore.currentUser?.id"
           >
-            <option value="user">普通用户</option>
-            <option value="admin">管理员</option>
+            <option value="user">子空间</option>
+            <option value="admin">主空间</option>
           </select>
-          <span v-if="editingUser?.id === appStore.currentUser?.id" class="form-hint">不能修改自己的角色</span>
+          <span v-if="editingUser?.id === appStore.currentUser?.id" class="form-hint">不能修改自己的空间类型</span>
         </div>
 
         <div class="form-row checkbox-row">
@@ -463,7 +463,7 @@ onMounted(() => {
               v-model="editUserForm.is_public"
             />
             <Icon icon="mdi:eye-outline" :width="16" :height="16" />
-            <span>公开账户</span>
+            <span>公开空间</span>
           </label>
         </div>
 
@@ -474,7 +474,7 @@ onMounted(() => {
               v-model="editUserForm.is_default"
             />
             <Icon icon="mdi:star-outline" :width="16" :height="16" />
-            <span>设为默认用户</span>
+            <span>设为默认空间</span>
           </label>
         </div>
       </div>

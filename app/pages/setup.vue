@@ -53,7 +53,7 @@ function validateForm(): boolean {
   formErrors.confirmPassword = ''
 
   if (!form.username.trim()) {
-    formErrors.username = '请输入管理员用户名'
+    formErrors.username = '请输入主空间ID'
     valid = false
   } else if (!/^[a-zA-Z0-9_\u4e00-\u9fa5]{2,20}$/.test(form.username.trim())) {
     formErrors.username = '仅支持中文、英文、数字和下划线，长度2-20位'
@@ -255,14 +255,14 @@ const passwordStrength = computed(() => {
         <!-- 创建新系统 -->
         <form v-if="setupMode === 'create'" @submit.prevent="handleSubmit" class="setup-form">
           <div class="form-group">
-            <label for="username">管理员用户名</label>
+            <label for="username">主空间ID</label>
             <div class="input-wrapper" :class="{ 'input-error': formErrors.username }">
               <Icon icon="mdi:account" :width="18" :height="18" class="input-icon" />
               <input
                 id="username"
                 v-model="form.username"
                 type="text"
-                placeholder="输入管理员用户名"
+                placeholder="输入主空间ID"
                 autocomplete="username"
                 :disabled="isSubmitting"
               />
@@ -400,11 +400,11 @@ const passwordStrength = computed(() => {
         <div v-if="importResult" class="import-done-info">
           <div class="info-row">
             <Icon icon="mdi:account-group" :width="18" :height="18" />
-            <span>共导入 {{ importResult.userCount }} 个用户</span>
+            <span>共导入 {{ importResult.userCount }} 个空间</span>
           </div>
           <div v-if="importResult.username" class="info-row">
             <Icon icon="mdi:account-star" :width="18" :height="18" />
-            <span>管理员：{{ importResult.username }}</span>
+            <span>主空间：{{ importResult.username }}</span>
           </div>
         </div>
         <div class="redirect-hint">

@@ -15,14 +15,14 @@ export default defineEventHandler(async (event) => {
     requireAdmin(event)
 
     const id = event.context.params?.id
-    if (!id) throw new Error('缺少用户 ID')
+    if (!id) throw new Error('缺少空间ID')
 
     // 检查用户是否存在
     const user = await getUserById(id)
     if (!user) {
       throw createError({
         statusCode: 404,
-        message: '用户不存在'
+        message: '空间不存在'
       })
     }
 
@@ -35,13 +35,13 @@ export default defineEventHandler(async (event) => {
       if (!trimmedUsername) {
         throw createError({
           statusCode: 400,
-          message: '用户名不能为空'
+          message: '空间ID不能为空'
         })
       }
       if (await usernameExists(trimmedUsername, id)) {
         throw createError({
           statusCode: 409,
-          message: '用户名已存在'
+          message: '空间ID已存在'
         })
       }
     }
@@ -61,7 +61,7 @@ export default defineEventHandler(async (event) => {
         if (adminCount <= 1) {
           throw createError({
             statusCode: 400,
-            message: '不能降级唯一的管理员'
+            message: '不能将唯一的主空间改为子空间'
           })
         }
       }
@@ -111,7 +111,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `更新用户失败: ${error.message}`
+      message: `更新空间失败: ${error.message}`
     })
   }
 })

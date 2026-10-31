@@ -8,13 +8,13 @@ export default defineEventHandler(async (event) => {
     const admin = requireAdmin(event)
 
     const id = event.context.params?.id
-    if (!id) throw new Error('缺少用户 ID')
+    if (!id) throw new Error('缺少空间ID')
 
     // 不能删除自己
     if (id === admin.userId) {
       throw createError({
         statusCode: 403,
-        message: '不能删除当前登录的用户'
+        message: '不能删除当前登录的空间'
       })
     }
 
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     if (!user) {
       throw createError({
         statusCode: 404,
-        message: '用户不存在'
+        message: '空间不存在'
       })
     }
 
@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `删除用户失败: ${error.message}`
+      message: `删除空间失败: ${error.message}`
     })
   }
 })

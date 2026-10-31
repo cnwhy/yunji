@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, isNull, ne } from 'drizzle-orm'
 import { getMainDb, type MainDb } from '../client'
-import { users, categories, environments, sites, siteUrls } from '../schema'
+import { users, categories, environments, sites, siteUrls, userSettings } from '../schema'
 
 export type UserRow = typeof users.$inferSelect
 
@@ -190,12 +190,21 @@ export async function getDefaultPublicUser(db?: MainDb): Promise<PublicUserBrief
   return row
 }
 
-/** 公开用户列表（登录页公开空间选择） */
+/** 公开用户列表（登录页公开空间选择），附带各自设置的空间名称 */
 export async function listPublicUsers(db?: MainDb) {
   const d = await dbx(db)
   return d
-    .select({ id: users.id, username: users.username, is_default: users.is_default })
+    .select({
+      id: users.id,
+      username: users.username,
+      is_default: users.is_default,
+      site_name: userSettings.value
+    })
     .from(users)
+    .leftJoin(
+      userSettings,
+      and(eq(userSettings.user_id, users.id), eq(userSettings.key, 'site_name'))
+    )
     .where(and(eq(users.is_public, 1), eq(users.is_disabled, 0)))
     .orderBy(desc(users.is_default), asc(users.created_at))
 }

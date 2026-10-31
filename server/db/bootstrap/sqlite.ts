@@ -64,6 +64,17 @@ export function bootstrapSqlite(db: Database.Database): void {
   `)
 
   db.exec(`
+    CREATE TABLE IF NOT EXISTS user_settings (
+      user_id TEXT NOT NULL,
+      key TEXT NOT NULL,
+      value TEXT NOT NULL DEFAULT '',
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (user_id, key),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `)
+
+  db.exec(`
     CREATE TABLE IF NOT EXISTS site_urls (
       id TEXT PRIMARY KEY,
       site_id TEXT NOT NULL,

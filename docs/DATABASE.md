@@ -85,7 +85,7 @@ DATABASE_URL=postgres://user:password@localhost:5432/yunji
 备份为双轨制，按当前方言自动选择：
 
 - **SQLite 模式**：默认通过 `VACUUM INTO` 导出 `.db` 文件快照，恢复时整体替换数据库文件（原子的、包含全库）；也可通过 `/api/backup?format=json` 下载 JSON 格式
-- **Postgres / Supabase 模式**：导出 JSON 备份（`format: "yunji-backup"`，包含全部 6 张表的数据），恢复时在事务内清空并重建数据
+- **Postgres / Supabase 模式**：导出 JSON 备份（`format: "yunji-backup"`，v2 包含全部 7 张表的数据，含每个空间自己的 `user_settings`），恢复时在事务内清空并重建数据；v1 旧备份仍可恢复，缺少的空间设置会回落到全局默认值
 
 恢复时自动识别上传的文件格式（SQLite 魔数 / JSON），Postgres 模式下上传 `.db` 文件会被拒绝并提示改用 JSON 备份。
 

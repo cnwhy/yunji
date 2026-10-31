@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import type { Category, Environment, Site, User } from '~/types/database'
 import { DataService } from '~/services/dataService'
 import { AuthService } from '~/services/authService'
+import { useSiteSettings } from '~/composables/useSiteSettings'
 import { useRequestFetch } from '#app'
 
 export const useAppStore = defineStore('app', {
@@ -17,7 +18,7 @@ export const useAppStore = defineStore('app', {
     isViewingAsPublic: false, // 已登录但正在浏览某个公开空间
     showLoginModal: false, // 控制登录模态框显示
     loginCallback: null as ((error?: any) => void | Promise<void>) | null, // 登录成功后的回调
-    publicUsers: [] as Array<{ id: string; username: string; is_default: number }>, // 公开用户列表
+    publicUsers: [] as Array<{ id: string; username: string; is_default: number; site_name?: string | null }>, // 公开用户列表
   }),
 
   getters: {
@@ -130,6 +131,8 @@ export const useAppStore = defineStore('app', {
       this.currentUser = res.user
       // 登录后加载数据（同时会更新 sessionUser / isViewingAsPublic）
       await this.checkAuth()
+      // 登录后进入自己的空间，设置也需跟随切换
+      await useSiteSettings().reloadSiteSettings()
     },
 
     /**
@@ -153,6 +156,8 @@ export const useAppStore = defineStore('app', {
       await this.checkAuth();
       // 退出登录后重新获取公开用户列表
       await this.fetchPublicUsers()
+      // 回到匿名默认公开空间，设置跟随切换
+      await useSiteSettings().reloadSiteSettings()
     },
 
     /**
@@ -183,7 +188,7 @@ export const useAppStore = defineStore('app', {
      */
     async fetchPublicUsers() {
       try {
-        type PublicUser = { id: string; username: string; is_default: number }
+        type PublicUser = { id: string; username: string; is_default: number; site_name?: string | null }
         const res = await $fetch<{ users: PublicUser[] }>('/api/users/public')
         this.publicUsers = res.users || []
       } catch (error) {
@@ -195,15 +200,15 @@ export const useAppStore = defineStore('app', {
     /**
      * 切换公开用户（写入 cookie，浏览他人公开空间）
      */
-    switchPublicUser(userId: string) {
-      if (import.meta.client) {
-        // 用户 ID 可能包含中文等非 ASCII 字符，必须进行 URL 编码，否则服务端解码后无法匹配
-        const d = new Date()
-        d.setTime(d.getTime() + (30 * 24 * 60 * 60 * 1000))
-        document.cookie = `public_user_id=${encodeURIComponent(userId)}; expires=${d.toUTCString()}; path=/`
-        return this.checkAuth()
-      }
-      return Promise.resolve()
+    async switchPublicUser(userId: string) {
+      if (!import.meta.client) return
+      // 用户 ID 可能包含中文等非 ASCII 字符，必须进行 URL 编码，否则服务端解码后无法匹配
+      const d = new Date()
+      d.setTime(d.getTime() + (30 * 24 * 60 * 60 * 1000))
+      document.cookie = `public_user_id=${encodeURIComponent(userId)}; expires=${d.toUTCString()}; path=/`
+      await this.checkAuth()
+      // 站点名称 / 背景跟随当前空间切换
+      await useSiteSettings().reloadSiteSettings()
     },
 
     /**
@@ -224,12 +229,12 @@ export const useAppStore = defineStore('app', {
     /**
      * 返回自己的账号（清除公开空间选择）
      */
-    switchToSelf() {
-      if (import.meta.client) {
-        document.cookie = 'public_user_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
-        return this.checkAuth()
-      }
-      return Promise.resolve()
+    async switchToSelf() {
+      if (!import.meta.client) return
+      document.cookie = 'public_user_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+      await this.checkAuth()
+      // 站点名称 / 背景跟随回到自己的空间
+      await useSiteSettings().reloadSiteSettings()
     },
 
     /**

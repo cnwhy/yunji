@@ -20,11 +20,11 @@ export default defineEventHandler(async (event) => {
 
   // 检查用户是否被禁用
   if (user && user.is_disabled === 1) {
-    return { error: '该账户已被禁用，请联系管理员' }
+    return { error: '该空间已被禁用，请联系主空间' }
   }
 
   if (!user || !verifyPassword(password, user.password_hash)) {
-    return { error: 'Invalid username or password' }
+    return { error: '空间ID或密码错误' }
   }
 
   // 根据 keepLoggedIn 参数设置 session 过期时间

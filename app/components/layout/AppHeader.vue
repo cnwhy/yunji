@@ -200,7 +200,7 @@ const handlePasswordChangeLogout = () => {
                 </div>
                 <div class="user-details">
                   <div class="user-name">{{ appStore.sessionUser?.username }}</div>
-                  <div class="user-role">已登录用户</div>
+                  <div class="user-role">当前空间</div>
                 </div>
               </div>
 
@@ -212,7 +212,7 @@ const handlePasswordChangeLogout = () => {
                 </div>
                 <button class="dropdown-item" @click="handleSwitchToSelf">
                   <Icon icon="mdi:account-arrow-left" :width="18" :height="18" />
-                  <span>返回我的账号</span>
+                  <span>返回我的空间</span>
                 </button>
               </template>
 
@@ -237,14 +237,14 @@ const handlePasswordChangeLogout = () => {
                 <div class="public-users-list">
                   <button class="public-user-item" :class="{ active: !isViewingAsPublic }" @click="handleSwitchToSelf">
                     <span class="bullet">•</span>
-                    <span class="u-name">{{ appStore.sessionUser?.username }}（我的账号）</span>
+                    <span class="u-name">{{ appStore.sessionUser?.site_name || appStore.sessionUser?.username }}（我的空间）</span>
                     <Icon v-if="!isViewingAsPublic" icon="mdi:check" class="check-icon" :width="14" :height="14" />
                   </button>
                   <button v-for="u in appStore.switchablePublicUsers" :key="u.id" class="public-user-item"
                     :class="{ active: isViewingAsPublic && appStore.currentUser?.id === u.id }"
                     @click="handleSwitchPublicUser(u.username)">
                     <span class="bullet">•</span>
-                    <span class="u-name">{{ u.username }}</span>
+                    <span class="u-name">{{ u.site_name || u.username }}</span>
                     <Icon v-if="isViewingAsPublic && appStore.currentUser?.id === u.id" icon="mdi:check"
                       class="check-icon" :width="14" :height="14" />
                   </button>
@@ -313,7 +313,7 @@ const handlePasswordChangeLogout = () => {
                     <button v-for="u in appStore.publicUsers" :key="u.id" class="public-user-item"
                       :class="{ active: appStore.currentUser?.id === u.id }" @click="handleSwitchPublicUser(u.username)">
                       <span class="bullet">•</span>
-                      <span class="u-name">{{ u.username }}</span>
+                      <span class="u-name">{{ u.site_name || u.username }}</span>
                       <Icon v-if="appStore.currentUser?.id === u.id" icon="mdi:check" class="check-icon" :width="14"
                         :height="14" />
                     </button>
@@ -331,7 +331,7 @@ const handlePasswordChangeLogout = () => {
 
                 <button class="dropdown-item" @click="handleOpenLogin">
                   <Icon icon="mdi:login" :width="18" :height="18" />
-                  <span>登录系统</span>
+                  <span>登录空间</span>
                 </button>
               </div>
             </Transition>
@@ -363,7 +363,7 @@ const handlePasswordChangeLogout = () => {
               <div class="user-details">
                 <div class="user-name">{{ appStore.sessionUser?.username }}</div>
                 <div class="user-role">
-                  {{ isViewingAsPublic ? `正在浏览：${appStore.currentUser?.username}（公开）` : '已登录用户' }}
+                  {{ isViewingAsPublic ? `正在浏览：${appStore.currentUser?.username}（公开）` : '当前空间' }}
                 </div>
               </div>
             </div>
@@ -384,7 +384,7 @@ const handlePasswordChangeLogout = () => {
             <!-- 返回我的账号（已登录且浏览公开空间时） -->
             <button v-if="isViewingAsPublic" @click="handleSwitchToSelf">
               <Icon icon="mdi:account-arrow-left" :width="18" :height="18" />
-              <span>返回我的账号</span>
+              <span>返回我的空间</span>
             </button>
 
             <!-- 切换浏览空间 -->
@@ -399,7 +399,7 @@ const handlePasswordChangeLogout = () => {
                 <button v-if="hasSession" class="public-user-item" :class="{ active: !isViewingAsPublic }"
                   @click="handleSwitchToSelf">
                   <span class="bullet">•</span>
-                  <span class="u-name">{{ appStore.sessionUser?.username }}（我的账号）</span>
+                  <span class="u-name">{{ appStore.sessionUser?.site_name || appStore.sessionUser?.username }}（我的空间）</span>
                   <Icon v-if="!isViewingAsPublic" icon="mdi:check" class="check-icon" :width="14" :height="14" />
                 </button>
                 <button v-for="u in appStore.switchablePublicUsers" :key="u.id" class="public-user-item"

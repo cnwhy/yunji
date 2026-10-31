@@ -58,6 +58,16 @@ export async function bootstrapPostgres(client: Sql): Promise<void> {
   `)
 
   await client.unsafe(`
+    CREATE TABLE IF NOT EXISTS user_settings (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      key TEXT NOT NULL,
+      value TEXT NOT NULL DEFAULT '',
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (user_id, key)
+    )
+  `)
+
+  await client.unsafe(`
     CREATE TABLE IF NOT EXISTS site_urls (
       id TEXT PRIMARY KEY,
       site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,

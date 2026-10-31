@@ -8,6 +8,7 @@ export interface User {
   is_disabled?: number  // 0: 启用, 1: 禁用
   is_public?: number    // 0: 私有, 1: 公开
   is_default?: number   // 0: 非默认, 1: 默认用户
+  site_name?: string    // 空间设置中配置的显示名称
   created_at?: string
 }
 

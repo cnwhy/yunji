@@ -10,14 +10,14 @@ export default defineEventHandler(async (event) => {
     const currentUser = requireAuth(event)
 
     const id = event.context.params?.id
-    if (!id) throw new Error('缺少用户 ID')
+    if (!id) throw new Error('缺少空间ID')
 
     // 检查用户是否存在
     const user = await getUserById(id)
     if (!user) {
       throw createError({
         statusCode: 404,
-        message: '用户不存在'
+        message: '空间不存在'
       })
     }
 
@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
     if (currentUser.role !== 'admin' && currentUser.userId !== id) {
       throw createError({
         statusCode: 403,
-        message: '没有权限修改此用户的密码'
+        message: '没有权限修改此空间的密码'
       })
     }
 

@@ -67,7 +67,7 @@ async function handleSubmit() {
   }
 
   if (!props.userId) {
-    showToast('用户ID不能为空', true)
+    showToast('空间ID不能为空', true)
     return
   }
 

@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `获取用户列表失败: ${error.message}`
+      message: `获取空间列表失败: ${error.message}`
     })
   }
 })

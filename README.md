@@ -296,8 +296,14 @@ NUXT_PUBLIC_USE_ICONIFY_PROXY=true
   - `url`: TEXT, URL 地址，不能为空
   - `user_id`: TEXT, 所属用户 ID，可为空，外键关联 users 表（级联删除）
 
-- **system_settings**: 系统设置表
+- **system_settings**: 全局默认设置表（空间未单独配置时使用）
   - `key`: TEXT, 主键，设置项名称
+  - `value`: TEXT, 设置项值
+  - `updated_at`: TEXT, 更新时间
+
+- **user_settings**: 每个空间（用户）自己的外观设置，覆盖全局默认
+  - `user_id`: TEXT, 空间主人用户 ID，外键关联 users 表（级联删除）
+  - `key`: TEXT, 设置项名称，与 `user_id` 组成复合主键
   - `value`: TEXT, 设置项值
   - `updated_at`: TEXT, 更新时间
 

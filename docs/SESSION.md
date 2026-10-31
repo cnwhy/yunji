@@ -98,8 +98,13 @@ CREATE TABLE IF NOT EXISTS sessions (
    - `/api/backup` 或 **POST/PUT/DELETE/PATCH** → 必须 `isLoggedIn=true`，否则 401。
    - GET → 只要有 user（含匿名公开用户）即可。
 
+`/api/settings` 虽在白名单内，但语义跟随空间：
+- GET 返回 `event.context.user`（当前浏览空间）的配置，与登录人无关。
+- PUT 必须真实登录且未处于公开浏览模式，写入 `sessionUser.userId` 自己的空间。
+
 权限工具：`server/utils/auth.ts`
 - `requireAuth`：只检查 `event.context.user` 存在。
+- `requireSessionUser`：要求真实登录（`sessionUser` 存在）且未浏览他人公开空间，用于写自己的空间。
 - `requireAdmin`：要求 `role === 'admin'`。
 
 ## 五、并行的「公开用户」匿名机制

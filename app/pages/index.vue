@@ -448,7 +448,7 @@ const handleOpenLogin = () => {
     if (error) return
     console.log('✅ 登录成功！可以在此执行自定义逻辑')
     // 例如：显示欢迎消息、加载特定数据等
-    showToast(`欢迎回来，${appStore.currentUser?.username || '用户'}！`)
+    showToast(`欢迎回来，${appStore.currentUser?.username || '访客'}！`)
   })
 }
 

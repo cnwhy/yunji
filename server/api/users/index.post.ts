@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     if (!username || !password) {
       throw createError({
         statusCode: 400,
-        message: '用户名和密码不能为空'
+        message: '空间ID和密码不能为空'
       })
     }
 
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
     if (await usernameExists(username)) {
       throw createError({
         statusCode: 409,
-        message: '用户名已存在'
+        message: '空间ID已存在'
       })
     }
 
@@ -68,7 +68,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `创建用户失败: ${error.message}`
+      message: `创建空间失败: ${error.message}`
     })
   }
 })

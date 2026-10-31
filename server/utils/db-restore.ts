@@ -101,13 +101,13 @@ export function validateDatabaseFile(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='users'"
             ).all()
             if (tables.length === 0) {
-                return { valid: false, error: '数据库中未找到用户表' }
+                return { valid: false, error: '数据库中未找到空间表（users）' }
             }
             // 检查是否有用户数据
             const countResult = tempDb.prepare('SELECT COUNT(*) as count FROM users').get() as { count: number }
             const userCount = countResult?.count || 0
             if (userCount === 0) {
-                return { valid: false, error: '数据库中没有用户数据' }
+                return { valid: false, error: '数据库中没有空间数据' }
             }
             return { valid: true, userCount }
         }

@@ -93,7 +93,7 @@ export const useAuth = () => {
      */
     const ensureEditable = (): boolean => {
         if (appStore.isViewingAsPublic) {
-            showToast('正在浏览公开空间，无法编辑，请先返回我的账号', true)
+            showToast('正在浏览公开空间，无法编辑，请先返回我的空间', true)
             return false
         }
         return true

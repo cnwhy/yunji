@@ -1,4 +1,4 @@
-import { pgTable, text, integer, bigint, timestamp, index } from 'drizzle-orm/pg-core'
+import { pgTable, text, integer, bigint, timestamp, index, primaryKey } from 'drizzle-orm/pg-core'
 
 /**
  * PostgreSQL 方言的表结构定义（Supabase / 自建 Postgres）
@@ -68,6 +68,16 @@ export const systemSettings = pgTable('system_settings', {
   value: text('value').notNull().default(''),
   updated_at: timestamp('updated_at', { mode: 'string' }).notNull().defaultNow()
 })
+
+/** 每个空间（用户）自己的外观设置，覆盖 system_settings 中的全局默认值 */
+export const userSettings = pgTable('user_settings', {
+  user_id: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  key: text('key').notNull(),
+  value: text('value').notNull().default(''),
+  updated_at: timestamp('updated_at', { mode: 'string' }).notNull().defaultNow()
+}, (table) => [
+  primaryKey({ columns: [table.user_id, table.key] })
+])
 
 export const sessions = pgTable('sessions', {
   id: text('id').primaryKey(),

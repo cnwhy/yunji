@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, index, primaryKey } from 'drizzle-orm/sqlite-core'
 
 /**
  * SQLite 方言的表结构定义（主库 data/navigation.db）
@@ -67,6 +67,16 @@ export const systemSettings = sqliteTable('system_settings', {
   value: text('value').notNull().default(''),
   updated_at: text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`)
 })
+
+/** 每个空间（用户）自己的外观设置，覆盖 system_settings 中的全局默认值 */
+export const userSettings = sqliteTable('user_settings', {
+  user_id: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  key: text('key').notNull(),
+  value: text('value').notNull().default(''),
+  updated_at: text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`)
+}, (table) => [
+  primaryKey({ columns: [table.user_id, table.key] })
+])
 
 // ---- Session 表（独立文件 data/sessions.db）----
 

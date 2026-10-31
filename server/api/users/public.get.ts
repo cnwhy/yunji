@@ -9,7 +9,7 @@ export default defineEventHandler(async () => {
   } catch (error: any) {
     throw createError({
       statusCode: 500,
-      message: `获取公开用户列表失败: ${error.message}`
+      message: `获取公开空间列表失败: ${error.message}`
     })
   }
 })

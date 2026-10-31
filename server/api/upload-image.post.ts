@@ -1,12 +1,12 @@
 import { defineEventHandler, readMultipartFormData, createError } from 'h3'
 import { extname } from 'node:path'
-import { requireAdmin } from '#server/utils'
+import { requireSessionUser } from '#server/utils'
 import { saveUpload } from '../utils/storage'
 
 export default defineEventHandler(async (event) => {
   try {
-    // 验证管理员权限
-    requireAdmin(event)
+    // 背景上传：登录用户可为自己空间上传
+    requireSessionUser(event)
 
     // 读取上传的文件
     const body = await readMultipartFormData(event)

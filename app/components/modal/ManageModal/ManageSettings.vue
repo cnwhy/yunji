@@ -7,6 +7,7 @@ import builtinImages from '~/data/bg-images.json'
 import { useIconSourceSettings } from '~/composables/useIconSourceSettings'
 
 const { showToast } = useToast()
+const appStore = useAppStore()
 const { settings: siteSettings, updateSiteSettings, resetSiteSettings } = useSiteSettings()
 const { theme } = useTheme()
 // 图标获取来源偏好（仅存浏览器本地）
@@ -130,7 +131,11 @@ async function handleSaveSettings() {
       bg_image_dark: settingsForm.value.bg_image_dark,
       bg_color_dark: settingsForm.value.bg_color_dark
     })
-    showToast('系统设置已保存')
+    showToast('空间设置已保存')
+    // 同步切换空间列表里「我的空间」的显示名称
+    if (appStore.sessionUser) {
+      appStore.sessionUser.site_name = settingsForm.value.site_name.trim()
+    }
     // savedBgImage.value = settingsForm.value.bg_image
     savedSnapshot.value = { ...settingsForm.value }
   } catch (err: any) {
@@ -238,11 +243,14 @@ async function handleFileUpload(event: Event) {
     <!-- <template #header>系统设置</template> -->
     <template #default>
       <div class="settings-form">
+        <p class="form-hint-text">
+          以下配置仅作用于当前空间，切换公开空间时会跟随变化；未设置的项目沿用全局默认。
+        </p>
         <div :style="{ display: 'flex', gap: '8px' }">
           <div class="form-group">
             <label>
               <Icon icon="mdi:web" :width="16" :height="16" />
-              <span>站点名称</span>
+              <span>空间名称</span>
             </label>
             <input v-model="settingsForm.site_name" type="text" placeholder="云笈" class="settings-input" />
             <!-- <p class="form-hint-text">设置站点名称，将显示在浏览器标签页和页面标题中</p> -->
@@ -287,7 +295,7 @@ async function handleFileUpload(event: Event) {
                 <em class="pref-badge">{{ preferBrowser ? '浏览器端优先' : '服务端优先' }}</em>
               </span>
               <p class="form-hint-text">
-                开启后由浏览器直接读取目标站点页面抓取图标（可配合浏览器插件放开跨域），适合服务端无法访问的内网地址、自签证书站点或被 Cloudflare 拦截的站点；失败会自动回退到服务端。该开关仅保存在本机浏览器，不随账号同步，切换后对后续获取图标生效。
+                开启后由浏览器直接读取目标站点页面抓取图标（可配合浏览器插件放开跨域），适合服务端无法访问的内网地址、自签证书站点或被 Cloudflare 拦截的站点；失败会自动回退到服务端。该开关仅保存在本机浏览器，不随空间同步，切换后对后续获取图标生效。
               </p>
               <p class="form-hint-text">
                 当前部署默认：{{ defaultSource === 'browser' ? '浏览器端优先（Cloudflare Workers 部署）' : '服务端优先（本地 / Docker 部署）' }}，未手动切换前以此为准。
@@ -410,7 +418,7 @@ async function handleFileUpload(event: Event) {
             <template v-else>
               <img src="/logo.svg" alt="默认" class="preview-logo" />
             </template>
-            <span class="preview-name">{{ settingsForm.site_name || '站点名称' }}</span>
+            <span class="preview-name">{{ settingsForm.site_name || '空间名称' }}</span>
           </div>
         </div> -->
       </div>

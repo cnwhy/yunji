@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
         if (await isDbInitialized()) {
             throw createError({
                 statusCode: 403,
-                message: '系统已初始化，不能通过引导页导入，请使用管理员登录后在系统管理中导入'
+                message: '系统已初始化，不能通过引导页导入，请使用主空间登录后在空间设置中导入'
             })
         }
 
@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
 
         return {
             success: true,
-            message: `数据导入成功！共 ${backup.userCount} 个用户`,
+            message: `数据导入成功！共 ${backup.userCount} 个空间`,
             userCount: backup.userCount,
             adminUser: adminUser
                 ? { id: adminUser.id, username: adminUser.username, role: adminUser.role }

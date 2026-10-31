@@ -2,7 +2,7 @@
   <Dialog 
     :model-value="appStore.showLoginModal" 
     @update:model-value="(val) => { if (!val) appStore.closeLoginModal('cancel') }"
-    title="用户登录" 
+    title="空间登录" 
     :close-on-overlay-click="false"
   >
     <form @submit.prevent="handleLogin" class="login-form">
@@ -15,17 +15,17 @@
           <div class="auth-desc">正在访问 <strong>{{ username }}</strong> 的空间，请输入密码继续</div>
         </div>
         <button type="button" class="switch-account-link" @click="handleSwitchAccount">
-          切换账号
+          切换空间
         </button>
       </div>
       <div v-show="!isPasswordOnly" class="form-row">
-        <label for="username">用户名</label>
+        <label for="username">空间ID</label>
         <input 
           id="username"
           v-model="username" 
           type="text" 
           required
-          placeholder="请输入用户名"
+          placeholder="请输入空间ID"
           autocomplete="username"
         />
       </div>
@@ -126,7 +126,7 @@ const handleLogin = async () => {
     // 登录成功后自动关闭模态框
     appStore.closeLoginModal('success')
   } catch (e: any) {
-    error.value = e.message || '登录失败，请检查用户名和密码'
+    error.value = e.message || '登录失败，请检查空间ID和密码'
   } finally {
     isLoading.value = false
   }

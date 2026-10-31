@@ -14,9 +14,13 @@ const emit = defineEmits<{
 }>()
 
 const appStore = useAppStore()
+// 真实登录且未浏览他人公开空间时，才可修改自己空间的配置
+const { isAuthenticated } = useAuth()
 
 // 活动标签页
-const activeTab = ref<'categories' | 'environments' | 'settings' | 'backup' | 'users'>('categories')
+const activeTab = ref<'taxonomy' | 'settings' | 'backup' | 'users'>('taxonomy')
+// 分类与环境内部的二级标签
+const activeTaxonomyTab = ref<'categories' | 'environments'>('categories')
 
 // 关闭模态框
 function handleClose() {
@@ -41,30 +45,20 @@ function handleClose() {
     <div class="tabs-nav">
       <button
         class="tab-btn"
-        :class="{ active: activeTab === 'categories' }"
-        @click="activeTab = 'categories'"
+        :class="{ active: activeTab === 'taxonomy' }"
+        @click="activeTab = 'taxonomy'"
       >
-        <Icon icon="mdi:folder-outline" :width="18" :height="18" />
-        <span>分类</span>
-        <span class="tab-badge">{{ categories.length }}</span>
+        <Icon icon="mdi:folder-multiple-outline" :width="18" :height="18" />
+        <span>分类与环境</span>
       </button>
       <button
-        class="tab-btn"
-        :class="{ active: activeTab === 'environments' }"
-        @click="activeTab = 'environments'"
-      >
-        <Icon icon="mdi:server-outline" :width="18" :height="18" />
-        <span>环境</span>
-        <span class="tab-badge">{{ environments.length }}</span>
-      </button>
-      <button
-        v-if="appStore.currentUser?.role === 'admin'"
+        v-if="isAuthenticated"
         class="tab-btn"
         :class="{ active: activeTab === 'settings' }"
         @click="activeTab = 'settings'"
       >
         <Icon icon="mdi:cog-outline" :width="18" :height="18" />
-        <span>系统设置</span>
+        <span>空间设置</span>
       </button>
       <button
         v-if="appStore.currentUser?.role === 'admin'"
@@ -73,7 +67,7 @@ function handleClose() {
         @click="activeTab = 'users'"
       >
         <Icon icon="mdi:account-group-outline" :width="18" :height="18" />
-        <span>用户管理</span>
+        <span>空间管理</span>
       </button>
       <button
         v-if="appStore.currentUser?.role === 'admin'"
@@ -88,16 +82,40 @@ function handleClose() {
 
     <!-- 标签内容区域 -->
     <div class="tab-content">
-      <ModalManageModalManageCategories
-        v-if="activeTab === 'categories'"
-        :categories="categories"
-        @saved="emit('saved')"
-      />
-      <ModalManageModalManageEnvironments
-        v-else-if="activeTab === 'environments'"
-        :environments="environments"
-        @saved="emit('saved')"
-      />
+      <div v-if="activeTab === 'taxonomy'" class="taxonomy-panel">
+        <div class="subtabs-nav">
+          <button
+            class="subtab-btn"
+            :class="{ active: activeTaxonomyTab === 'categories' }"
+            @click="activeTaxonomyTab = 'categories'"
+          >
+            <Icon icon="mdi:folder-outline" :width="16" :height="16" />
+            <span>分类</span>
+            <span class="subtab-badge">{{ categories.length }}</span>
+          </button>
+          <button
+            class="subtab-btn"
+            :class="{ active: activeTaxonomyTab === 'environments' }"
+            @click="activeTaxonomyTab = 'environments'"
+          >
+            <Icon icon="mdi:server-outline" :width="16" :height="16" />
+            <span>环境</span>
+            <span class="subtab-badge">{{ environments.length }}</span>
+          </button>
+        </div>
+        <div class="taxonomy-body">
+          <ModalManageModalManageCategories
+            v-if="activeTaxonomyTab === 'categories'"
+            :categories="categories"
+            @saved="emit('saved')"
+          />
+          <ModalManageModalManageEnvironments
+            v-else
+            :environments="environments"
+            @saved="emit('saved')"
+          />
+        </div>
+      </div>
       <ModalManageModalManageSettings v-else-if="activeTab === 'settings'" @close="handleClose" />
       <ModalManageModalManageBackup v-else-if="activeTab === 'backup'" />
       <ModalManageModalManageUsers v-else-if="activeTab === 'users'" />
@@ -188,6 +206,82 @@ function handleClose() {
   .tab-btn:not(.active) & {
     background: var(--bg-card);
     color: var(--text-secondary);
+  }
+}
+
+/* 分类 / 环境合并面板 */
+.taxonomy-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+
+  .taxonomy-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+
+    :deep(.manage-content-layout) {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+    }
+  }
+}
+
+/* 分类 / 环境二级标签 */
+.subtabs-nav {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+
+  .subtab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      background: var(--hover-bg);
+      color: var(--text);
+    }
+
+    &.active {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.12);
+      color: var(--primary);
+
+      .subtab-badge {
+        background: rgba(59, 130, 246, 0.18);
+      }
+    }
+
+    span {
+      line-height: 1;
+    }
+  }
+
+  .subtab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--bg-card);
+    font-size: 11px;
+    font-weight: 600;
   }
 }
 

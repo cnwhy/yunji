@@ -22,13 +22,13 @@ export default defineEventHandler(async (event) => {
 
   // 参数验证
   if (!username || !username.trim()) {
-    return { error: '管理员用户名不能为空' }
+    return { error: '主空间ID不能为空' }
   }
   if (!password || password.length < 6) {
     return { error: '密码长度不能少于6位' }
   }
   if (!/^[a-zA-Z0-9_\u4e00-\u9fa5]{2,20}$/.test(username.trim())) {
-    return { error: '用户名仅支持中文、英文、数字和下划线，长度2-20位' }
+    return { error: '空间ID仅支持中文、英文、数字和下划线，长度2-20位' }
   }
 
   // 检查是否已初始化（防止重复初始化）
