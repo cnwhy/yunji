@@ -8,16 +8,14 @@ import type { SessionRow } from '#server/db/repositories/sessions'
  *
  * 底层通过 server/db 的 sessions 仓储访问数据库：
  * SQLite 模式使用独立的 data/sessions.db，Postgres 模式复用主库。
+ *
+ * 进程内缓存：远程库（Supabase / Hyperdrive）下每个请求查一次 sessions 表
+ * 就是一次网络往返。这里用 Map 缓存会话快照：
+ * - 命中（SESSION_CACHE_TTL 内）直接返回，不读库
+ * - 滑动续期写库仍受 MIN_UPDATE_INTERVAL 节流
+ * - 每 SESSION_CACHE_TTL 回源一次，因此多实例 / Workers 多 isolate 下
+ *   登出、禁用等撤销操作最长延迟一个 TTL 生效
  */
-
-/** Session 最后更新时间缓存 (sessionId -> lastUpdateTime)，减少频繁的数据库更新 */
-const sessionUpdateCache = new Map<string, number>()
-
-/** 最小更新间隔（毫秒），只有超过该时间才更新数据库 */
-const MIN_UPDATE_INTERVAL = 5 * 60 * 1000
-
-/** 仅在 COOKIE_SECURE=true 时启用（内网应用一般没有 HTTPS） */
-const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true'
 
 export type SessionData = SessionRow
 
@@ -26,6 +24,115 @@ export interface AuthUser {
   username: string
   role: 'admin' | 'user'
   isLoggedIn: boolean
+}
+
+interface CachedSession {
+  user: AuthUser
+  /** 会话绝对过期时间（滑动续期时同步更新） */
+  expiresAt: number
+  /** 会话长度（秒） */
+  maxAge: number
+  /** 回源查库时间，超过 TTL 必须重新查库，保证撤销能最终生效 */
+  cachedAt: number
+  /** 上次写库续期时间 */
+  lastTouchAt: number
+}
+
+/** 会话缓存有效期 */
+const SESSION_CACHE_TTL = 30 * 1000
+
+/** 「查无此会话」负缓存，避免失效 Cookie 反复打库 */
+const SESSION_MISS_TTL = 5 * 1000
+
+/** 最小更新间隔（毫秒），只有超过该时间才更新数据库 */
+const MIN_UPDATE_INTERVAL = 5 * 60 * 1000
+
+const MAX_CACHE_ENTRIES = 5000
+
+const sessionCache = new Map<string, CachedSession>()
+const sessionMissCache = new Map<string, number>()
+
+/** 仅在 COOKIE_SECURE=true 时启用（内网应用一般没有 HTTPS） */
+const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true'
+
+function toAuthUser(session: SessionRow): AuthUser {
+  return {
+    userId: session.user_id,
+    username: session.username,
+    role: session.role as AuthUser['role'],
+    isLoggedIn: true
+  }
+}
+
+function rememberMiss(sessionId: string, now: number): void {
+  sessionMissCache.set(sessionId, now + SESSION_MISS_TTL)
+}
+
+function isMiss(sessionId: string, now: number): boolean {
+  const expiresAt = sessionMissCache.get(sessionId)
+  if (expiresAt === undefined) return false
+  if (now < expiresAt) return true
+  sessionMissCache.delete(sessionId)
+  return false
+}
+
+function pruneSessionCache(now: number): void {
+  for (const [sessionId, entry] of sessionCache.entries()) {
+    if (entry.expiresAt <= now || now - entry.cachedAt > 60 * 60 * 1000) {
+      sessionCache.delete(sessionId)
+    }
+  }
+  for (const [sessionId, expiresAt] of sessionMissCache.entries()) {
+    if (now >= expiresAt) sessionMissCache.delete(sessionId)
+  }
+  // 极端情况下（同一进程绑定大量会话）按插入顺序淘汰
+  while (sessionCache.size > MAX_CACHE_ENTRIES) {
+    const oldest = sessionCache.keys().next().value
+    if (oldest === undefined) break
+    sessionCache.delete(oldest)
+  }
+}
+
+function storeSession(sessionId: string, entry: CachedSession, now: number): void {
+  sessionCache.set(sessionId, entry)
+  if (sessionCache.size > MAX_CACHE_ENTRIES) {
+    pruneSessionCache(now)
+  }
+}
+
+function setSessionCookie(event: H3Event, sessionId: string, maxAge: number): void {
+  setCookie(event, 'sessionid', sessionId, {
+    httpOnly: true,
+    path: '/',
+    maxAge,
+    sameSite: 'lax',
+    secure: COOKIE_SECURE
+  })
+}
+
+/** 滑动续期：距上次写库超过 MIN_UPDATE_INTERVAL 或剩余时间不足 20% 时才更新 */
+async function touchSessionIfNeeded(
+  event: H3Event,
+  sessionId: string,
+  entry: CachedSession,
+  now: number
+): Promise<void> {
+  const timeSinceLastUpdate = now - entry.lastTouchAt
+  const remainingTime = entry.expiresAt - now
+  const shouldUpdate =
+    timeSinceLastUpdate >= MIN_UPDATE_INTERVAL ||
+    remainingTime < entry.maxAge * 1000 * 0.2
+
+  if (!shouldUpdate) return
+
+  const newExpiresAt = now + entry.maxAge * 1000
+  await sessionsRepo.touchSession(sessionId, newExpiresAt)
+
+  entry.expiresAt = newExpiresAt
+  entry.lastTouchAt = now
+  setSessionCookie(event, sessionId, entry.maxAge)
+
+  console.log(`[Session] Extended session ${sessionId}, new expires at: ${new Date(newExpiresAt).toISOString()}`)
 }
 
 /**
@@ -60,13 +167,7 @@ export async function createSession(
     expires_at: expiresAt
   })
 
-  setCookie(event, 'sessionid', sessionId, {
-    httpOnly: true,
-    path: '/',
-    maxAge: maxAge,
-    sameSite: 'lax',
-    secure: COOKIE_SECURE
-  })
+  setSessionCookie(event, sessionId, maxAge)
 
   console.log(`[Session] Created session: ${sessionId} for user: ${user.username}`)
   return sessionId
@@ -81,50 +182,51 @@ export async function verifySession(event: H3Event): Promise<AuthUser | null> {
     return null
   }
 
-  const session = await sessionsRepo.getSessionById(sessionId)
-  if (!session) {
+  const now = Date.now()
+  const cached = sessionCache.get(sessionId)
+  let lastTouchAt = 0
+
+  if (cached) {
+    // 缓存命中：不读库，只在需要时写库续期
+    if (now <= cached.expiresAt && now - cached.cachedAt < SESSION_CACHE_TTL) {
+      await touchSessionIfNeeded(event, sessionId, cached, now)
+      return cached.user
+    }
+    // 缓存过期或需要回源：不直接删库（其他实例可能刚续期），交给下面的查库结果判断
+    lastTouchAt = cached.lastTouchAt
+    sessionCache.delete(sessionId)
+  }
+
+  // 负缓存命中：已知会话不存在，短期不再回源
+  if (isMiss(sessionId, now)) {
     return null
   }
 
-  // 检查会话是否过期
-  if (Date.now() > session.expires_at) {
+  const session = await sessionsRepo.getSessionById(sessionId)
+  if (!session) {
+    rememberMiss(sessionId, now)
+    return null
+  }
+
+  if (now > session.expires_at) {
     await sessionsRepo.deleteSessionById(sessionId)
+    rememberMiss(sessionId, now)
     console.log(`[Session] Expired session deleted: ${sessionId}`)
     return null
   }
 
-  // 滑动过期优化：距离上次更新超过 5 分钟，或剩余时间不足 20% 时才写库
-  const now = Date.now()
-  const lastUpdateTime = sessionUpdateCache.get(sessionId) || 0
-  const timeSinceLastUpdate = now - lastUpdateTime
-  const remainingTime = session.expires_at - now
-  const shouldUpdate =
-    timeSinceLastUpdate >= MIN_UPDATE_INTERVAL ||
-    remainingTime < session.max_age * 1000 * 0.2
-
-  if (shouldUpdate) {
-    const newExpiresAt = now + session.max_age * 1000
-    await sessionsRepo.touchSession(sessionId, newExpiresAt)
-
-    sessionUpdateCache.set(sessionId, now)
-
-    setCookie(event, 'sessionid', sessionId, {
-      httpOnly: true,
-      path: '/',
-      maxAge: session.max_age,
-      sameSite: 'lax',
-      secure: COOKIE_SECURE
-    })
-
-    console.log(`[Session] Extended session ${sessionId}, new expires at: ${new Date(newExpiresAt).toISOString()}`)
+  const entry: CachedSession = {
+    user: toAuthUser(session),
+    expiresAt: session.expires_at,
+    maxAge: session.max_age,
+    cachedAt: now,
+    // 回源时保留上次续期时间，避免缓存过期后又立刻写库
+    lastTouchAt
   }
+  storeSession(sessionId, entry, now)
+  await touchSessionIfNeeded(event, sessionId, entry, now)
 
-  return {
-    userId: session.user_id,
-    username: session.username,
-    role: session.role as AuthUser['role'],
-    isLoggedIn: true
-  }
+  return entry.user
 }
 
 /**
@@ -133,8 +235,9 @@ export async function verifySession(event: H3Event): Promise<AuthUser | null> {
 export async function destroySession(event: H3Event): Promise<void> {
   const sessionId = getCookie(event, 'sessionid')
   if (sessionId) {
+    sessionCache.delete(sessionId)
+    sessionMissCache.delete(sessionId)
     await sessionsRepo.deleteSessionById(sessionId)
-    sessionUpdateCache.delete(sessionId)
     deleteCookie(event, 'sessionid', { path: '/' })
     console.log(`[Session] Destroyed session: ${sessionId}`)
   }
@@ -144,7 +247,8 @@ export async function destroySession(event: H3Event): Promise<void> {
 export async function clearAllSessions(): Promise<void> {
   const count = await sessionsRepo.countAllSessions()
   await sessionsRepo.clearAllSessions()
-  sessionUpdateCache.clear()
+  sessionCache.clear()
+  sessionMissCache.clear()
   console.log(`[Session] All sessions cleared (${count} sessions removed)`)
 }
 
@@ -155,18 +259,10 @@ export async function cleanupExpiredSessions(): Promise<number> {
 
   if (expiredCount > 0) {
     await sessionsRepo.deleteExpiredSessions(now)
-
-    // 清理缓存中对应的记录
-    for (const [sessionId] of sessionUpdateCache.entries()) {
-      const session = await sessionsRepo.getSessionById(sessionId)
-      if (!session || session.expires_at < now) {
-        sessionUpdateCache.delete(sessionId)
-      }
-    }
-
     console.log(`[Session] Cleaned up ${expiredCount} expired sessions`)
   }
 
+  pruneSessionCache(now)
   return expiredCount
 }
 
@@ -185,10 +281,9 @@ export async function invalidateUserSessions(userId: string): Promise<void> {
   const count = await sessionsRepo.countUserSessions(userId)
   await sessionsRepo.deleteUserSessions(userId)
 
-  for (const [sessionId] of sessionUpdateCache.entries()) {
-    const session = await sessionsRepo.getSessionById(sessionId)
-    if (!session || session.user_id === userId) {
-      sessionUpdateCache.delete(sessionId)
+  for (const [sessionId, entry] of sessionCache.entries()) {
+    if (entry.user.userId === userId) {
+      sessionCache.delete(sessionId)
     }
   }
 
@@ -209,25 +304,18 @@ export async function extendSession(sessionId: string, additionalSeconds: number
 
   const newExpiresAt = session.expires_at + additionalSeconds * 1000
   await sessionsRepo.touchSession(sessionId, newExpiresAt)
-  sessionUpdateCache.set(sessionId, Date.now())
+
+  const cached = sessionCache.get(sessionId)
+  if (cached) {
+    cached.expiresAt = newExpiresAt
+    cached.lastTouchAt = Date.now()
+  }
 
   console.log(`[Session] Extended session ${sessionId} by ${additionalSeconds}s`)
   return true
 }
 
-/** 清理过期的缓存记录（防止内存泄漏），建议定期调用 */
+/** 清理过期的缓存记录（防止内存泄漏），由定时任务与存活检查调用 */
 export function cleanupSessionCache(): void {
-  const now = Date.now()
-  let cleanedCount = 0
-
-  for (const [sessionId, lastUpdateTime] of sessionUpdateCache.entries()) {
-    if (now - lastUpdateTime > 60 * 60 * 1000) {
-      sessionUpdateCache.delete(sessionId)
-      cleanedCount++
-    }
-  }
-
-  if (cleanedCount > 0) {
-    console.log(`[Session] Cleaned up ${cleanedCount} stale cache entries`)
-  }
+  pruneSessionCache(Date.now())
 }

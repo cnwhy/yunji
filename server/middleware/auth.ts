@@ -7,6 +7,30 @@ import {
   type AuthUser
 } from '#server/utils'
 
+/** 静态资源前缀：Node / Docker 部署下这些请求同样会经过 server 中间件 */
+const STATIC_ASSET_PREFIXES = ['/_nuxt/', '/uploads/', '/_ipx/', '/__nuxt']
+const STATIC_FILE_RE = /\.[a-z0-9]{2,5}$/i
+
+/**
+ * 完全不需要身份上下文的接口：
+ * 提前放行可避免每个图标、每次初始化探活都回源查询 session / 用户表
+ */
+const IDENTITY_FREE_API_PREFIXES = [
+  '/api/auth/login',
+  '/api/auth/logout',
+  '/api/users/public',
+  '/api/iconify-proxy',
+  '/api/icon-analyzer',
+  '/api/icon-to-dataurl',
+  '/api/setup'
+]
+
+function isIdentityFreePath(pathname: string): boolean {
+  if (STATIC_ASSET_PREFIXES.some(prefix => pathname.startsWith(prefix))) return true
+  if (STATIC_FILE_RE.test(pathname)) return true
+  return IDENTITY_FREE_API_PREFIXES.some(prefix => pathname.startsWith(prefix))
+}
+
 /**
  * 解析本次请求显式指定的公开空间：
  * 1. SSR 内部请求透传的 `x-view-username` header（来自 /u/<username> 页面）
@@ -93,6 +117,11 @@ export default defineEventHandler(async (event) => {
   if (pathname === '/') {
     writeRequestCookie(event, 'public_user_id', null)
     deleteCookie(event, 'public_user_id', { path: '/' })
+  }
+
+  // 静态资源与无需身份的接口：直接放行，不查询会话表
+  if (isIdentityFreePath(pathname)) {
+    return
   }
 
   // 1. 真实登录身份

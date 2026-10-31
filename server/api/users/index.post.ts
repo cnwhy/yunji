@@ -5,7 +5,7 @@ import {
   clearDefaultUsers
 } from '#server/db/repositories/users'
 import { hashPassword } from '#server/utils/password'
-import { requireAdmin } from '#server/utils'
+import { requireAdmin, clearPublicUserCache } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -50,6 +50,8 @@ export default defineEventHandler(async (event) => {
       is_public: is_public ? 1 : 0,
       is_default: is_default ? 1 : 0
     })
+
+    clearPublicUserCache()
 
     return {
       success: true,

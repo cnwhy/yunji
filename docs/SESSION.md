@@ -73,6 +73,19 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 > 效果：只要在有效期内持续访问，会话会不断续期，实际上近似「空闲超时」而非绝对寿命。
 
+**进程内缓存（2026-10-31 增加）**：Supabase / Hyperdrive 等远程库下，每个请求查一次
+sessions 表就是一次网络往返（Node/Docker 下静态资源请求也会经过中间件）。因此：
+
+- 会话快照缓存 30 秒（`SESSION_CACHE_TTL`），命中时不查库，滑动续期写库同样被缓存拦截；
+- 「查无此会话」负缓存 5 秒，避免失效 Cookie 反复打库；
+- 每 30 秒回源一次，因此多实例 / Workers 多 isolate 下登出、禁用等撤销操作最长延迟一个 TTL 生效；
+- 登出 / 改密 / 禁用 / 恢复备份会立即清理当前实例的缓存；
+- 中间件对静态资源（`/_nuxt/`、`/uploads/`、带扩展名的路径）和无需身份的接口
+  （登录登出、`/api/users/public`、`/api/iconify-proxy`、图标接口、`/api/setup`）提前放行，不再触发会话查询。
+
+匿名浏览用的公开用户查询（默认用户 / 按 ID / 按用户名）同样有 60 秒缓存，
+用户增删改、初始化、恢复备份时调用 `clearPublicUserCache()` 清理。
+
 ### 3. 销毁会话 `destroySession`（登出）
 
 删除 DB 记录 + 清缓存 + 删除 Cookie。
@@ -160,4 +173,4 @@ CREATE TABLE IF NOT EXISTS sessions (
 5. **滑动过期 + 5 分钟节流**：活跃会话几乎永不过期，`max_age` 更接近「空闲超时」。
 6. **恢复主库未清会话**：`server/api/setup/restore.post.ts` 未清会话（仅未初始化时可用，影响有限）。
 7. **未使用的导出**：`closeSessionDatabase` / `reinitializeSessionDatabase` 定义后从未被调用；`cleanupSessionCache` 未接入定时任务。
-8. **快照式会话的剩余风险**：会话存的是用户快照，若直接改数据库（绕过 API）禁用/改角色用户，其既有会话仍有效；如需彻底防护，可在 `verifySession` 中回查主库 `users` 表校验状态（有额外查询开销）。
+8. **快照式会话的剩余风险**：会话存的是用户快照，若直接改数据库（绕过 API）禁用/改角色用户，其既有会话仍有效；如需彻底防护，可在 `verifySession` 中回查主库 `users` 表校验状态（有额外查询开销）。缓存引入后，这类绕过 API 的改动最长需要 30 秒（缓存 TTL）才会生效。

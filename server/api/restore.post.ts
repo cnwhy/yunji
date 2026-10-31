@@ -4,6 +4,7 @@ import { importBackupData } from '#server/db/repositories/backup'
 import {
   requireAdmin,
   clearAllSessions,
+  clearPublicUserCache,
   saveDataToTemp,
   replaceDatabaseFile,
   cleanupTempFiles,
@@ -35,6 +36,7 @@ export default defineEventHandler(async (event) => {
 
     // 清除所有session，强制用户重新登录
     await clearAllSessions()
+    clearPublicUserCache()
 
     return {
       success: true,

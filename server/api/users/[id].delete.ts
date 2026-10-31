@@ -1,6 +1,6 @@
 import { defineEventHandler, createError } from 'h3'
 import { getUserById, deleteUser } from '#server/db/repositories/users'
-import { requireAdmin, invalidateUserSessions } from '#server/utils'
+import { requireAdmin, invalidateUserSessions, clearPublicUserCache } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -29,6 +29,7 @@ export default defineEventHandler(async (event) => {
 
     // 删除用户
     await deleteUser(id)
+    clearPublicUserCache()
 
     // 清除该用户的所有会话，防止已删除用户继续使用既有会话
     await invalidateUserSessions(id)

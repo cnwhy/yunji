@@ -8,7 +8,7 @@ import {
 } from '#server/db/repositories/users'
 import { countEnvironments, createEnvironment } from '#server/db/repositories/environments'
 import { countCategories, createCategory } from '#server/db/repositories/categories'
-import { createSession } from '#server/utils'
+import { createSession, clearPublicUserCache } from '#server/utils'
 import { hashPassword } from '#server/utils/password'
 import crypto from 'crypto'
 
@@ -79,6 +79,8 @@ export default defineEventHandler(async (event) => {
         }
       }
     })
+
+    clearPublicUserCache()
 
     // 初始化成功后自动登录
     const isDev = process.env.NODE_ENV === 'development'

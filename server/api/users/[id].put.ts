@@ -7,7 +7,7 @@ import {
   clearDefaultUsers,
   type UpdateUserFields
 } from '#server/db/repositories/users'
-import { requireAdmin, invalidateUserSessions } from '#server/utils'
+import { requireAdmin, invalidateUserSessions, clearPublicUserCache } from '#server/utils'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -96,6 +96,7 @@ export default defineEventHandler(async (event) => {
     }
 
     await updateUserFields(id, updates)
+    clearPublicUserCache()
 
     // 修改用户名、角色或禁用状态后，使该用户的活跃会话失效
     // - 用户名/角色变化：强制重新登录以获取最新信息

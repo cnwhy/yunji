@@ -6,6 +6,7 @@ import { getFirstAdmin } from '#server/db/repositories/users'
 import {
     replaceDatabaseFile, cleanupTempFiles, saveDataToTemp, parseBackupFile
 } from '#server/utils'
+import { clearPublicUserCache } from '#server/utils/public-user'
 
 export default defineEventHandler(async (event) => {
     try {
@@ -38,6 +39,8 @@ export default defineEventHandler(async (event) => {
             await importBackupData(backup.json!)
             backupPath = null
         }
+
+        clearPublicUserCache()
 
         // 获取管理员信息供前端展示
         const adminUser = await getFirstAdmin()
