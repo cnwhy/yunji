@@ -18,6 +18,7 @@ const STATIC_FILE_RE = /\.[a-z0-9]{2,5}$/i
 const IDENTITY_FREE_API_PREFIXES = [
   '/api/auth/login',
   '/api/auth/logout',
+  '/api/auth/token',
   '/api/users/public',
   '/api/iconify-proxy',
   '/api/icon-analyzer',
@@ -83,7 +84,7 @@ function writeRequestCookie(event: any, name: string, value: string | null) {
  * 全局认证中间件
  *
  * 采用「两层身份」模型：
- * - sessionUser：真实登录身份（由 sessionid cookie 决定），只有它决定能否写/管理/登出
+ * - sessionUser：真实登录身份（由 sessionid cookie 或 Authorization: Bearer 决定），只有它决定能否写/管理/登出
  * - user：当前浏览身份（effective），可被 /u/<username> 或 public_user_id cookie 覆盖为某个公开账号，
  *         所有数据接口使用它进行数据隔离；被覆盖时 isLoggedIn=false，天然只读。
  *
@@ -100,6 +101,7 @@ export default defineEventHandler(async (event) => {
     '/api/auth/login',
     '/api/auth/me',
     '/api/auth/logout',
+    '/api/auth/token',
     '/api/users/public',
     '/api/iconify-proxy',
     '/api/icon-analyzer',

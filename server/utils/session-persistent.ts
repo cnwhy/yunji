@@ -1,4 +1,4 @@
-import { getCookie, setCookie, deleteCookie, type H3Event } from 'h3'
+import { getCookie, getRequestHeader, setCookie, deleteCookie, type H3Event } from 'h3'
 import crypto from 'crypto'
 import * as sessionsRepo from '#server/db/repositories/sessions'
 import type { SessionRow } from '#server/db/repositories/sessions'
@@ -174,10 +174,25 @@ export async function createSession(
 }
 
 /**
+ * 读取会话 ID：优先 cookie，其次 `Authorization: Bearer <sessionId>`
+ * 后者供浏览器扩展等无法携带 SameSite cookie 的调用方使用
+ */
+function getSessionId(event: H3Event): string | null {
+  const cookieSession = getCookie(event, 'sessionid')
+  if (cookieSession) return cookieSession
+
+  const authorization = getRequestHeader(event, 'authorization')
+  if (!authorization || !authorization.startsWith('Bearer ')) return null
+
+  const token = authorization.slice('Bearer '.length).trim()
+  return token || null
+}
+
+/**
  * 验证 Session 并返回登录身份
  */
 export async function verifySession(event: H3Event): Promise<AuthUser | null> {
-  const sessionId = getCookie(event, 'sessionid')
+  const sessionId = getSessionId(event)
   if (!sessionId) {
     return null
   }

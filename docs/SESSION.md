@@ -62,11 +62,17 @@ CREATE TABLE IF NOT EXISTS sessions (
 | 默认 - 开发环境 | 60 秒（方便测试） |
 | 初始化接口 `setup/init.post.ts` | 固定 30 天 |
 
+另有 `/api/auth/token`（`server/api/auth/token.post.ts`）供浏览器扩展等非页面调用方登录：
+校验与登录接口一致，但把 `sessionId` 放进响应体返回（并附 `maxAge`、空间名称），
+调用方通过 `Authorization: Bearer` 使用，不依赖 SameSite Cookie。
+
 ### 2. 验证会话 `verifySession`
 
 中间件每次请求调用：
 
 1. 读 Cookie → 查库；不存在返回 `null`。
+   - 同时支持 `Authorization: Bearer <sessionId>`，供浏览器扩展等无法携带
+     SameSite Cookie 的调用方复用同一会话（鉴权范围与 Cookie 完全一致）。
 2. 过期则删除记录并返回 `null`。
 3. **滑动过期**：把 `expires_at` 重设为 `now + max_age`，并刷新 Cookie。
 4. 用内存缓存 `sessionUpdateCache` 限流：只有距上次更新 **≥5 分钟**（`MIN_UPDATE_INTERVAL`），或剩余时间 **< max_age 的 20%** 时才写库，避免每请求写库。
