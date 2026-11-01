@@ -44,6 +44,25 @@ const form = ref({
   urls: {} as Record<string, string>
 })
 
+// 新建分类
+const CATEGORY_CREATE_VALUE = '__create_category__'
+const showAddCategory = ref(false)
+const newCategoryName = ref('')
+const isCreatingCategory = ref(false)
+const newCategoryInput = ref<HTMLInputElement | null>(null)
+
+// 下拉框选择“创建新分类”时切换为输入模式
+const categoryModel = computed({
+  get: () => form.value.categoryId,
+  set: (value: string) => {
+    if (value === CATEGORY_CREATE_VALUE) {
+      startAddCategory()
+      return
+    }
+    form.value.categoryId = value
+  }
+})
+
 // 图标预览
 const iconPreview = computed(() => {
   // return form.value.icon || getFavicon(form.value.urls[appStore.currentEnvId || ''] || '')
@@ -151,6 +170,8 @@ async function initForm() {
     remark: '',
     urls: {}
   }
+  showAddCategory.value = false
+  newCategoryName.value = ''
 
   // 初始化环境 URL
   props.environments.forEach(env => {
@@ -180,6 +201,60 @@ async function initForm() {
     props.cloneData.urls?.forEach(u => {
       form.value.urls[u.environment_id] = u.url
     })
+  }
+}
+
+async function startAddCategory() {
+  showAddCategory.value = true
+  newCategoryName.value = ''
+  await nextTick()
+  newCategoryInput.value?.focus()
+}
+
+function finishAddCategory(id: string) {
+  form.value.categoryId = id
+  showAddCategory.value = false
+  newCategoryName.value = ''
+}
+
+function cancelAddCategory() {
+  showAddCategory.value = false
+  newCategoryName.value = ''
+}
+
+// 创建分类并选中
+async function handleCreateCategory() {
+  const name = newCategoryName.value.trim()
+  if (!name) {
+    showToast('请输入分类名称', true)
+    return
+  }
+  if (isCreatingCategory.value) return
+
+  // 同名分类直接选中，避免重复创建
+  const existing = props.categories.find(cat => cat.name.trim() === name)
+  if (existing) {
+    finishAddCategory(existing.id)
+    showToast(`已选择「${existing.name}」`)
+    return
+  }
+
+  isCreatingCategory.value = true
+  try {
+    const dataService = new DataService()
+    const maxSortOrder = props.categories.length > 0
+      ? Math.max(...props.categories.map(cat => cat.sort_order))
+      : 0
+    const id = await dataService.createItem('category', name, maxSortOrder + 100)
+
+    await appStore.refreshData()
+    finishAddCategory(id)
+
+    showToast(`已添加分类「${name}」`)
+  } catch (err: any) {
+    showToast(err.message || '添加分类失败', true)
+  } finally {
+    isCreatingCategory.value = false
   }
 }
 
@@ -394,8 +469,9 @@ async function handleConvertToDataUrl() {
             <div class="form-field" style="flex: 1;">
               <label for="siteCategory">分类</label>
               <select 
+                v-if="!showAddCategory"
                 id="siteCategory"
-                v-model="form.categoryId"
+                v-model="categoryModel"
               >
                 <option value="">选择分类</option>
                 <option 
@@ -405,7 +481,40 @@ async function handleConvertToDataUrl() {
                 >
                   {{ cat.name }}
                 </option>
+                <option :value="CATEGORY_CREATE_VALUE" class="category-create-option">＋ 创建新分类</option>
               </select>
+              <div v-else class="category-create-row">
+                <input
+                  ref="newCategoryInput"
+                  v-model="newCategoryName"
+                  type="text"
+                  placeholder="新分类名称"
+                  @keydown.enter.prevent="handleCreateCategory"
+                  @keydown.esc.stop.prevent="cancelAddCategory"
+                >
+                <button
+                  type="button"
+                  class="category-action-btn confirm"
+                  title="确定"
+                  :disabled="isCreatingCategory"
+                  @click="handleCreateCategory"
+                >
+                  <Icon
+                    :icon="isCreatingCategory ? 'mdi:loading' : 'mdi:check'"
+                    :width="16"
+                    :height="16"
+                    :class="{ 'animate-spin': isCreatingCategory }"
+                  />
+                </button>
+                <button
+                  type="button"
+                  class="category-action-btn"
+                  title="取消"
+                  @click="cancelAddCategory"
+                >
+                  <Icon icon="mdi:close" :width="16" :height="16" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -593,6 +702,68 @@ async function handleConvertToDataUrl() {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* 分类下拉框内联新建 */
+.form-field .category-create-row {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    padding: 8px 10px;
+    border: 1px solid var(--primary);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: var(--bg-input);
+    color: var(--text);
+
+    &:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+  }
+}
+
+.category-create-option {
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.category-action-btn {
+  flex: 0 0 30px;
+  width: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--text-light);
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    color: var(--text);
+    border-color: var(--text-light);
+  }
+
+  &.confirm {
+    color: var(--primary);
+    border-color: var(--primary);
+
+    &:hover {
+      background: rgba(59, 130, 246, 0.1);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 
 .form-hint {

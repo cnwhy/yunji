@@ -136,12 +136,12 @@ export class DataService {
   }
 
   /**
-   * 创建新项目（分类或环境）
+   * 创建新项目（分类或环境），返回新项目 ID
    */
-  async createItem(type: 'category' | 'env', name: string, sortOrder: number, color?: string): Promise<void> {
+  async createItem(type: 'category' | 'env', name: string, sortOrder: number, color?: string): Promise<string> {
     const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6']
     
-    await this.fetch(`/api/${type === 'category' ? 'categories' : 'environments'}`, {
+    const result = await this.fetch<{ id: string }>(`/api/${type === 'category' ? 'categories' : 'environments'}`, {
       method: 'POST',
       body: {
         name: name.trim(),
@@ -149,6 +149,8 @@ export class DataService {
         ...(type === 'env' && { color: color || colors[Math.floor(Math.random() * colors.length)] })
       }
     })
+
+    return result.id
   }
 
   /**
