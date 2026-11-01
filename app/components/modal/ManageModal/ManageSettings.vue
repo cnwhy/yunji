@@ -5,6 +5,7 @@ import Layout from './ManageContentLayout.vue'
 // 内置背景图片列表（由 scripts/generate-bg-images.mjs 自动生成）
 import builtinImages from '~/data/bg-images.json'
 import { useIconSourceSettings } from '~/composables/useIconSourceSettings'
+import { useLatencySettings } from '~/composables/useLatencySettings'
 
 const { showToast } = useToast()
 const appStore = useAppStore()
@@ -13,6 +14,13 @@ const { theme } = useTheme()
 // 图标获取来源偏好（仅存浏览器本地）
 const { preferBrowser, togglePreferBrowser } = useIconSourceSettings()
 const { checkCrossOriginAllowed } = useBrowserIconFetcher()
+// 延迟检测总开关（仅存浏览器本地）
+const { enabled: latencyEnabled, toggleEnabled: toggleLatency } = useLatencySettings()
+
+function handleToggleLatency() {
+  toggleLatency()
+  showToast(latencyEnabled.value ? '已开启延迟检测' : '已关闭延迟检测')
+}
 
 // 开启浏览器端优先前，检测浏览器侧是否已放开跨域
 const isCheckingCors = ref(false)
@@ -427,6 +435,36 @@ async function handleFileUpload(event: Event) {
               :disabled="isCheckingCors"
               :title="isCheckingCors ? '正在检测跨域权限...' : preferBrowser ? '点击改为服务端优先' : '点击改为浏览器端优先'"
               @click="handleToggleIconSource"
+            >
+              <span class="switch-thumb" />
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>
+            <Icon icon="mdi:speedometer" :width="16" :height="16" />
+            <span>延迟检测</span>
+          </label>
+          <div class="pref-row">
+            <div class="pref-text">
+              <span class="pref-name">
+                自动检测站点延迟
+                <em class="pref-badge">{{ latencyEnabled ? '已开启' : '已关闭' }}</em>
+              </span>
+              <p class="form-hint-text">
+                开启后，站点卡片进入可视区域时自动测速并显示延迟；关闭后不再发起任何检测请求，也不显示延迟。
+              </p>
+              <p class="form-hint-text">该开关仅保存在本机，不随空间同步。</p>
+            </div>
+            <button
+              type="button"
+              class="switch"
+              :class="{ active: latencyEnabled }"
+              role="switch"
+              :aria-checked="latencyEnabled"
+              :title="latencyEnabled ? '点击关闭延迟检测' : '点击开启延迟检测'"
+              @click="handleToggleLatency"
             >
               <span class="switch-thumb" />
             </button>

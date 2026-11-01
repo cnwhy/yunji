@@ -6,9 +6,12 @@ import { watch, h } from 'vue'
 import Icon from '~/components/Icon.vue'
 import { useTheme } from '~/composables/useTheme'
 
-const siteRef = ref(null)
+const siteRef = ref<HTMLDivElement | null>(null)
 const { showToast } = useToast()
 const { theme } = useTheme();
+
+// 卡片进入视口后才加载图标、发起延迟检测
+const { isVisible: cardVisible, hasBeenVisible } = useInViewport(siteRef, { rootMargin: '200px' })
 
 const props = withDefaults(defineProps<{
   site: Site
@@ -29,13 +32,12 @@ const emit = defineEmits<{
   moveToCategory: [siteId: string, targetCategoryId: string | null]
 }>()
 
-// Ping相关状态
-const pingValue = ref<number | null>(null)
-const lastPingTime = ref<string | null>(null)
-const isPinging = ref(false)
-const pingError = ref<string | null>(null)
-const autoPingTimer = ref<NodeJS.Timeout | null>(null)
-const pingCheckTimer = ref<NodeJS.Timeout | null>(null)
+// Ping 结果来自全页面共享的测速器，同一 URL 只检测一次
+const { getResult, isFresh, isPending, probe } = useLatencyProbe()
+// 延迟检测总开关（本机设置）
+const { enabled: latencyEnabled } = useLatencySettings()
+
+const autoPingTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 
 const isMobileDevice = () => {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
@@ -55,14 +57,6 @@ const clearAutoPingTimer = () => {
     autoPingTimer.value = null
   }
 }
-
-// 重置ping状态
-const resetPingState = () => {
-  pingValue.value = null
-  lastPingTime.value = null
-  pingError.value = null
-}
-
 
 // 获取当前环境的 URL
 const currentUrl = computed(() => {
@@ -127,82 +121,37 @@ const currentEnvName = computed(() => {
   return env?.name || ''
 })
 
-// 纯前端Ping检测函数 - 使用Fetch API
+// 当前 URL 的检测状态（共享缓存，切换环境时可直接复用其他卡片的结果）
+const pingResult = computed(() => (currentUrl.value ? getResult(currentUrl.value) : null))
+const pingValue = computed(() => pingResult.value?.latency ?? null)
+const pingError = computed(() => pingResult.value?.error ?? null)
+const isPinging = computed(() => (currentUrl.value ? isPending(currentUrl.value) : false))
+
+// 手动检测：忽略缓存，强制重新测速
 const checkPing = async () => {
-  if (!currentUrl.value || isPinging.value) return
-
-  isPinging.value = true
-  pingError.value = null
-
-  const startTime = performance.now()
-  let timedOut = false
-
-  // 使用fetch发送HEAD请求
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => {
-    timedOut = true
-    controller.abort()
-  }, 5000)
-
-  try {
-    await fetch(currentUrl.value, {
-      method: 'HEAD',
-      signal: controller.signal,
-      mode: 'no-cors', // 处理CORS问题
-      cache: 'no-cache'
-    })
-
-    clearTimeout(timeoutId)
-
-    // 如果超时了，不显示ping值
-    if (timedOut) {
-      pingError.value = 'Timeout'
-      pingValue.value = null
-      return
-    }
-
-    const endTime = performance.now()
-    const pingTime = Math.round(endTime - startTime)
-
-    pingValue.value = pingTime
-    lastPingTime.value = new Date().toISOString()
-
-  } catch (error: any) {
-    clearTimeout(timeoutId)
-
-    // 区分超时和其他错误
-    if (timedOut || error.name === 'AbortError') {
-      pingError.value = 'Timeout'
-      pingValue.value = null
-    } else {
-      pingError.value = error.message || 'Ping failed'
-      pingValue.value = null
-    }
-  } finally {
-    isPinging.value = false
-  }
+  if (!latencyEnabled.value) return
+  const url = currentUrl.value
+  if (!url) return
+  await probe(url, { force: true })
 }
-
-
 
 // 自动检测ping（延迟执行，避免页面加载时大量请求）
 const scheduleAutoPing = () => {
-  // 如果当前已经有ping值且不超过5分钟，不自动检测
-  if (pingValue.value !== null && lastPingTime.value) {
-    const lastPingDate = new Date(lastPingTime.value)
-    const now = new Date()
-    const minutesDiff = (now.getTime() - lastPingDate.getTime()) / (1000 * 60)
+  // 总开关关闭时不检测
+  if (!latencyEnabled.value) return
+  // 卡片尚未进入视口时不检测，避免整页站点同时发起请求
+  if (!cardVisible.value) return
 
-    if (minutesDiff < 5) {
-      return
-    }
-  }
+  const url = currentUrl.value
+  // 缓存仍新鲜或已有进行中的请求时不再重复检测
+  if (!url || isFresh(url) || isPending(url)) return
 
+  clearAutoPingTimer()
   // 延迟 2-5 秒随机时间后自动检测，避免同时发起大量请求
   const delay = 2000 + Math.random() * 3000
   autoPingTimer.value = setTimeout(() => {
-    if (currentUrl.value && !isPinging.value) {
-      checkPing()
+    if (cardVisible.value && currentUrl.value === url) {
+      probe(url)
     }
   }, delay)
 }
@@ -311,7 +260,7 @@ const showMenu = (e:MouseEvent) => {
       label: '检测延迟',
       icon: () => h(Icon, { icon: 'mdi:speedometer' }),
       onClick: () => checkPing(),
-      disabled: !currentUrl.value
+      disabled: !latencyEnabled.value || !currentUrl.value
     },
     // 多环境操作（如果有多个环境）
     ...(props.environments && props.environments.length > 0 ? [
@@ -425,9 +374,22 @@ const handleContextMenu = (e: MouseEvent) => {
     }
   }, 500)
 }
-// 组件挂载时安排自动检测
-onMounted(() => {
-  scheduleAutoPing()
+// 进入视口时安排自动检测，离开视口时取消未执行的检测
+watch(cardVisible, (visible) => {
+  if (visible) {
+    scheduleAutoPing()
+  } else {
+    clearAutoPingTimer()
+  }
+})
+
+// 总开关切换：关闭时取消待执行的检测，开启时重新调度
+watch(latencyEnabled, (on) => {
+  if (on) {
+    scheduleAutoPing()
+  } else {
+    clearAutoPingTimer()
+  }
 })
 
 // 监听视图模式变化，从紧凑模式切换到正常模式时重新调度
@@ -439,35 +401,24 @@ watch(() => props.viewMode, (newMode, oldMode) => {
   }
 })
 
-// 监听URL变化，当URL改变时重新检测ping
+// 监听URL变化，当URL改变时重新调度（新 URL 复用共享缓存）
 watch(currentUrl, (newUrl, oldUrl) => {
-  // URL确实发生变化时才重新检测
   if (newUrl && newUrl !== oldUrl) {
-    // 清除之前的定时器并重置状态
     clearAutoPingTimer()
-    resetPingState()
-    // 延迟后重新检测
-    const delay = 1000 + Math.random() * 2000
-    autoPingTimer.value = setTimeout(() => {
-      if (currentUrl.value && !isPinging.value) {
-        checkPing()
-      }
-    }, delay)
+    scheduleAutoPing()
   }
 })
 
 // 组件卸载时清除定时器
 onUnmounted(() => {
   clearAutoPingTimer()
-  if (pingCheckTimer.value) {
-    clearTimeout(pingCheckTimer.value)
-  }
 })
 </script>
 
 <template>
   <div ref="siteRef" class="site-card" :data-id="site.id" @click="handleClick" @contextmenu="handleContextMenu">
-    <SiteIcon :site-name="site.name" :site-icon="site.icon" :site-urls="site.site_urls" :title="site.remark" />
+    <SiteIcon :site-name="site.name" :site-icon="site.icon" :site-urls="site.site_urls" :title="site.remark"
+      :visible="hasBeenVisible" />
     <div class="site-info">
       <div class="site-name" :title="site.name">{{ site.name }}</div>
       <div v-if="site.remark" class="site-remark" :title="site.remark">{{ site.remark }}</div>
@@ -489,7 +440,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Ping值显示（常规模式：完整显示，紧凑模式：仅颜色指示） -->
-      <div v-if="currentUrl && (isPinging || pingError || pingValue !== null)" class="ping-display"
+      <div v-if="latencyEnabled && currentUrl && (isPinging || pingError || pingValue !== null)" class="ping-display"
         :class="[pingStatusClass, { 'ping-compact': viewMode === 'compact' }]" @click.stop="checkPing"
         :title="formattedPing">
         <!-- 常规模式：显示图标和数值 -->

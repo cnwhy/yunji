@@ -7,12 +7,15 @@ import { generateLetterIcon } from '~/utils'
 
 const RequireBF = false
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   siteName: string
   siteIcon?: string | null
   siteUrls?: Array<{ environment_id: string; url: string }>
   title?: string
-}>()
+  visible?: boolean
+}>(), {
+  visible: true
+})
 
 // 获取当前主题
 const themeStore = useTheme()
@@ -98,6 +101,11 @@ const notDefIcon = ref<boolean>(!!props.siteIcon)
 
 // 异步加载图标的函数
 const loadIconAsync = async () => {
+  // 卡片未进入视口前不加载（懒加载）
+  if (!props.visible) {
+    return
+  }
+
   // 如果是 Iconify 图标，不需要异步加载
   if (parsedIcon.value.type === 'iconify') {
     return
@@ -200,6 +208,14 @@ onMounted(() => {
   loadIconAsync()
   // _mark.value = 1;
 })
+
+// 首次进入视口后再开始加载图标
+watch(
+  () => props.visible,
+  (visible) => {
+    if (visible) loadIconAsync()
+  }
+)
 // 监听属性变化，重新加载图标
 watch(
   [() => props.siteName, () => props.siteIcon, () => props.siteUrls, theme, _mark],
