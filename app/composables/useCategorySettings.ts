@@ -66,21 +66,30 @@ export function useCategorySettingsBase() {
 
 
     function readCategoryTitleVisible(categoryId: string): boolean {
-        const settings = SETTINGS.value
-        return settings[categoryId]?.titleVisible ?? true
+        return SETTINGS.value[categoryId]?.titleVisible ?? true
     }
     function writeCategoryTitleVisible(categoryId: string, visible: boolean) {
-        const settings = { ...SETTINGS.value }
-        if (!settings[categoryId]) {
-            settings[categoryId] = {}
+        if (!SETTINGS.value[categoryId]) {
+            SETTINGS.value[categoryId] = {}
         }
-        settings[categoryId].titleVisible = visible
+        SETTINGS.value[categoryId].titleVisible = visible
+    }
+    function readCategoryViewMode(categoryId: string): 'normal' | 'compact' {
+        return SETTINGS.value[categoryId]?.viewMode ?? 'normal'
+    }
+    function writeCategoryViewMode(categoryId: string, mode: 'normal' | 'compact') {
+        if (!SETTINGS.value[categoryId]) {
+            SETTINGS.value[categoryId] = {}
+        }
+        SETTINGS.value[categoryId].viewMode = mode
     }
 
     return {
         settings: SETTINGS,
         readCategoryTitleVisible,
-        writeCategoryTitleVisible
+        writeCategoryTitleVisible,
+        readCategoryViewMode,
+        writeCategoryViewMode
     }
 }
 

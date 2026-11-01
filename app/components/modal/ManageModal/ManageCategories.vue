@@ -15,24 +15,25 @@ const emit = defineEmits<{
 
 const appStore = useAppStore()
 const { showToast } = useToast()
-const { readCategoryTitleVisible, writeCategoryTitleVisible } = useCategorySettingsBase()
-
-// 分类标题栏可见性状态
-const categoryTitleVisibility = reactive<Record<string, boolean>>({})
-
-// 初始化标题栏可见性状态
-function initTitleVisibility() {
-  props.categories.forEach(cat => {
-    categoryTitleVisibility[cat.id] = readCategoryTitleVisible(cat.id)
-  })
-}
+const {
+  readCategoryTitleVisible,
+  writeCategoryTitleVisible,
+  readCategoryViewMode,
+  writeCategoryViewMode
+} = useCategorySettingsBase()
 
 // 切换分类标题栏可见性
 function toggleCategoryTitle(categoryId: string) {
-  const newVal = !categoryTitleVisibility[categoryId]
-  categoryTitleVisibility[categoryId] = newVal
+  const newVal = !readCategoryTitleVisible(categoryId)
   writeCategoryTitleVisible(categoryId, newVal)
   showToast(newVal ? '标题栏已显示' : '标题栏已隐藏')
+}
+
+// 切换单个分类的视图模式
+function toggleCategoryView(categoryId: string) {
+  const newMode = readCategoryViewMode(categoryId) === 'normal' ? 'compact' : 'normal'
+  writeCategoryViewMode(categoryId, newMode)
+  showToast(newMode === 'compact' ? '已切换为紧凑视图' : '已切换为普通视图')
 }
 
 // 使用本地响应式数据
@@ -41,7 +42,6 @@ const localCategories = ref<Category[]>([])
 // 监听 props 变化，同步到本地数据
 watch(() => props.categories, (newVal) => {
   localCategories.value = [...newVal]
-  initTitleVisibility()
 }, { immediate: true, deep: true })
 
 // vuedraggable 拖拽结束处理
@@ -189,10 +189,17 @@ async function confirmDeleteItem() {
               <button
                 class="action-btn"
                 @click="toggleCategoryTitle(cat.id)"
-                :title="categoryTitleVisibility[cat.id] ? '点击隐藏标题栏' : '点击显示标题栏'"
-                :class="{ 'title-visible-active': categoryTitleVisibility[cat.id] }"
+                :title="readCategoryTitleVisible(cat.id) ? '点击隐藏标题栏' : '点击显示标题栏'"
+                :class="{ 'title-visible-active': readCategoryTitleVisible(cat.id) }"
               >
-                <Icon :icon="categoryTitleVisibility[cat.id] ? 'mdi:eye' : 'mdi:eye-off'" :width="16" :height="16" />
+                <Icon :icon="readCategoryTitleVisible(cat.id) ? 'mdi:eye' : 'mdi:eye-off'" :width="16" :height="16" />
+              </button>
+              <button
+                class="action-btn"
+                @click="toggleCategoryView(cat.id)"
+                :title="readCategoryViewMode(cat.id) === 'normal' ? '切换到紧凑视图' : '切换到普通视图'"
+              >
+                <Icon :icon="readCategoryViewMode(cat.id) === 'normal' ? 'mdi:view-grid' : 'mdi:view-list'" :width="16" :height="16" />
               </button>
               <button class="action-btn" @click="startRename(cat.id, cat.name)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
               <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
@@ -287,7 +294,7 @@ async function confirmDeleteItem() {
     gap: 6px;
     transition: 0.2s;
     flex-shrink: 0;
-    min-width: 96px;
+    min-width: 130px;
     justify-content: flex-end;
   }
 

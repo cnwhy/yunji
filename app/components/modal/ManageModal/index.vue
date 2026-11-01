@@ -22,6 +22,39 @@ const activeTab = ref<'taxonomy' | 'settings' | 'backup' | 'users'>('taxonomy')
 // 分类与环境内部的二级标签
 const activeTaxonomyTab = ref<'categories' | 'environments'>('categories')
 
+// 分类批量操作：各分类设置一致时返回该值，否则为 null
+const { showToast } = useToast()
+const {
+  readCategoryTitleVisible,
+  writeCategoryTitleVisible,
+  readCategoryViewMode,
+  writeCategoryViewMode
+} = useCategorySettingsBase()
+
+const allTitleVisible = computed<boolean | null>(() => {
+  if (props.categories.length === 0) return null
+  const first = readCategoryTitleVisible(props.categories[0]!.id)
+  return props.categories.every(cat => readCategoryTitleVisible(cat.id) === first) ? first : null
+})
+
+const allViewMode = computed<'normal' | 'compact' | null>(() => {
+  if (props.categories.length === 0) return null
+  const first = readCategoryViewMode(props.categories[0]!.id)
+  return props.categories.every(cat => readCategoryViewMode(cat.id) === first) ? first : null
+})
+
+function toggleAllTitles() {
+  const visible = allTitleVisible.value !== true
+  props.categories.forEach(cat => writeCategoryTitleVisible(cat.id, visible))
+  showToast(visible ? '全部标题栏已显示' : '全部标题栏已隐藏')
+}
+
+function toggleAllViewModes() {
+  const mode: 'normal' | 'compact' = allViewMode.value === 'compact' ? 'normal' : 'compact'
+  props.categories.forEach(cat => writeCategoryViewMode(cat.id, mode))
+  showToast(mode === 'compact' ? '全部已切换为紧凑视图' : '全部已切换为普通视图')
+}
+
 // 关闭模态框
 function handleClose() {
   emit('update:modelValue', false)
@@ -102,6 +135,29 @@ function handleClose() {
             <span>环境</span>
             <span class="subtab-badge">{{ environments.length }}</span>
           </button>
+
+          <!-- 分类批量操作 -->
+          <div
+            v-if="activeTaxonomyTab === 'categories' && categories.length > 0"
+            class="batch-actions"
+          >
+            <button
+              type="button"
+              class="batch-icon-btn"
+              :title="allTitleVisible === true ? '全部隐藏标题栏' : '全部显示标题栏'"
+              @click="toggleAllTitles"
+            >
+              <Icon :icon="allTitleVisible === false ? 'mdi:eye-off' : 'mdi:eye'" :width="15" :height="15" />
+            </button>
+            <button
+              type="button"
+              class="batch-icon-btn"
+              :title="allViewMode === 'compact' ? '全部切换为普通视图' : '全部切换为紧凑视图'"
+              @click="toggleAllViewModes"
+            >
+              <Icon :icon="allViewMode === 'compact' ? 'mdi:view-list' : 'mdi:view-grid'" :width="15" :height="15" />
+            </button>
+          </div>
         </div>
         <div class="taxonomy-body">
           <ModalManageModalManageCategories
@@ -234,8 +290,36 @@ function handleClose() {
 .subtabs-nav {
   flex: 0 0 auto;
   display: flex;
+  align-items: center;
   gap: 6px;
   margin-bottom: 14px;
+
+  .batch-actions {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .batch-icon-btn {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      border-color: var(--primary);
+      background: var(--hover-bg);
+      color: var(--text);
+    }
+  }
 
   .subtab-btn {
     display: inline-flex;
