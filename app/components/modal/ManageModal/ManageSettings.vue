@@ -285,39 +285,6 @@ async function handleFileUpload(event: Event) {
 
         <div class="form-group">
           <label>
-            <Icon icon="mdi:link-variant" :width="16" :height="16" />
-            <span>图标获取方式</span>
-          </label>
-          <div class="pref-row">
-            <div class="pref-text">
-              <span class="pref-name">
-                优先使用浏览器端获取站点图标
-                <em class="pref-badge">{{ preferBrowser ? '浏览器端优先' : '服务端优先' }}</em>
-              </span>
-              <p class="form-hint-text">
-                开启后由浏览器直接读取目标站点页面抓取图标（可配合浏览器插件放开跨域），适合服务端无法访问的内网地址、自签证书站点或被 Cloudflare 拦截的站点；失败会自动回退到服务端。该开关仅保存在本机浏览器，不随空间同步，切换后对后续获取图标生效。
-              </p>
-              <p class="form-hint-text">
-                当前部署默认：{{ defaultSource === 'browser' ? '浏览器端优先（Cloudflare Workers 部署）' : '服务端优先（本地 / Docker 部署）' }}，未手动切换前以此为准。
-              </p>
-            </div>
-            <button
-              type="button"
-              class="switch"
-              :class="{ active: preferBrowser }"
-              role="switch"
-              :aria-checked="preferBrowser"
-              :title="preferBrowser ? '点击改为服务端优先' : '点击改为浏览器端优先'"
-              @click="togglePreferBrowser()"
-            >
-              <span class="switch-thumb" />
-            </button>
-          </div>
-        </div>
-
-
-        <div class="form-group">
-          <label>
             <Icon icon="mdi:wallpaper" :width="16" :height="16" />
             <span>页面背景</span>
           </label>
@@ -404,6 +371,38 @@ async function handleFileUpload(event: Event) {
             </div>
           </div>
           <p class="form-hint-text">设置背景叠加颜色，当有背景图片时显示为半透明叠加层</p>
+        </div>
+
+        <div class="form-group">
+          <label>
+            <Icon icon="mdi:link-variant" :width="16" :height="16" />
+            <span>图标获取方式</span>
+          </label>
+          <div class="pref-row">
+            <div class="pref-text">
+              <span class="pref-name">
+                优先使用浏览器端获取站点图标
+                <em class="pref-badge">{{ preferBrowser ? '浏览器端优先' : '服务端优先' }}</em>
+              </span>
+              <p class="form-hint-text">
+                开启后由浏览器直接读取目标站点页面抓取图标（可配合浏览器插件放开跨域），适合服务端无法访问的内网地址、自签证书站点或被 Cloudflare 拦截的站点；失败会自动回退到服务端。该开关仅保存在本机浏览器，不随空间同步，切换后对后续获取图标生效。
+              </p>
+              <p class="form-hint-text">
+                当前部署默认：{{ defaultSource === 'browser' ? '浏览器端优先（Cloudflare Workers 部署）' : '服务端优先（本地 / Docker 部署）' }}，未手动切换前以此为准。
+              </p>
+            </div>
+            <button
+              type="button"
+              class="switch"
+              :class="{ active: preferBrowser }"
+              role="switch"
+              :aria-checked="preferBrowser"
+              :title="preferBrowser ? '点击改为服务端优先' : '点击改为浏览器端优先'"
+              @click="togglePreferBrowser()"
+            >
+              <span class="switch-thumb" />
+            </button>
+          </div>
         </div>
 
         <!-- <div class="settings-preview">
