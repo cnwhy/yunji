@@ -18,6 +18,9 @@ const HTML_TIMEOUT_MS = 8000
 const IMAGE_TIMEOUT_MS = 6000
 const MAX_REDIRECT_DEPTH = 3
 const MAX_ICON_BYTES = 1024 * 1024 // 1MB，超过则放弃浏览器端转换
+// 该站点不返回 CORS 头：能成功 fetch 说明浏览器侧已放开跨域
+const CORS_PROBE_URL = 'https://example.com/'
+const CORS_PROBE_TIMEOUT_MS = 4000
 
 function withTimeout(ms: number): { signal: AbortSignal; done: () => void } {
   const controller = new AbortController()
@@ -153,6 +156,28 @@ function convertViaCanvas(iconUrl: string): Promise<string | null> {
 
 export const useBrowserIconFetcher = () => {
   /**
+   * 检测浏览器侧是否已允许跨域（例如已安装放开跨域的插件）
+   */
+  const checkCrossOriginAllowed = async (): Promise<boolean> => {
+    if (!import.meta.client) return false
+    const { signal, done } = withTimeout(CORS_PROBE_TIMEOUT_MS)
+    try {
+      await fetch(CORS_PROBE_URL, {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        signal
+      })
+      return true
+    } catch {
+      return false
+    } finally {
+      done()
+    }
+  }
+
+  /**
    * 浏览器端分析站点图标，返回图标 URL（失败返回 null）
    */
   const analyzeIconInBrowser = async (rawUrl: string): Promise<string | null> => {
@@ -208,6 +233,7 @@ export const useBrowserIconFetcher = () => {
   }
 
   return {
+    checkCrossOriginAllowed,
     analyzeIconInBrowser,
     convertIconToDataUrlInBrowser
   }

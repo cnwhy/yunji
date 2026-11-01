@@ -11,7 +11,34 @@ const appStore = useAppStore()
 const { settings: siteSettings, updateSiteSettings, resetSiteSettings } = useSiteSettings()
 const { theme } = useTheme()
 // 图标获取来源偏好（仅存浏览器本地）
-const { preferBrowser, defaultSource, togglePreferBrowser } = useIconSourceSettings()
+const { preferBrowser, togglePreferBrowser } = useIconSourceSettings()
+const { checkCrossOriginAllowed } = useBrowserIconFetcher()
+
+// 开启浏览器端优先前，检测浏览器侧是否已放开跨域
+const isCheckingCors = ref(false)
+
+async function handleToggleIconSource() {
+  if (isCheckingCors.value) return
+
+  if (preferBrowser.value) {
+    togglePreferBrowser(false)
+    showToast('已切换为服务端优先')
+    return
+  }
+
+  isCheckingCors.value = true
+  try {
+    const allowed = await checkCrossOriginAllowed()
+    if (!allowed) {
+      showToast('未检测到跨域权限，请先安装并启用允许跨域的浏览器插件，再开启该功能', true)
+      return
+    }
+    togglePreferBrowser(true)
+    showToast('已开启，跨域检测通过')
+  } finally {
+    isCheckingCors.value = false
+  }
+}
 
 // 保存打开时的原始主题，关闭时还原
 const savedTheme = ref(theme.value)
@@ -385,10 +412,10 @@ async function handleFileUpload(event: Event) {
                 <em class="pref-badge">{{ preferBrowser ? '浏览器端优先' : '服务端优先' }}</em>
               </span>
               <p class="form-hint-text">
-                开启后由浏览器直接读取目标站点页面抓取图标（可配合浏览器插件放开跨域），适合服务端无法访问的内网地址、自签证书站点或被 Cloudflare 拦截的站点；失败会自动回退到服务端。该开关仅保存在本机浏览器，不随空间同步，切换后对后续获取图标生效。
+                开启后由本机浏览器直接访问站点获取图标，可解决服务端无法访问内网地址、自签证书站点或被 Cloudflare 拦截站点的问题。
               </p>
               <p class="form-hint-text">
-                当前部署默认：{{ defaultSource === 'browser' ? '浏览器端优先（Cloudflare Workers 部署）' : '服务端优先（本地 / Docker 部署）' }}，未手动切换前以此为准。
+                前置条件：浏览器已允许跨域访问（通常需安装允许跨域的插件），开启时会先检测，未通过则无法开启；抓取失败会自动回退到服务端。该开关仅保存在本机，不随空间同步。
               </p>
             </div>
             <button
@@ -397,8 +424,9 @@ async function handleFileUpload(event: Event) {
               :class="{ active: preferBrowser }"
               role="switch"
               :aria-checked="preferBrowser"
-              :title="preferBrowser ? '点击改为服务端优先' : '点击改为浏览器端优先'"
-              @click="togglePreferBrowser()"
+              :disabled="isCheckingCors"
+              :title="isCheckingCors ? '正在检测跨域权限...' : preferBrowser ? '点击改为服务端优先' : '点击改为浏览器端优先'"
+              @click="handleToggleIconSource"
             >
               <span class="switch-thumb" />
             </button>
@@ -561,6 +589,11 @@ label {
     .switch-thumb {
       transform: translateX(18px);
     }
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.7;
   }
 }
 
