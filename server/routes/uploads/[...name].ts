@@ -1,5 +1,6 @@
 import { defineEventHandler, createError, setResponseHeader } from 'h3'
 import { readUpload } from '../../utils/storage'
+import { tServer } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   // 获取文件路径
@@ -15,7 +16,7 @@ export default defineEventHandler(async (event) => {
   // 运行时自动选择存储：Workers → R2 binding，本地/Docker → data/uploads
   const stored = await readUpload(relativePath)
   if (!stored) {
-    throw createError({ statusCode: 404, message: '文件未找到' })
+    throw createError({ statusCode: 404, message: tServer(event, 'server.routes.fileNotFound') })
   }
 
   setResponseHeader(event, 'Content-Type', stored.contentType)

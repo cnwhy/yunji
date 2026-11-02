@@ -1,6 +1,7 @@
 import { defineEventHandler, createError } from 'h3'
 import { getUserById, deleteUser } from '#server/db/repositories/users'
 import { requireAdmin, invalidateUserSessions, clearPublicUserCache } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -8,13 +9,13 @@ export default defineEventHandler(async (event) => {
     const admin = requireAdmin(event)
 
     const id = event.context.params?.id
-    if (!id) throw new Error('缺少空间ID')
+    if (!id) throw new Error(tServer(event, 'server.missingSpaceId'))
 
     // 不能删除自己
     if (id === admin.userId) {
       throw createError({
         statusCode: 403,
-        message: '不能删除当前登录的空间'
+        message: tServer(event, 'server.users.cannotDeleteSelf')
       })
     }
 
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
     if (!user) {
       throw createError({
         statusCode: 404,
-        message: '空间不存在'
+        message: tServer(event, 'server.users.spaceNotFound')
       })
     }
 
@@ -41,7 +42,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `删除空间失败: ${error.message}`
+      message: tServer(event, 'server.users.deleteFailed', { error: error.message })
     })
   }
 })

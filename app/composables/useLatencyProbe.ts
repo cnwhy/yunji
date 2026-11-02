@@ -82,12 +82,15 @@ async function measure(url: string): Promise<LatencyResult> {
   return { url, latency, error, measuredAt: Date.now() }
 }
 
-const emptyResult = (url: string): LatencyResult => ({
-  url,
-  latency: null,
-  error: '未开启延迟检测',
-  measuredAt: 0
-})
+const emptyResult = (url: string): LatencyResult => {
+  const { t } = useI18n()
+  return {
+    url,
+    latency: null,
+    error: t('errors.latencyDisabled'),
+    measuredAt: 0
+  }
+}
 
 export const useLatencyProbe = () => {
   /** 读取某个 URL 的缓存结果（响应式） */

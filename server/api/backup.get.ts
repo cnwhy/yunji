@@ -5,6 +5,7 @@ import os from 'os'
 import { requireAdmin } from '#server/utils'
 import { getDialect, vacuumIntoBackup } from '#server/db/client'
 import { exportAllData } from '#server/db/repositories/backup'
+import { tServer } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   requireAdmin(event)
@@ -40,7 +41,7 @@ export default defineEventHandler(async (event) => {
   } catch (error: any) {
     throw createError({
       statusCode: 500,
-      message: `备份失败: ${error.message}`
+      message: tServer(event, 'server.backup.backupFailed', { error: error.message })
     })
   }
 })

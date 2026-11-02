@@ -19,6 +19,7 @@ const emit = defineEmits<{
 }>()
 
 const { showToast } = useToast()
+const { t } = useI18n()
 
 const form = ref({
   oldPassword: '',
@@ -51,23 +52,23 @@ function handleClose() {
 // 修改密码
 async function handleSubmit() {
   if (!form.value.newPassword.trim()) {
-    showToast('新密码不能为空', true)
+    showToast(t('changePassword.newPasswordRequired'), true)
     return
   }
 
   if (form.value.newPassword !== form.value.confirmPassword) {
-    showToast('两次输入的密码不一致', true)
+    showToast(t('changePassword.passwordsMismatch'), true)
     return
   }
 
   // 非管理员需要验证旧密码
   if (!props.isAdmin && !form.value.oldPassword.trim()) {
-    showToast('请输入当前密码', true)
+    showToast(t('changePassword.currentPasswordRequired'), true)
     return
   }
 
   if (!props.userId) {
-    showToast('空间ID不能为空', true)
+    showToast(t('changePassword.idRequired'), true)
     return
   }
 
@@ -78,13 +79,13 @@ async function handleSubmit() {
       oldPassword: form.value.oldPassword,
       newPassword: form.value.newPassword
     })
-    showToast('密码修改成功，请重新登录')
+    showToast(t('changePassword.changedRelogin'))
     emit('success')
     // 触发登出事件，让父组件处理登出逻辑
     emit('logout')
     handleClose()
   } catch (err: any) {
-    showToast(err.data?.message || '修改密码失败', true)
+    showToast(err.data?.message || t('changePassword.changeFailed'), true)
   } finally {
     loading.value = false
   }
@@ -96,7 +97,7 @@ async function handleSubmit() {
     :model-value="modelValue"
     @update:model-value="handleClose"
     @open="handleOpen"
-    title="修改密码"
+    :title="t('changePassword.title')"
     :max-width="'450px'"
   >
     <div class="password-form-content">
@@ -113,12 +114,12 @@ async function handleSubmit() {
       >
         <label>
           <Icon icon="mdi:key-variant" :width="16" :height="16" />
-          <span>当前密码</span>
+          <span>{{ t('changePassword.currentPassword') }}</span>
         </label>
         <input
           v-model="form.oldPassword"
           type="password"
-          placeholder="请输入当前密码"
+          :placeholder="t('changePassword.currentPasswordPlaceholder')"
           autocomplete="current-password"
         />
       </div>
@@ -126,12 +127,12 @@ async function handleSubmit() {
       <div class="form-row">
         <label>
           <Icon icon="mdi:key-plus" :width="16" :height="16" />
-          <span>新密码</span>
+          <span>{{ t('changePassword.newPassword') }}</span>
         </label>
         <input
           v-model="form.newPassword"
           type="password"
-          placeholder="请输入新密码"
+          :placeholder="t('changePassword.newPasswordPlaceholder')"
           autocomplete="new-password"
         />
       </div>
@@ -139,12 +140,12 @@ async function handleSubmit() {
       <div class="form-row">
         <label>
           <Icon icon="mdi:shield-check" :width="16" :height="16" />
-          <span>确认新密码</span>
+          <span>{{ t('changePassword.confirmPassword') }}</span>
         </label>
         <input
           v-model="form.confirmPassword"
           type="password"
-          placeholder="请再次输入新密码"
+          :placeholder="t('changePassword.confirmPasswordPlaceholder')"
           autocomplete="new-password"
         />
       </div>
@@ -154,7 +155,7 @@ async function handleSubmit() {
       <div class="modal-actions">
         <button class="btn" @click="handleClose">
           <Icon icon="mdi:close" :width="16" :height="16" />
-          <span>取消</span>
+          <span>{{ t('common.cancel') }}</span>
         </button>
         <button 
           class="btn btn-primary" 
@@ -163,7 +164,7 @@ async function handleSubmit() {
         >
           <Icon v-if="loading" icon="mdi:loading" :width="16" :height="16" class="rotating" />
           <Icon v-else icon="mdi:check" :width="16" :height="16" />
-          <span>{{ loading ? '修改中...' : '确认修改' }}</span>
+          <span>{{ loading ? t('changePassword.updating') : t('changePassword.confirmChange') }}</span>
         </button>
       </div>
     </template>

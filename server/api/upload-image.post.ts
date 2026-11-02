@@ -2,6 +2,7 @@ import { defineEventHandler, readMultipartFormData, createError } from 'h3'
 import { extname } from 'node:path'
 import { requireSessionUser } from '#server/utils'
 import { saveUpload } from '../utils/storage'
+import { tServer } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -11,24 +12,24 @@ export default defineEventHandler(async (event) => {
     // 读取上传的文件
     const body = await readMultipartFormData(event)
     if (!body || body.length === 0) {
-      throw createError({ statusCode: 400, message: '请选择要上传的图片' })
+      throw createError({ statusCode: 400, message: tServer(event, 'server.upload.imageRequired') })
     }
 
     const file = body[0]
     if (!file || !file.filename) {
-      throw createError({ statusCode: 400, message: '无效的文件' })
+      throw createError({ statusCode: 400, message: tServer(event, 'server.upload.invalidFile') })
     }
 
     // 验证文件类型
     const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml']
     if (!allowedTypes.includes(file.type as string)) {
-      throw createError({ statusCode: 400, message: '仅支持上传 JPG、PNG、GIF、WebP、SVG 格式的图片' })
+      throw createError({ statusCode: 400, message: tServer(event, 'server.upload.imageFormat') })
     }
 
     // 验证文件大小（最大 5MB）
     const MAX_SIZE = 5 * 1024 * 1024
     if (file.data.length > MAX_SIZE) {
-      throw createError({ statusCode: 400, message: '图片大小不能超过 5MB' })
+      throw createError({ statusCode: 400, message: tServer(event, 'server.upload.imageSize') })
     }
 
     // 生成唯一文件名
@@ -51,7 +52,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `上传失败: ${error.message}`
+      message: tServer(event, 'server.upload.uploadFailed', { error: error.message })
     })
   }
 })

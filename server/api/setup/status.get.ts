@@ -1,7 +1,8 @@
 import { defineEventHandler } from 'h3'
 import { isDbFileExists, isDbInitialized } from '#server/db/client'
+import { tServer } from '#server/utils/i18n'
 
-export default defineEventHandler(async () => {
+export default defineEventHandler(async (event) => {
   try {
     // SQLite 模式：先检查文件是否存在（不触发连接创建）；Postgres 恒为 true
     if (!isDbFileExists()) {
@@ -19,7 +20,7 @@ export default defineEventHandler(async () => {
     return {
       needsSetup: true,
       isNewDatabase: true,
-      error: '无法检查数据库状态'
+      error: tServer(event, 'server.setup.statusCheckFailed')
     }
   }
 })

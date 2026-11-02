@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import IconifyPicker from '~/components/common/IconifyPicker.vue'
 import type { SiteSettings } from '~/types/database'
+import type { MessageKey } from '~/i18n'
 import Layout from './ManageContentLayout.vue'
 // 内置背景图片列表（由 scripts/generate-bg-images.mjs 自动生成）
 import builtinImages from '~/data/bg-images.json'
@@ -9,6 +10,7 @@ import { useLatencySettings } from '~/composables/useLatencySettings'
 
 const { showToast } = useToast()
 const appStore = useAppStore()
+const { t, locale, setLocale, languages } = useI18n()
 const { settings: siteSettings, updateSiteSettings, resetSiteSettings } = useSiteSettings()
 const { theme } = useTheme()
 // 图标获取来源偏好（仅存浏览器本地）
@@ -19,7 +21,7 @@ const { enabled: latencyEnabled, toggleEnabled: toggleLatency } = useLatencySett
 
 function handleToggleLatency() {
   toggleLatency()
-  showToast(latencyEnabled.value ? '已开启延迟检测' : '已关闭延迟检测')
+  showToast(latencyEnabled.value ? t('manageSettings.latencyOn') : t('manageSettings.latencyOff'))
 }
 
 // 开启浏览器端优先前，检测浏览器侧是否已放开跨域
@@ -30,7 +32,7 @@ async function handleToggleIconSource() {
 
   if (preferBrowser.value) {
     togglePreferBrowser(false)
-    showToast('已切换为服务端优先')
+    showToast(t('manageSettings.switchedServer'))
     return
   }
 
@@ -38,11 +40,11 @@ async function handleToggleIconSource() {
   try {
     const allowed = await checkCrossOriginAllowed()
     if (!allowed) {
-      showToast('未检测到跨域权限，请先安装并启用允许跨域的浏览器插件，再开启该功能', true)
+      showToast(t('manageSettings.corsRequired'), true)
       return
     }
     togglePreferBrowser(true)
-    showToast('已开启，跨域检测通过')
+    showToast(t('manageSettings.browserEnabled'))
   } finally {
     isCheckingCors.value = false
   }
@@ -52,16 +54,16 @@ async function handleToggleIconSource() {
 const savedTheme = ref(theme.value)
 
 // 背景颜色预设（半透明叠加色）
-const bgColorPresets = [
-  { value: '', name: '根据主题自动叠加色' },
-  { value: 'transparent', name: '透明' },
-  { value: 'rgba(15, 23, 42, 0.6)', name: '深色' },
-  { value: 'rgba(30, 41, 59, 0.5)', name: '藏青' },
-  { value: 'rgba(0, 0, 0, 0.4)', name: '纯黑' },
-  { value: 'rgba(255, 255, 255, 0.2)', name: '浅色' },
-  { value: 'rgba(59, 130, 246, 0.15)', name: '蓝色' },
-  { value: 'rgba(139, 92, 246, 0.15)', name: '紫色' }
-]
+const bgColorPresets = computed(() => [
+  { value: '', name: t('manageSettings.bgPresetAuto') },
+  { value: 'transparent', name: t('manageSettings.bgPresetTransparent') },
+  { value: 'rgba(15, 23, 42, 0.6)', name: t('manageSettings.bgPresetDark') },
+  { value: 'rgba(30, 41, 59, 0.5)', name: t('manageSettings.bgPresetNavy') },
+  { value: 'rgba(0, 0, 0, 0.4)', name: t('manageSettings.bgPresetBlack') },
+  { value: 'rgba(255, 255, 255, 0.2)', name: t('manageSettings.bgPresetLight') },
+  { value: 'rgba(59, 130, 246, 0.15)', name: t('manageSettings.bgPresetBlue') },
+  { value: 'rgba(139, 92, 246, 0.15)', name: t('manageSettings.bgPresetPurple') }
+])
 
 // ============ 背景图片设置 ============
 // 系统设置表单
@@ -105,12 +107,12 @@ watch(() => _currentBgMode.value, (val) => {
 })
 
 // 背景模式选项
-const bgModes = [
-  { value: 'none' as const, label: '无背景', icon: 'mdi:close-circle-outline' },
-  { value: 'builtin' as const, label: '内置', icon: 'mdi:image-multiple-outline' },
-  { value: 'url' as const, label: 'URL地址', icon: 'mdi:link-variant' },
-  { value: 'upload' as const, label: '上传', icon: 'mdi:cloud-upload-outline' }
-]
+const bgModes = computed(() => [
+  { value: 'none' as const, label: t('manageSettings.modeNone'), icon: 'mdi:close-circle-outline' },
+  { value: 'builtin' as const, label: t('manageSettings.modeBuiltin'), icon: 'mdi:image-multiple-outline' },
+  { value: 'url' as const, label: t('manageSettings.modeUrl'), icon: 'mdi:link-variant' },
+  { value: 'upload' as const, label: t('manageSettings.modeUpload'), icon: 'mdi:cloud-upload-outline' }
+])
 
 watch(bgThemeTab, (val) => {
   theme.value = val
@@ -166,7 +168,7 @@ async function handleSaveSettings() {
       bg_image_dark: settingsForm.value.bg_image_dark,
       bg_color_dark: settingsForm.value.bg_color_dark
     })
-    showToast('空间设置已保存')
+    showToast(t('manageSettings.settingsSaved'))
     // 同步切换空间列表里「我的空间」的显示名称
     if (appStore.sessionUser) {
       appStore.sessionUser.site_name = settingsForm.value.site_name.trim()
@@ -174,7 +176,7 @@ async function handleSaveSettings() {
     // savedBgImage.value = settingsForm.value.bg_image
     savedSnapshot.value = { ...settingsForm.value }
   } catch (err: any) {
-    showToast(err.data?.message || err.message || '保存失败', true)
+    showToast(err.data?.message || err.message || t('manageSettings.saveFailed'), true)
   } finally {
     isSavingSettings.value = false
   }
@@ -230,6 +232,20 @@ function selectBuiltinBg(url: string) {
   currentBgImage.value = url
 }
 
+// 内置背景图名称按当前语言显示
+const bgNameKeys: Record<string, string> = {
+  '热气球': 'manageSettings.bgHotAirBalloon',
+  '木纹': 'manageSettings.bgWood',
+  '星球': 'manageSettings.bgPlanet',
+  '猫咪': 'manageSettings.bgCat',
+  '地球': 'manageSettings.bgGlobe',
+  '夜景': 'manageSettings.bgNightView'
+}
+const bgNameOf = (name: string): string => {
+  const key = bgNameKeys[name]
+  return key ? t(key as MessageKey) : name
+}
+
 // 文件上传
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const isUploading = ref(false)
@@ -243,12 +259,12 @@ async function handleFileUpload(event: Event) {
   // 前端验证
   const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
   if (!allowedTypes.includes(file.type)) {
-    showToast('仅支持上传 JPG、PNG、GIF、WebP 格式的图片', true)
+    showToast(t('manageSettings.imageFormatError'), true)
     return
   }
 
   if (file.size > 5 * 1024 * 1024) {
-    showToast('图片大小不能超过 5MB', true)
+    showToast(t('manageSettings.imageSizeError'), true)
     return
   }
 
@@ -263,9 +279,9 @@ async function handleFileUpload(event: Event) {
     })
 
     currentBgImage.value = result.url
-    showToast('图片上传成功')
+    showToast(t('manageSettings.uploadSuccess'))
   } catch (err: any) {
-    showToast(err.data?.message || err.message || '上传失败', true)
+    showToast(err.data?.message || err.message || t('manageSettings.uploadFailed'), true)
   } finally {
     isUploading.value = false
     if (input) input.value = ''
@@ -279,15 +295,15 @@ async function handleFileUpload(event: Event) {
     <template #default>
       <div class="settings-form">
         <p class="form-hint-text">
-          以下配置仅作用于当前空间，切换公开空间时会跟随变化；未设置的项目沿用全局默认。
+          {{ t('manageSettings.scopeHint') }}
         </p>
         <div :style="{ display: 'flex', gap: '8px' }">
           <div class="form-group">
             <label>
               <Icon icon="mdi:web" :width="16" :height="16" />
-              <span>空间名称</span>
+              <span>{{ t('manageSettings.spaceName') }}</span>
             </label>
-            <input v-model="settingsForm.site_name" type="text" placeholder="云笈" class="settings-input" />
+            <input v-model="settingsForm.site_name" type="text" :placeholder="t('app.name')" class="settings-input" />
             <!-- <p class="form-hint-text">设置站点名称，将显示在浏览器标签页和页面标题中</p> -->
           </div>
 
@@ -321,7 +337,7 @@ async function handleFileUpload(event: Event) {
         <div class="form-group">
           <label>
             <Icon icon="mdi:wallpaper" :width="16" :height="16" />
-            <span>页面背景</span>
+            <span>{{ t('manageSettings.pageBackground') }}</span>
           </label>
 
           <!-- 亮/暗主题切换 -->
@@ -329,12 +345,12 @@ async function handleFileUpload(event: Event) {
             <button class="bg-theme-tab" :class="{ active: bgThemeTab === 'light' }" @click="bgThemeTab = 'light'"
               type="button">
               <Icon icon="mdi:white-balance-sunny" :width="14" :height="14" />
-              <span>亮色</span>
+              <span>{{ t('manageSettings.bgLight') }}</span>
             </button>
             <button class="bg-theme-tab" :class="{ active: bgThemeTab === 'dark' }" @click="bgThemeTab = 'dark'"
               type="button">
               <Icon icon="mdi:moon-waning-crescent" :width="14" :height="14" />
-              <span>暗色</span>
+              <span>{{ t('manageSettings.bgDark') }}</span>
             </button>
           </div>
 
@@ -356,14 +372,14 @@ async function handleFileUpload(event: Event) {
               <div v-for="img in builtinImages" :key="img.url" class="builtin-bg-item"
                 :class="{ active: currentBgImage === img.url }" @click="selectBuiltinBg(img.url)">
                 <img :src="img.url" :alt="img.name" />
-                <span class="builtin-bg-name">{{ img.name }}</span>
+                <span class="builtin-bg-name">{{ bgNameOf(img.name) }}</span>
               </div>
             </div>
           </div>
 
           <!-- URL地址 -->
           <div v-if="currentBgMode === 'url'" class="bg-mode-content">
-            <input v-model="currentBgImage" type="text" placeholder="输入图片 URL，如 https://example.com/image.jpg"
+            <input v-model="currentBgImage" type="text" :placeholder="t('manageSettings.bgUrlPlaceholder')"
               class="settings-input" />
           </div>
 
@@ -374,16 +390,16 @@ async function handleFileUpload(event: Event) {
                 class="file-input-hidden" @change="handleFileUpload" />
               <template v-if="isUploading">
                 <Icon icon="mdi:loading" :width="28" :height="28" class="rotating" />
-                <span>上传中...</span>
+                <span>{{ t('manageSettings.uploading') }}</span>
               </template>
               <template v-else-if="currentBgImage && currentBgMode === 'upload'">
                 <img :src="currentBgImage" class="upload-preview" />
-                <span class="upload-action-text">点击更换图片</span>
+                <span class="upload-action-text">{{ t('manageSettings.clickChangeImage') }}</span>
               </template>
               <template v-else>
                 <Icon icon="mdi:cloud-upload-outline" :width="32" :height="32" />
-                <span>点击上传背景图片</span>
-                <span class="upload-hint">支持 JPG、PNG、GIF、WebP，最大 5MB</span>
+                <span>{{ t('manageSettings.clickUploadBg') }}</span>
+                <span class="upload-hint">{{ t('manageSettings.uploadHint') }}</span>
               </template>
             </div>
           </div>
@@ -392,11 +408,11 @@ async function handleFileUpload(event: Event) {
         <div v-if="currentBgMode !== 'none'" class="form-group">
           <label>
             <Icon icon="mdi:palette-outline" :width="16" :height="16" />
-            <span>{{ bgThemeTab === 'dark' ? '暗色叠加色' : '亮色叠加色' }}</span>
+            <span>{{ bgThemeTab === 'dark' ? t('manageSettings.overlayDark') : t('manageSettings.overlayLight') }}</span>
           </label>
           <div class="bg-color-row">
             <div class="bg-color-input-wrapper">
-              <input v-model="currentBgColor" type="text" placeholder="如 #1e293b、rgba(0,0,0,0.5)"
+              <input v-model="currentBgColor" type="text" :placeholder="t('manageSettings.overlayPlaceholder')"
                 class="settings-input bg-color-input" />
             </div>
             <div class="bg-color-presets">
@@ -405,25 +421,25 @@ async function handleFileUpload(event: Event) {
                 @click="currentBgColor = c.value" />
             </div>
           </div>
-          <p class="form-hint-text">设置背景叠加颜色，当有背景图片时显示为半透明叠加层</p>
+          <p class="form-hint-text">{{ t('manageSettings.overlayHint') }}</p>
         </div>
 
         <div class="form-group">
           <label>
             <Icon icon="mdi:link-variant" :width="16" :height="16" />
-            <span>图标获取方式</span>
+            <span>{{ t('manageSettings.iconSource') }}</span>
           </label>
           <div class="pref-row">
             <div class="pref-text">
               <span class="pref-name">
-                优先使用浏览器端获取站点图标
-                <em class="pref-badge">{{ preferBrowser ? '浏览器端优先' : '服务端优先' }}</em>
+                {{ t('manageSettings.preferBrowser') }}
+                <em class="pref-badge">{{ preferBrowser ? t('manageSettings.badgeBrowser') : t('manageSettings.badgeServer') }}</em>
               </span>
               <p class="form-hint-text">
-                开启后由本机浏览器直接访问站点获取图标，可解决服务端无法访问内网地址、自签证书站点或被 Cloudflare 拦截站点的问题。
+                {{ t('manageSettings.iconSourceDesc1') }}
               </p>
               <p class="form-hint-text">
-                前置条件：浏览器已允许跨域访问（通常需安装允许跨域的插件），开启时会先检测，未通过则无法开启；抓取失败会自动回退到服务端。该开关仅保存在本机，不随空间同步。
+                {{ t('manageSettings.iconSourceDesc2') }}
               </p>
             </div>
             <button
@@ -433,7 +449,7 @@ async function handleFileUpload(event: Event) {
               role="switch"
               :aria-checked="preferBrowser"
               :disabled="isCheckingCors"
-              :title="isCheckingCors ? '正在检测跨域权限...' : preferBrowser ? '点击改为服务端优先' : '点击改为浏览器端优先'"
+              :title="isCheckingCors ? t('manageSettings.checkingCors') : preferBrowser ? t('manageSettings.switchToServer') : t('manageSettings.switchToBrowser')"
               @click="handleToggleIconSource"
             >
               <span class="switch-thumb" />
@@ -444,18 +460,18 @@ async function handleFileUpload(event: Event) {
         <div class="form-group">
           <label>
             <Icon icon="mdi:speedometer" :width="16" :height="16" />
-            <span>延迟检测</span>
+            <span>{{ t('manageSettings.latency') }}</span>
           </label>
           <div class="pref-row">
             <div class="pref-text">
               <span class="pref-name">
-                自动检测站点延迟
-                <em class="pref-badge">{{ latencyEnabled ? '已开启' : '已关闭' }}</em>
+                {{ t('manageSettings.autoLatency') }}
+                <em class="pref-badge">{{ latencyEnabled ? t('manageSettings.enabled') : t('manageSettings.disabled') }}</em>
               </span>
               <p class="form-hint-text">
-                开启后，站点卡片进入可视区域时自动测速并显示延迟；关闭后不再发起任何检测请求，也不显示延迟。
+                {{ t('manageSettings.latencyDesc') }}
               </p>
-              <p class="form-hint-text">该开关仅保存在本机，不随空间同步。</p>
+              <p class="form-hint-text">{{ t('manageSettings.localOnly') }}</p>
             </div>
             <button
               type="button"
@@ -463,10 +479,29 @@ async function handleFileUpload(event: Event) {
               :class="{ active: latencyEnabled }"
               role="switch"
               :aria-checked="latencyEnabled"
-              :title="latencyEnabled ? '点击关闭延迟检测' : '点击开启延迟检测'"
+              :title="latencyEnabled ? t('manageSettings.clickDisableLatency') : t('manageSettings.clickEnableLatency')"
               @click="handleToggleLatency"
             >
               <span class="switch-thumb" />
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>
+            <Icon icon="mdi:translate" :width="16" :height="16" />
+            <span>{{ t('lang.label') }}</span>
+          </label>
+          <div class="lang-options">
+            <button
+              v-for="lang in languages"
+              :key="lang.lang"
+              type="button"
+              class="lang-option"
+              :class="{ active: locale === lang.lang }"
+              @click="setLocale(lang.lang)"
+            >
+              {{ lang.label }}
             </button>
           </div>
         </div>
@@ -493,12 +528,12 @@ async function handleFileUpload(event: Event) {
       <div class="settings-actions">
         <button class="btn btn-reset" @click="handleResetSettings" :disabled="!hasChanges">
           <Icon icon="mdi:restore" :width="18" :height="18" />
-          <span>重置</span>
+          <span>{{ t('manageSettings.reset') }}</span>
         </button>
         <button class="btn btn-primary" @click="handleSaveSettings" :disabled="isSavingSettings">
           <Icon v-if="isSavingSettings" icon="mdi:loading" :width="18" :height="18" class="rotating" />
           <Icon v-else icon="mdi:check" :width="18" :height="18" />
-          <span>{{ isSavingSettings ? '保存中...' : '保存设置' }}</span>
+          <span>{{ isSavingSettings ? t('manageSettings.saving') : t('manageSettings.saveSettings') }}</span>
         </button>
       </div>
     </template>
@@ -557,6 +592,36 @@ label {
   color: var(--text-light);
   margin: 0;
   line-height: 1.4;
+}
+
+/* 语言选择 */
+.lang-options {
+  display: flex;
+  gap: 8px;
+}
+
+.lang-option {
+  flex: 1;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--text-light);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: var(--primary);
+    color: var(--text);
+  }
+
+  &.active {
+    border-color: var(--primary);
+    background: rgba(59, 130, 246, 0.1);
+    color: var(--primary);
+  }
 }
 
 /* 图标获取方式开关 */

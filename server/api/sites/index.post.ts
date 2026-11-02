@@ -6,6 +6,7 @@ import {
   type SiteUrlInput
 } from '#server/db/repositories/sites'
 import { requireAuth } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 import crypto from 'crypto'
 
 export default defineEventHandler(async (event) => {
@@ -17,7 +18,7 @@ export default defineEventHandler(async (event) => {
 
     // 验证输入
     if (!name || !name.trim()) {
-      throw new Error('网站名称不能为空')
+      throw new Error(tServer(event, 'server.sites.nameRequired'))
     }
 
     const id = crypto.randomUUID()
@@ -46,7 +47,7 @@ export default defineEventHandler(async (event) => {
   } catch (error: any) {
     throw createError({
       statusCode: 500,
-      message: `创建网站失败: ${error.message}`
+      message: tServer(event, 'server.sites.createFailed', { error: error.message })
     })
   }
 })

@@ -1,5 +1,6 @@
 import { defineEventHandler, createError, readBody } from 'h3'
 import { analyzeIcon } from '#server/utils/icon-analyzer'
+import { tServer, localizeIconError } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -9,7 +10,7 @@ export default defineEventHandler(async (event) => {
   } catch (error: any) {
     throw createError({
       statusCode: 500,
-      message: `分析图标失败: ${error.message}`
+      message: tServer(event, 'server.icon.analyzeFailed', { error: localizeIconError(event, error.message) })
     })
   }
 })

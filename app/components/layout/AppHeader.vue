@@ -2,12 +2,14 @@
 import { watch, computed, nextTick, onUnmounted, onMounted, ref } from 'vue'
 import EnvSwitcher from '~/components/common/EnvSwitcher.vue'
 import ChangePasswordDialog from '~/components/common/ChangePasswordDialog.vue'
+import LanguageMenu from '~/components/common/LanguageMenu.vue'
 import Icon from '~/components/Icon.vue'
 
 const appStore = useAppStore()
 const { hasSession, isAuthenticated, isViewingAsPublic } = useAuth()
 const { theme, toggleTheme } = useTheme()
 const { settings: siteSettings } = useSiteSettings()
+const { t } = useI18n()
 
 // 切换公开空间（整页跳转 /u/<username>，地址栏保留该 URL，服务端渲染正确身份）
 const handleSwitchPublicUser = (username: string) => {
@@ -149,8 +151,8 @@ const handlePasswordChangeLogout = () => {
         <template v-if="siteSettings.site_icon">
           <Icon :icon="siteSettings.site_icon" :width="32" :height="32" class="brand-icon" />
         </template>
-        <img v-else class="brand-logo" src="/logo.svg" alt="云笈 Logo" />
-        <h1 class="brand-title desktop-only">{{ siteSettings.site_name || '云笈' }}</h1>
+        <img v-else class="brand-logo" src="/logo.svg" :alt="t('app.name') + ' Logo'" />
+        <h1 class="brand-title desktop-only">{{ siteSettings.site_name || t('app.name') }}</h1>
       </div>
       <!-- 桌面端环境切换 -->
       <div v-if="appStore?.environments?.length" class="header-env desktop-only">
@@ -173,7 +175,7 @@ const handlePasswordChangeLogout = () => {
     <div class="header-right">
       <!-- 添加按钮 -->
       <button v-if="isAuthenticated" class="btn btn-primary" @click="handleAddSite">
-        <Icon icon="mdi:plus" :width="18" :height="18" /><span class="btn-text">添加</span>
+        <Icon icon="mdi:plus" :width="18" :height="18" /><span class="btn-text">{{ t('header.add') }}</span>
       </button>
 
       <!-- 桌面端：直接显示按钮和用户信息 -->
@@ -186,7 +188,7 @@ const handlePasswordChangeLogout = () => {
               {{ (isViewingAsPublic ? appStore.currentUser : appStore.sessionUser)?.username?.charAt(0).toUpperCase() || 'U' }}
             </div>
             <span class="username">{{ (isViewingAsPublic ? appStore.currentUser : appStore.sessionUser)?.username }}</span>
-            <span v-if="isViewingAsPublic" class="user-badge">公开</span>
+            <span v-if="isViewingAsPublic" class="user-badge">{{ t('header.publicBadge') }}</span>
             <Icon icon="mdi:chevron-down" class="arrow-icon" :class="{ rotated: showUserMenu }" :width="16"
               :height="16" />
           </div>
@@ -200,7 +202,7 @@ const handlePasswordChangeLogout = () => {
                 </div>
                 <div class="user-details">
                   <div class="user-name">{{ appStore.sessionUser?.username }}</div>
-                  <div class="user-role">当前空间</div>
+                  <div class="user-role">{{ t('header.currentSpace') }}</div>
                 </div>
               </div>
 
@@ -208,11 +210,11 @@ const handlePasswordChangeLogout = () => {
               <template v-if="isViewingAsPublic">
                 <div class="viewing-as-banner">
                   <Icon icon="mdi:eye-outline" :width="15" :height="15" />
-                  <span>正在浏览：<strong>{{ appStore.currentUser?.username }}</strong>（公开）</span>
+                  <span>{{ t('header.viewingSpace', { name: appStore.currentUser?.username }) }}</span>
                 </div>
                 <button class="dropdown-item" @click="handleSwitchToSelf">
                   <Icon icon="mdi:account-arrow-left" :width="18" :height="18" />
-                  <span>返回我的空间</span>
+                  <span>{{ t('header.backToMySpace') }}</span>
                 </button>
               </template>
 
@@ -220,24 +222,24 @@ const handlePasswordChangeLogout = () => {
 
               <button v-if="isAuthenticated" class="dropdown-item" @click="handleOpenManage">
                 <Icon icon="mdi:cog" :width="18" :height="18" />
-                <span>管理设置</span>
+                <span>{{ t('header.manageSettings') }}</span>
               </button>
 
               <button v-if="isAuthenticated" class="dropdown-item" @click="handleOpenChangePassword">
                 <Icon icon="mdi:key-change" :width="18" :height="18" />
-                <span>修改密码</span>
+                <span>{{ t('header.changePassword') }}</span>
               </button>
 
               <!-- 切换浏览空间 / 我的账号 -->
               <div v-if="appStore.switchablePublicUsers.length > 0" class="public-switch-section">
                 <div class="section-title">
                   <Icon icon="mdi:account-switch" :width="14" :height="14" />
-                  <span>切换浏览空间</span>
+                  <span>{{ t('header.switchBrowseSpace') }}</span>
                 </div>
                 <div class="public-users-list">
                   <button class="public-user-item" :class="{ active: !isViewingAsPublic }" @click="handleSwitchToSelf">
                     <span class="bullet">•</span>
-                    <span class="u-name">{{ appStore.sessionUser?.site_name || appStore.sessionUser?.username }}（我的空间）</span>
+                    <span class="u-name">{{ t('header.mySpace', { name: appStore.sessionUser?.site_name || appStore.sessionUser?.username }) }}</span>
                     <Icon v-if="!isViewingAsPublic" icon="mdi:check" class="check-icon" :width="14" :height="14" />
                   </button>
                   <button v-for="u in appStore.switchablePublicUsers" :key="u.id" class="public-user-item"
@@ -256,14 +258,17 @@ const handlePasswordChangeLogout = () => {
               <button class="dropdown-item" @click="handleToggleTheme">
                 <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18"
                   :height="18" />
-                <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
+                <span>{{ theme === 'dark' ? t('header.lightTheme') : t('header.darkTheme') }}</span>
               </button>
+              <div class="lang-menu-row">
+                <LanguageMenu :show-name="true" fill />
+              </div>
 
               <div class="dropdown-divider"></div>
 
               <button class="dropdown-item logout-item" @click="handleLogout">
                 <Icon icon="mdi:logout" :width="18" :height="18" />
-                <span>退出登录</span>
+                <span>{{ t('header.logout') }}</span>
               </button>
             </div>
           </Transition>
@@ -274,7 +279,7 @@ const handlePasswordChangeLogout = () => {
           <!-- 无论如何，未登录状态下都提供一个登录按钮 -->
           <button class="btn btn-primary login-btn" @click="handleOpenLogin">
             <Icon icon="mdi:login" :width="18" :height="18" />
-            <span>登录</span>
+            <span>{{ t('header.login') }}</span>
           </button>
           <!-- 2.1：未登录但有公开用户信息（查看他人公开空间） -->
           <div v-if="appStore.currentUser" class="user-dropdown-wrapper" @click.stop>
@@ -283,7 +288,7 @@ const handlePasswordChangeLogout = () => {
                 {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
               </div>
               <span class="username">{{ appStore.currentUser?.username }}</span>
-              <span class="user-badge">公开</span>
+              <span class="user-badge">{{ t('header.publicBadge') }}</span>
               <Icon icon="mdi:chevron-down" class="arrow-icon" :class="{ rotated: showUserMenu }" :width="16"
                 :height="16" />
             </div>
@@ -297,7 +302,7 @@ const handlePasswordChangeLogout = () => {
                   </div>
                   <div class="user-details">
                     <div class="user-name">{{ appStore.currentUser?.username }}</div>
-                    <div class="user-role">公开空间</div>
+                    <div class="user-role">{{ t('header.publicSpace') }}</div>
                   </div>
                 </div>
 
@@ -307,7 +312,7 @@ const handlePasswordChangeLogout = () => {
                 <div v-if="!isAuthenticated && appStore.publicUsers.length > 1" class="public-switch-section">
                   <div class="section-title">
                     <Icon icon="mdi:account-switch" :width="14" :height="14" />
-                    <span>切换公开空间</span>
+                    <span>{{ t('header.switchPublicSpace') }}</span>
                   </div>
                   <div class="public-users-list">
                     <button v-for="u in appStore.publicUsers" :key="u.id" class="public-user-item"
@@ -324,23 +329,29 @@ const handlePasswordChangeLogout = () => {
                 <button class="dropdown-item" @click="handleToggleTheme">
                   <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18"
                     :height="18" />
-                  <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
+                  <span>{{ theme === 'dark' ? t('header.lightTheme') : t('header.darkTheme') }}</span>
                 </button>
+                <div class="lang-menu-row">
+                  <LanguageMenu :show-name="true" fill />
+                </div>
 
                 <div class="dropdown-divider"></div>
 
                 <button class="dropdown-item" @click="handleOpenLogin">
                   <Icon icon="mdi:login" :width="18" :height="18" />
-                  <span>登录空间</span>
+                  <span>{{ t('header.loginSpace') }}</span>
                 </button>
               </div>
             </Transition>
           </div>
 
-          <!-- 2.2：纯粹未登录且无公开用户信息时，直接展示主题切换按钮 -->
-          <button v-else class="btn btn-icon" @click="toggleTheme" :title="theme === 'dark' ? '切换到亮色主题' : '切换到暗色主题'">
-            <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="20" :height="20" />
-          </button>
+          <!-- 2.2：纯粹未登录且无公开用户信息时，直接展示主题切换按钮与语言选择 -->
+          <div v-else class="theme-lang-row inline">
+            <button class="btn btn-icon" @click="toggleTheme" :title="theme === 'dark' ? t('header.switchToLight') : t('header.switchToDark')">
+              <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="20" :height="20" />
+            </button>
+            <LanguageMenu />
+          </div>
 
 
         </template>
@@ -348,7 +359,7 @@ const handlePasswordChangeLogout = () => {
 
       <!-- 移动端：更多菜单 -->
       <div class="more-menu-wrapper mobile-only" @click.stop>
-        <button class="btn btn-icon more-menu-btn" @click="toggleMoreMenu" title="更多选项">
+        <button class="btn btn-icon more-menu-btn" @click="toggleMoreMenu" :title="t('header.moreOptions')">
           <Icon icon="mdi:dots-vertical" :width="20" :height="20" />
         </button>
 
@@ -363,7 +374,7 @@ const handlePasswordChangeLogout = () => {
               <div class="user-details">
                 <div class="user-name">{{ appStore.sessionUser?.username }}</div>
                 <div class="user-role">
-                  {{ isViewingAsPublic ? `正在浏览：${appStore.currentUser?.username}（公开）` : '当前空间' }}
+                  {{ isViewingAsPublic ? t('header.viewingSpace', { name: appStore.currentUser?.username }) : t('header.currentSpace') }}
                 </div>
               </div>
             </div>
@@ -375,7 +386,7 @@ const handlePasswordChangeLogout = () => {
               </div>
               <div class="user-details">
                 <div class="user-name">{{ appStore.currentUser?.username }}</div>
-                <div class="user-role">公开空间</div>
+                <div class="user-role">{{ t('header.publicSpace') }}</div>
               </div>
             </div>
 
@@ -384,7 +395,7 @@ const handlePasswordChangeLogout = () => {
             <!-- 返回我的账号（已登录且浏览公开空间时） -->
             <button v-if="isViewingAsPublic" @click="handleSwitchToSelf">
               <Icon icon="mdi:account-arrow-left" :width="18" :height="18" />
-              <span>返回我的空间</span>
+              <span>{{ t('header.backToMySpace') }}</span>
             </button>
 
             <!-- 切换浏览空间 -->
@@ -393,13 +404,13 @@ const handlePasswordChangeLogout = () => {
               class="public-switch-section mobile">
               <div class="section-title">
                 <Icon icon="mdi:account-switch" :width="14" :height="14" />
-                <span>切换浏览空间</span>
+                <span>{{ t('header.switchBrowseSpace') }}</span>
               </div>
               <div class="public-users-list">
                 <button v-if="hasSession" class="public-user-item" :class="{ active: !isViewingAsPublic }"
                   @click="handleSwitchToSelf">
                   <span class="bullet">•</span>
-                  <span class="u-name">{{ appStore.sessionUser?.site_name || appStore.sessionUser?.username }}（我的空间）</span>
+                  <span class="u-name">{{ t('header.mySpace', { name: appStore.sessionUser?.site_name || appStore.sessionUser?.username }) }}</span>
                   <Icon v-if="!isViewingAsPublic" icon="mdi:check" class="check-icon" :width="14" :height="14" />
                 </button>
                 <button v-for="u in appStore.switchablePublicUsers" :key="u.id" class="public-user-item"
@@ -416,28 +427,31 @@ const handlePasswordChangeLogout = () => {
 
             <button v-if="isAuthenticated" @click="handleOpenManage">
               <Icon icon="mdi:cog" :width="18" :height="18" />
-              <span>管理设置</span>
+              <span>{{ t('header.manageSettings') }}</span>
             </button>
 
             <button v-if="isAuthenticated" @click="handleOpenChangePassword">
               <Icon icon="mdi:key-change" :width="18" :height="18" />
-              <span>修改密码</span>
+              <span>{{ t('header.changePassword') }}</span>
             </button>
 
             <button @click="handleToggleTheme">
               <Icon :icon="theme === 'dark' ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" :width="18"
                 :height="18" />
-              <span>{{ theme === 'dark' ? '亮色主题' : '暗色主题' }}</span>
+              <span>{{ theme === 'dark' ? t('header.lightTheme') : t('header.darkTheme') }}</span>
             </button>
+            <div class="lang-menu-row">
+              <LanguageMenu :show-name="true" fill />
+            </div>
 
             <button v-if="!hasSession" @click="handleOpenLogin">
               <Icon icon="mdi:login" :width="18" :height="18" />
-              <span>登录</span>
+              <span>{{ t('header.login') }}</span>
             </button>
 
             <button v-else @click="handleLogout" class="logout-item">
               <Icon icon="mdi:logout" :width="18" :height="18" />
-              <span>退出登录</span>
+              <span>{{ t('header.logout') }}</span>
             </button>
           </div>
         </Transition>
@@ -455,6 +469,34 @@ const handlePasswordChangeLogout = () => {
 <style scoped lang="scss">
 .user-dropdown-wrapper {
   position: relative;
+}
+
+/* 主题切换 + 语言选择 并排 */
+.theme-lang-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+
+  > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &.inline {
+    gap: 4px;
+
+    > :first-child {
+      flex: 0 0 auto;
+      min-width: auto;
+    }
+  }
+}
+
+/* 下拉菜单内：语言选择单独占一行 */
+.lang-menu-row {
+  display: flex;
+  width: 100%;
+  margin-top: 2px;
 }
 
 .user-profile-trigger {

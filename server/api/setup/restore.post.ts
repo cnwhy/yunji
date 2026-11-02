@@ -7,6 +7,7 @@ import {
     replaceDatabaseFile, cleanupTempFiles, saveDataToTemp, parseBackupFile
 } from '#server/utils'
 import { clearPublicUserCache } from '#server/utils/public-user'
+import { tServer, localizeBackupError } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
     try {
@@ -14,7 +15,7 @@ export default defineEventHandler(async (event) => {
         if (await isDbInitialized()) {
             throw createError({
                 statusCode: 403,
-                message: '系统已初始化，不能通过引导页导入，请使用主空间登录后在空间设置中导入'
+                message: tServer(event, 'server.setup.alreadyInitializedImport')
             })
         }
 
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
         const parsed = parseBackupFile(tempPath)
         if (!parsed.valid) {
             if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath)
-            throw createError({ statusCode: 400, message: parsed.error || '上传的备份文件无效' })
+            throw createError({ statusCode: 400, message: localizeBackupError(event, parsed.error) || tServer(event, 'server.setup.invalidBackup') })
         }
         const { backup } = parsed
 
@@ -47,7 +48,7 @@ export default defineEventHandler(async (event) => {
 
         return {
             success: true,
-            message: `数据导入成功！共 ${backup.userCount} 个空间`,
+            message: tServer(event, 'server.setup.importSuccess', { count: backup.userCount }),
             userCount: backup.userCount,
             adminUser: adminUser
                 ? { id: adminUser.id, username: adminUser.username, role: adminUser.role }
@@ -56,6 +57,6 @@ export default defineEventHandler(async (event) => {
         }
     } catch (error: any) {
         cleanupTempFiles()
-        return { error: error.message || '恢复失败' }
+        return { error: error.message || tServer(event, 'server.setup.restoreFailed') }
     }
 })

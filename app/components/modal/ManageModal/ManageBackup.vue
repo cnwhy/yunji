@@ -2,6 +2,7 @@
 import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
 
 const { showToast } = useToast()
+const { t } = useI18n()
 
 const backupFileInput = ref<HTMLInputElement | null>(null)
 const showRestoreConfirm = ref(false)
@@ -17,9 +18,9 @@ async function handleBackup() {
   try {
     const timestamp = Date.now()
     window.open(`/api/backup?t=${timestamp}`, '_blank')
-    showToast('备份已开始下载')
+    showToast(t('manageBackup.backupStarted'))
   } catch (err: any) {
-    showToast(err.message || '备份失败', true)
+    showToast(err.message || t('manageBackup.backupFailed'), true)
   }
 }
 
@@ -28,9 +29,9 @@ async function handleJsonBackup() {
   try {
     const timestamp = Date.now()
     window.open(`/api/backup?t=${timestamp}&format=json`, '_blank')
-    showToast('JSON 备份已开始下载')
+    showToast(t('manageBackup.jsonBackupStarted'))
   } catch (err: any) {
-    showToast(err.message || '备份失败', true)
+    showToast(err.message || t('manageBackup.backupFailed'), true)
   }
 }
 
@@ -43,7 +44,7 @@ async function handleRestore(event: Event) {
 
   // 验证文件类型
   if (!/\.(db|json)$/i.test(file.name)) {
-    showToast('请选择 .db 或 .json 备份文件', true)
+    showToast(t('manageBackup.selectFileHint'), true)
     return
   }
 
@@ -71,11 +72,11 @@ async function confirmRestore() {
 
     if (!response.ok) {
       const error = await response.json()
-      throw new Error(error.message || '恢复失败')
+      throw new Error(error.message || t('manageBackup.restoreFailed'))
     }
 
     const result = await response.json()
-    showToast(result.message || '恢复成功')
+    showToast(result.message || t('manageBackup.restoreSuccess'))
 
     // 清空文件输入
     if (backupFileInput.value) {
@@ -87,7 +88,7 @@ async function confirmRestore() {
       window.location.reload()
     }, 1500)
   } catch (err: any) {
-    showToast(err.message || '恢复失败', true)
+    showToast(err.message || t('manageBackup.restoreFailed'), true)
   } finally {
     showRestoreConfirm.value = false
     pendingRestoreFile.value = null
@@ -101,17 +102,17 @@ async function confirmRestore() {
       <div class="card-header">
         <Icon icon="mdi:download-outline" :width="20" :height="20" />
         <div class="header-text">
-          <h4>备份数据</h4>
-          <p>下载当前数据库文件，用于备份或迁移数据</p>
+          <h4>{{ t('manageBackup.backupTitle') }}</h4>
+          <p>{{ t('manageBackup.backupDesc') }}</p>
         </div>
       </div>
       <button class="btn btn-primary backup-btn" @click="handleBackup">
         <Icon icon="mdi:download" :width="18" :height="18" />
-        <span>下载备份</span>
+        <span>{{ t('manageBackup.downloadBackup') }}</span>
       </button>
       <button class="btn backup-btn json-backup-btn" @click="handleJsonBackup">
         <Icon icon="mdi:code-json" :width="18" :height="18" />
-        <span>导出 JSON 备份（迁移用）</span>
+        <span>{{ t('manageBackup.exportJson') }}</span>
       </button>
     </div>
 
@@ -119,13 +120,13 @@ async function confirmRestore() {
       <div class="card-header">
         <Icon icon="mdi:upload-outline" :width="20" :height="20" />
         <div class="header-text">
-          <h4>恢复数据</h4>
-          <p>上传之前备份的数据库文件，将覆盖当前所有数据</p>
+          <h4>{{ t('manageBackup.restoreTitle') }}</h4>
+          <p>{{ t('manageBackup.restoreDesc') }}</p>
         </div>
       </div>
       <button class="btn restore-btn" @click="triggerFileSelect">
         <Icon icon="mdi:upload" :width="18" :height="18" />
-        <span>选择文件</span>
+        <span>{{ t('manageBackup.selectFile') }}</span>
       </button>
       <input
         ref="backupFileInput"
@@ -136,17 +137,17 @@ async function confirmRestore() {
       />
       <div class="warning-tip">
         <Icon icon="mdi:alert-outline" :width="16" :height="16" />
-        <span>警告：恢复操作将永久覆盖当前数据，请谨慎操作！</span>
+        <span>{{ t('manageBackup.warning') }}</span>
       </div>
     </div>
 
     <!-- 恢复确认对话框 -->
     <ConfirmDialog
       v-model="showRestoreConfirm"
-      title="恢复数据库"
-      message="恢复数据库将覆盖当前所有数据，确定继续吗？"
+      :title="t('manageBackup.confirmTitle')"
+      :message="t('manageBackup.confirmMessage')"
       type="warning"
-      confirm-text="恢复"
+      :confirm-text="t('manageBackup.restore')"
       @confirm="confirmRestore"
     />
   </div>

@@ -7,6 +7,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   click: []
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -19,10 +21,10 @@ const emit = defineEmits<{
       <Icon icon="mdi:plus" :width="24" :height="24" />
     </div>
     <div v-if="viewMode !== 'compact'" class="site-info">
-      <div class="site-name">添加站点</div>
-      <div class="site-url">点击添加到 {{ categoryName }}</div>
+      <div class="site-name">{{ t('addSiteCard.addSite') }}</div>
+      <div class="site-url">{{ t('addSiteCard.clickToAddTo', { name: categoryName }) }}</div>
     </div>
-    <div v-else class="site-name-compact">添加</div>
+    <div v-else class="site-name-compact">{{ t('addSiteCard.add') }}</div>
   </div>
 </template>
 

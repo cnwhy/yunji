@@ -2,6 +2,7 @@ import { defineEventHandler, readBody, deleteCookie } from 'h3'
 import { getUserByUsername } from '#server/db/repositories/users'
 import { verifyPassword } from '#server/utils/password'
 import { createSession } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   if (event.method !== 'POST') {
@@ -12,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const { username, password, keepLoggedIn } = body
 
   if (!username || !password) {
-    return { error: 'Username and password are required' }
+    return { error: tServer(event, 'server.auth.usernamePasswordRequired') }
   }
 
   // 查找用户
@@ -20,11 +21,11 @@ export default defineEventHandler(async (event) => {
 
   // 检查用户是否被禁用
   if (user && user.is_disabled === 1) {
-    return { error: '该空间已被禁用，请联系主空间' }
+    return { error: tServer(event, 'server.auth.spaceDisabled') }
   }
 
   if (!user || !verifyPassword(password, user.password_hash)) {
-    return { error: '空间ID或密码错误' }
+    return { error: tServer(event, 'server.auth.invalidCredentials') }
   }
 
   // 根据 keepLoggedIn 参数设置 session 过期时间

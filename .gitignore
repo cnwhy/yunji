@@ -33,3 +33,7 @@ scripts/verified.json
 # Qoder
 .qoder
 skills-lock.json
+
+# i18n 生成的文件
+app/i18n/*.json
+server/i18n/messages.json

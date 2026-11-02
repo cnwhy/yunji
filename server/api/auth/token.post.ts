@@ -3,6 +3,7 @@ import { getUserByUsername } from '#server/db/repositories/users'
 import { getUserSettings } from '#server/db/repositories/settings'
 import { verifyPassword } from '#server/utils/password'
 import { createSession } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 
 /**
  * 为浏览器扩展等非浏览器上下文签发会话：
@@ -18,18 +19,18 @@ export default defineEventHandler(async (event) => {
   const { username, password, keepLoggedIn } = body || {}
 
   if (!username || !password) {
-    throw createError({ statusCode: 400, message: '空间ID和密码不能为空' })
+    throw createError({ statusCode: 400, message: tServer(event, 'server.auth.usernamePasswordRequired') })
   }
 
   const user = await getUserByUsername(String(username).trim())
   if (!user) {
-    throw createError({ statusCode: 401, message: '空间ID或密码错误' })
+    throw createError({ statusCode: 401, message: tServer(event, 'server.auth.invalidCredentials') })
   }
   if (user.is_disabled === 1) {
-    throw createError({ statusCode: 403, message: '该空间已被禁用，请联系主空间' })
+    throw createError({ statusCode: 403, message: tServer(event, 'server.auth.spaceDisabled') })
   }
   if (!verifyPassword(password, user.password_hash)) {
-    throw createError({ statusCode: 401, message: '空间ID或密码错误' })
+    throw createError({ statusCode: 401, message: tServer(event, 'server.auth.invalidCredentials') })
   }
 
   const isDev = process.env.NODE_ENV === 'development'

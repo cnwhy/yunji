@@ -66,10 +66,11 @@ function getSharedSocket(path: string): SharedSocket {
       return
     }
     if (typeof response.requestId !== 'string') return
+    const { t } = useI18n()
     const error =
       response.ok === true
         ? undefined
-        : new Error(typeof response.error === 'string' && response.error ? response.error : '请求失败')
+        : new Error(typeof response.error === 'string' && response.error ? response.error : t('errors.requestFailed'))
     settleRequest(entry, response.requestId, error, response)
   })
 
@@ -79,9 +80,10 @@ function getSharedSocket(path: string): SharedSocket {
       entry.idleTimer = undefined
     }
     entry.queue = []
+    const { t } = useI18n()
     for (const request of entry.pending.values()) {
       window.clearTimeout(request.timer)
-      request.reject(new Error('WebSocket 连接已关闭'))
+      request.reject(new Error(t('errors.wsClosed')))
     }
     entry.pending.clear()
     // 仅当映射仍指向当前连接时才移除，避免误删重建后的新连接
@@ -100,7 +102,8 @@ function requestViaWebSocket<T>(path: string, payload: Record<string, unknown>):
 
     const timer = window.setTimeout(() => {
       entry.pending.delete(requestId)
-      reject(new Error('WebSocket 请求超时'))
+      const { t } = useI18n()
+      reject(new Error(t('errors.wsTimeout')))
       armIdleClose(entry)
     }, REQUEST_TIMEOUT_MS)
 
@@ -127,6 +130,7 @@ function requestViaWebSocket<T>(path: string, payload: Record<string, unknown>):
  */
 export const useIconAnalyzer = () => {
   const { iconifyApiUrl } = useIconifyApi()
+  const { t } = useI18n()
   const { analyzeIconInBrowser, convertIconToDataUrlInBrowser } = useBrowserIconFetcher()
   /**
    * 判断是否是 Iconify 图标名称格式
@@ -271,7 +275,7 @@ export const useIconAnalyzer = () => {
       const color = parts[2]
       
       if (!prefix || !name) {
-        throw new Error('无效的 Iconify 图标名称格式')
+        throw new Error(t('errors.invalidIconifyName'))
       }
       
       // 构建 Iconify API URL
@@ -290,7 +294,7 @@ export const useIconAnalyzer = () => {
       })
       
       if (!response.ok) {
-        throw new Error(`获取 Iconify 图标失败: ${response.status} ${response.statusText}`)
+        throw new Error(t('errors.fetchIconifyFailed', { status: response.status, statusText: response.statusText }))
       }
       
       // 获取 SVG 文本

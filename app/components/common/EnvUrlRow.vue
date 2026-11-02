@@ -20,6 +20,8 @@ const emit = defineEmits<{
   fetchIcon: [envId: string]
 }>()
 
+const { t } = useI18n()
+
 // 建议列表
 const suggestions = ref<Array<{ url: string }>>([])
 const showSuggestions = ref(false)
@@ -155,7 +157,7 @@ watch(() => {
 
     <PopoverRoot :open="showSuggestions">
       <PopoverTrigger as-child>
-        <input type="url" :placeholder="`输入 ${env.name} 环境链接`" :value="modelValue"
+        <input type="url" :placeholder="t('envUrlRow.inputPlaceholder', { name: env.name })" :value="modelValue"
           @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)" @focus="getFocus = true"
           @blur="getFocus = false" @keydown="handleKeydown" style="flex: 1;" autocomplete="off">
       </PopoverTrigger>
@@ -174,7 +176,7 @@ watch(() => {
     </PopoverRoot>
 
     <button type="button" class="btn btn-icon" @click="$emit('fetchIcon', env.id)" :disabled="isFetching"
-      :title="`从 ${env.name} 获取图标`" style="padding: 4px; min-width: 28px; height: 28px;">
+      :title="t('envUrlRow.fetchIcon', { name: env.name })" style="padding: 4px; min-width: 28px; height: 28px;">
       <Icon :icon="isFetching ? 'mdi:loading' : 'mdi:download'" :class="{ 'animate-spin': isFetching }" />
     </button>
   </div>

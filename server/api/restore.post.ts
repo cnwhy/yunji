@@ -10,6 +10,7 @@ import {
   cleanupTempFiles,
   parseBackupFile
 } from '#server/utils'
+import { tServer, localizeBackupError } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -21,7 +22,7 @@ export default defineEventHandler(async (event) => {
     const parsed = parseBackupFile(tempPath)
     if (!parsed.valid) {
       if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath)
-      throw createError({ statusCode: 400, message: parsed.error || '上传的备份文件无效' })
+      throw createError({ statusCode: 400, message: localizeBackupError(event, parsed.error) || tServer(event, 'server.setup.invalidBackup') })
     }
 
     const { backup } = parsed
@@ -40,13 +41,13 @@ export default defineEventHandler(async (event) => {
 
     return {
       success: true,
-      message: '恢复成功，请刷新页面'
+      message: tServer(event, 'server.setup.restoreSuccess')
     }
   } catch (error: any) {
     cleanupTempFiles()
     throw createError({
       statusCode: error.statusCode || 500,
-      message: `恢复失败: ${error.message}`
+      message: tServer(event, 'server.setup.restoreFailedDetail', { error: localizeBackupError(event, error.message) })
     })
   }
 })

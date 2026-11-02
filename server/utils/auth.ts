@@ -1,5 +1,6 @@
 import { createError } from 'h3'
 import type { AuthUser } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 
 /**
  * 从事件上下文中获取已认证的用户信息
@@ -10,7 +11,7 @@ export function requireAuth(event: any): AuthUser {
 
   if (!user) {
     // 理论上不应该到达这里，因为中间件已经拦截了未授权请求
-    throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: '未登录' })
+    throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: tServer(event, 'server.auth.notLoggedIn') })
   }
 
   return user
@@ -25,7 +26,7 @@ export function requireSessionUser(event: any): AuthUser {
   const isViewingAsPublic = !!event.context.isViewingAsPublic
 
   if (!sessionUser || isViewingAsPublic) {
-    throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: '未登录或正在浏览公开空间' })
+    throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: tServer(event, 'server.auth.notLoggedInOrPublic') })
   }
 
   return sessionUser
@@ -38,7 +39,7 @@ export function requireAdmin(event: any): AuthUser {
   const user = requireAuth(event)
   // 必须为已登录状态：匿名公开用户（isLoggedIn=false）即使 role 为 admin 也不授予管理权限
   if (!user.isLoggedIn || user.role !== 'admin') {
-    throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: '需要主空间权限' })
+    throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: tServer(event, 'server.auth.adminRequired') })
   }
   return user
 }

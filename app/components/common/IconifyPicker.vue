@@ -20,6 +20,7 @@ const { iconifyApiUrl } = useIconifyApi()
 // 获取主题
 const { theme } = useTheme()
 const { showToast } = useToast()
+const { t } = useI18n()
 
 // 根据主题计算默认图标颜色
 const defaultIconColor = computed(() => {
@@ -37,20 +38,20 @@ function getIconColor(iconName: string): string {
 }
 
 // 颜色选项
-const colorOptions = [
-  { value: '', name: '默认' },
-  { value: '#3B82F6', name: '蓝色' },
-  { value: '#EF4444', name: '红色' },
-  { value: '#10B981', name: '绿色' },
-  { value: '#F59E0B', name: '黄色' },
-  { value: '#8B5CF6', name: '紫色' },
-  { value: '#EC4899', name: '粉色' },
-  { value: '#06B6D4', name: '青色' },
-  { value: '#F97316', name: '橙色' },
-  { value: '#6B7280', name: '灰色' },
-  { value: '#000000', name: '黑色' },
-  { value: '#FFFFFF', name: '白色' },
-]
+const colorOptions = computed(() => [
+  { value: '', name: t('iconifyPicker.colorDefault') },
+  { value: '#3B82F6', name: t('iconifyPicker.colorBlue') },
+  { value: '#EF4444', name: t('iconifyPicker.colorRed') },
+  { value: '#10B981', name: t('iconifyPicker.colorGreen') },
+  { value: '#F59E0B', name: t('iconifyPicker.colorYellow') },
+  { value: '#8B5CF6', name: t('iconifyPicker.colorPurple') },
+  { value: '#EC4899', name: t('iconifyPicker.colorPink') },
+  { value: '#06B6D4', name: t('iconifyPicker.colorCyan') },
+  { value: '#F97316', name: t('iconifyPicker.colorOrange') },
+  { value: '#6B7280', name: t('iconifyPicker.colorGray') },
+  { value: '#000000', name: t('iconifyPicker.colorBlack') },
+  { value: '#FFFFFF', name: t('iconifyPicker.colorWhite') },
+])
 
 // 解析当前值
 const currentIconName = ref('')
@@ -167,7 +168,7 @@ async function performSearch(query: string, page: number = 1, append: boolean = 
     
     // 检查 HTTP 状态码
     if (!response.ok) {
-      throw new Error(`API 请求失败: ${response.status} ${response.statusText}`)
+      throw new Error(t('errors.iconifyApiFailed', { status: response.status, statusText: response.statusText }))
     }
     
     const data = await response.json()
@@ -205,7 +206,7 @@ async function performSearch(query: string, page: number = 1, append: boolean = 
     console.error('搜索图标失败:', error)
     
     // 显示错误提示
-    const errorMessage = error instanceof Error ? error.message : '搜索失败，请稍后重试'
+    const errorMessage = error instanceof Error ? error.message : t('iconifyPicker.searchFailed')
     showToast(errorMessage, true, 3000)
     
     if (!append) {
@@ -283,7 +284,7 @@ async function loadMore() {
   const nextPageNum = currentPage.value + 1
   const nextLimit = nextPageNum * pageSize
   if (nextLimit > 999) {
-    showToast('已达到最大搜索结果数量', false, 2000)
+    showToast(t('iconifyPicker.maxResults'), false, 2000)
     hasMoreResults.value = false
     return
   }
@@ -294,7 +295,7 @@ async function loadMore() {
   
   // 如果加载后没有更多结果，显示提示
   if (!hasMoreResults.value && searchResults.value.length > 0) {
-    showToast('已加载全部图标', false, 2000)
+    showToast(t('iconifyPicker.allLoaded'), false, 2000)
   }
 }
 
@@ -366,7 +367,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
             :width="20" 
             :height="20" 
             :style="{ color: (isOpen ? tempColor : currentColor) || undefined }" />
-      <span v-else>选择图标</span>
+      <span v-else>{{ t('iconifyPicker.selectIcon') }}</span>
     </button>
   </slot>
 
@@ -374,7 +375,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
   <Dialog 
     :model-value="isOpen" 
     @update:model-value="isOpen = $event"
-    title="选择 Iconify 图标"
+    :title="t('iconifyPicker.title')"
     :max-width="'600px'"
     :height="'600px'"
     :max-height="'90vh'"
@@ -398,7 +399,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
           <input 
             v-model="searchQuery"
             type="text"
-            placeholder="搜索图标 (至少2个字符)..."
+            :placeholder="t('iconifyPicker.searchPlaceholder')"
             class="picker-search"
             autofocus
           />
@@ -406,7 +407,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
             v-if="currentIconName"
             @click="clearSelection"
             class="btn-clear"
-            title="清除选择"
+            :title="t('iconifyPicker.clearSelection')"
           >
             ✕
           </button>
@@ -419,7 +420,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
             class="collection-select"
             @change="performSearch(searchQuery)"
           >
-            <option value="">全部</option>
+            <option value="">{{ t('iconifyPicker.all') }}</option>
             <option 
               v-for="col in collections" 
               :key="col.id" 
@@ -434,7 +435,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
       <!-- 搜索结果 -->
       <div class="icons-container" @scroll="handleScroll">
       <div v-if="searchQuery && searchResults.length === 0" class="empty-state">
-        未找到匹配的图标
+        {{ t('iconifyPicker.noMatch') }}
       </div>
       
       <div v-else-if="!searchQuery" class="popular-section">
@@ -449,12 +450,12 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
             <span class="collection-prefix">{{ prefix }}</span>
           </button>
         </div> -->
-        <div class="hint-text">输入关键词搜索图标，或点击上方集合快速浏览</div>
+        <div class="hint-text">{{ t('iconifyPicker.hint') }}</div>
       </div>
       
       <div v-else class="results-section">
         <div class="section-title">
-          搜索结果 ({{ searchResults.length }})
+          {{ t('iconifyPicker.results', { count: searchResults.length }) }}
         </div>
         <div class="icon-grid">
           <button
@@ -475,7 +476,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
         <!-- 加载更多提示 -->
         <div v-if="isLoadingMore" class="loading-more">
           <Icon icon="mdi:loading" :width="20" :height="20" class="animate-spin" />
-          <span>加载中...</span>
+          <span>{{ t('iconifyPicker.loadingMore') }}</span>
         </div>
       </div>
     </div>
@@ -483,8 +484,8 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
     <!-- 底部按钮 -->
     <template #footer>
       <div class="dialog-footer-buttons">
-        <button @click="cancelSelection" class="btn-cancel">取消</button>
-        <button @click="confirmSelection" class="btn-confirm">确定</button>
+        <button @click="cancelSelection" class="btn-cancel">{{ t('common.cancel') }}</button>
+        <button @click="confirmSelection" class="btn-confirm">{{ t('iconifyPicker.confirm') }}</button>
       </div>
     </template>
   </Dialog>

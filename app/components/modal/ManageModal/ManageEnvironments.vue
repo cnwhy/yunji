@@ -16,30 +16,31 @@ const emit = defineEmits<{
 
 const appStore = useAppStore()
 const { showToast } = useToast()
+const { t } = useI18n()
 
 // 预设颜色选项（鲜亮且对比明显的颜色）
-const colorOptions = [
-  { value: '#ef4444', name: '红色' },
-  { value: '#f59e0b', name: '琥珀色' },
-  { value: '#84cc16', name: '青柠绿' },
-  { value: '#06b6d4', name: '青色' },
-  { value: '#3b82f6', name: '蓝色' },
-  { value: '#8b5cf6', name: '紫色' },
-  { value: '#ec4899', name: '粉色' },
-  { value: '#f97316', name: '橙色' }
-]
+const colorOptions = computed(() => [
+  { value: '#ef4444', name: t('manageEnvironments.colorRed') },
+  { value: '#f59e0b', name: t('manageEnvironments.colorAmber') },
+  { value: '#84cc16', name: t('manageEnvironments.colorLime') },
+  { value: '#06b6d4', name: t('manageEnvironments.colorCyan') },
+  { value: '#3b82f6', name: t('manageEnvironments.colorBlue') },
+  { value: '#8b5cf6', name: t('manageEnvironments.colorPurple') },
+  { value: '#ec4899', name: t('manageEnvironments.colorPink') },
+  { value: '#f97316', name: t('manageEnvironments.colorOrange') }
+])
 
-const defColor: string = colorOptions[0]!.value
+const defColor: string = colorOptions.value[0]!.value
 
 // 计算下一个应该使用的颜色
 const getNextColor = () => {
   if (props.environments.length > 0) {
     const lastEnv = props.environments[props.environments.length - 1]
     if (lastEnv && lastEnv.color) {
-      const lastIndex = colorOptions.findIndex(c => c.value === lastEnv.color)
+      const lastIndex = colorOptions.value.findIndex(c => c.value === lastEnv.color)
       if (lastIndex !== -1) {
-        const nextIndex = (lastIndex + 1) % colorOptions.length
-        return colorOptions[nextIndex]?.value || defColor
+        const nextIndex = (lastIndex + 1) % colorOptions.value.length
+        return colorOptions.value[nextIndex]?.value || defColor
       }
     }
   }
@@ -59,9 +60,9 @@ async function onEnvDragEnd() {
     const dataService = new DataService()
     await dataService.batchUpdateSortOrder('environments', localEnvironments.value)
     await appStore.refreshData()
-    showToast('环境排序已更新')
+    showToast(t('manageEnvironments.sortUpdated'))
   } catch (err: any) {
-    showToast(err.message || '排序失败', true)
+    showToast(err.message || t('manageEnvironments.sortFailed'), true)
   }
 }
 
@@ -73,13 +74,13 @@ const editingColor = ref(defColor)
 function startRename(id: string, currentName: string, currentColor?: string) {
   editingId.value = id
   editingName.value = currentName
-  const foundColor = colorOptions.find(c => c.value === currentColor)
+  const foundColor = colorOptions.value.find(c => c.value === currentColor)
   editingColor.value = foundColor ? foundColor.value : defColor
 }
 
 async function saveRename(id: string) {
   if (!editingName.value.trim()) {
-    showToast('名称不能为空', true)
+    showToast(t('manageEnvironments.nameRequired'), true)
     return
   }
 
@@ -87,12 +88,12 @@ async function saveRename(id: string) {
     const dataService = new DataService()
     await dataService.updateEnvironment(id, editingName.value, editingColor.value)
     await appStore.refreshData()
-    showToast('已更新')
+    showToast(t('manageEnvironments.updated'))
     editingId.value = null
     editingName.value = ''
     editingColor.value = defColor
   } catch (err: any) {
-    showToast(err.message || '更新失败', true)
+    showToast(err.message || t('manageEnvironments.updateFailed'), true)
   }
 }
 
@@ -114,7 +115,7 @@ watch(() => props.environments, () => {
 
 async function handleAddItem() {
   if (!newItemName.value.trim()) {
-    showToast('请输入环境名称', true)
+    showToast(t('manageEnvironments.enterName'), true)
     return
   }
 
@@ -129,12 +130,12 @@ async function handleAddItem() {
     await dataService.createItem('env', newItemName.value, sortOrder, newItemColor.value)
     await appStore.refreshData()
 
-    showToast('已添加')
+    showToast(t('manageEnvironments.added'))
     newItemName.value = ''
     newItemColor.value = getNextColor()
     emit('saved')
   } catch (err: any) {
-    showToast(err.message || '添加失败', true)
+    showToast(err.message || t('manageEnvironments.addFailed'), true)
   }
 }
 
@@ -143,7 +144,7 @@ const deletingItem = ref<{ type: 'env'; id: string; name: string } | null>(null)
 const showDeleteConfirm = ref(false)
 
 const deleteConfirmMessage = computed(() => {
-  return deletingItem.value ? `确定要删除"${deletingItem.value.name}"吗？此操作不可恢复。` : ''
+  return deletingItem.value ? t('manageEnvironments.deleteConfirm', { name: deletingItem.value.name }) : ''
 })
 
 function handleDeleteItem(type: 'env', id: string, name: string) {
@@ -160,10 +161,10 @@ async function confirmDeleteItem() {
     const dataService = new DataService()
     await dataService.deleteItem(type, id)
     await appStore.refreshData()
-    showToast('已删除')
+    showToast(t('manageEnvironments.deleted'))
     emit('saved')
   } catch (err: any) {
-    showToast(err.message || '删除失败', true)
+    showToast(err.message || t('manageEnvironments.deleteFailed'), true)
   } finally {
     showDeleteConfirm.value = false
     deletingItem.value = null
@@ -201,8 +202,8 @@ async function confirmDeleteItem() {
               >
             </div>
             <div class="item-actions" style="opacity: 1;">
-              <button class="action-btn" @click="saveRename(env.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
-              <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+              <button class="action-btn" @click="saveRename(env.id)" :title="t('common.save')"><Icon icon="mdi:check" :width="16" :height="16" /></button>
+              <button class="action-btn" @click="cancelRename" :title="t('common.cancel')"><Icon icon="mdi:close" :width="16" :height="16" /></button>
             </div>
           </template>
           <template v-else>
@@ -211,8 +212,8 @@ async function confirmDeleteItem() {
               {{ env.name }}
             </div>
             <div class="item-actions">
-              <button class="action-btn" @click="startRename(env.id, env.name, env.color)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
-              <button class="action-btn del" @click="handleDeleteItem('env', env.id, env.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+              <button class="action-btn" @click="startRename(env.id, env.name, env.color)" :title="t('manageEnvironments.rename')"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
+              <button class="action-btn del" @click="handleDeleteItem('env', env.id, env.name)" :title="t('manageEnvironments.delete')"><Icon icon="mdi:close" :width="16" :height="16" /></button>
             </div>
           </template>
         </div>
@@ -224,7 +225,7 @@ async function confirmDeleteItem() {
       <div class="add-item-section">
         <div class="section-header">
           <Icon icon="mdi:plus-circle-outline" :width="18" :height="18" />
-          <span>添加新环境</span>
+          <span>{{ t('manageEnvironments.addTitle') }}</span>
         </div>
         <div class="add-item-form">
           <ColorPicker
@@ -234,18 +235,18 @@ async function confirmDeleteItem() {
           <input
             v-model="newItemName"
             type="text"
-            placeholder="输入环境名称"
+            :placeholder="t('manageEnvironments.namePlaceholder')"
             @keyup.enter="handleAddItem"
             class="item-input-field"
           >
           <button class="btn btn-primary add-btn" @click="handleAddItem">
             <Icon icon="mdi:plus" :width="18" :height="18" />
-            <span>添加</span>
+            <span>{{ t('common.add') }}</span>
           </button>
         </div>
         <div class="form-hint">
           <Icon icon="mdi:lightbulb-outline" :width="14" :height="14" />
-          <span>提示：拖动项目可以调整顺序</span>
+          <span>{{ t('manageEnvironments.dragHint') }}</span>
         </div>
       </div>
     </template>
@@ -253,10 +254,10 @@ async function confirmDeleteItem() {
     <!-- 删除确认对话框 -->
     <ConfirmDialog
       v-model="showDeleteConfirm"
-      title="删除确认"
+      :title="t('manageEnvironments.deleteTitle')"
       :message="deleteConfirmMessage"
       type="danger"
-      confirm-text="删除"
+      :confirm-text="t('common.delete')"
       @confirm="confirmDeleteItem"
     />
   </Layout>

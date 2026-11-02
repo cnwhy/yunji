@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { version as pkgVersion } from '../../package.json'
+import {
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal
+} from 'reka-ui'
 
 const { showToast } = useToast()
+const { t, locale, setLocale, languages, currentLanguage } = useI18n()
 
 // 获取真实版本号
 const appVersion = pkgVersion
@@ -53,23 +61,23 @@ function validateForm(): boolean {
   formErrors.confirmPassword = ''
 
   if (!form.username.trim()) {
-    formErrors.username = '请输入主空间ID'
+    formErrors.username = t('setup.errUsernameRequired')
     valid = false
   } else if (!/^[a-zA-Z0-9_\u4e00-\u9fa5]{2,20}$/.test(form.username.trim())) {
-    formErrors.username = '仅支持中文、英文、数字和下划线，长度2-20位'
+    formErrors.username = t('setup.errUsernameInvalid')
     valid = false
   }
 
   if (!form.password) {
-    formErrors.password = '请输入密码'
+    formErrors.password = t('setup.errPasswordRequired')
     valid = false
   } else if (form.password.length < 6) {
-    formErrors.password = '密码不能少于6位'
+    formErrors.password = t('setup.errPasswordMin')
     valid = false
   }
 
   if (form.password !== form.confirmPassword) {
-    formErrors.confirmPassword = '两次密码输入不一致'
+    formErrors.confirmPassword = t('setup.errPasswordsMismatch')
     valid = false
   }
 
@@ -82,7 +90,7 @@ async function handleSubmit() {
 
   step.value = 'installing'
   isSubmitting.value = true
-  statusMessage.value = '正在初始化系统...'
+  statusMessage.value = t('setup.statusInitializing')
 
   try {
     const res = await $fetch<{ success: boolean; message: string; error?: string }>('/api/setup/init', {
@@ -96,16 +104,16 @@ async function handleSubmit() {
     if (res.success) {
       step.value = 'done'
       isSubmitting.value = false
-      statusMessage.value = '初始化成功！正在跳转...'
+      statusMessage.value = t('setup.statusInitSuccess')
       // 延迟后跳转到首页
       setTimeout(() => {
         window.location.href = '/'
       }, 1500)
     } else {
-      throw new Error(res.error || '初始化失败')
+      throw new Error(res.error || t('setup.initFailed'))
     }
   } catch (err: any) {
-    errorMessage.value = err.message || '初始化失败，请重试'
+    errorMessage.value = err.message || t('setup.initFailedRetry')
     step.value = 'error'
     isSubmitting.value = false
   }
@@ -147,7 +155,7 @@ async function handleImport() {
 
   step.value = 'installing'
   isSubmitting.value = true
-  statusMessage.value = '正在导入数据...'
+  statusMessage.value = t('setup.statusImporting')
   importResult.value = null
 
   try {
@@ -174,17 +182,17 @@ async function handleImport() {
       }
       step.value = 'done'
       isSubmitting.value = false
-      statusMessage.value = res.message || '数据导入成功！'
+      statusMessage.value = res.message || t('setup.importSuccessMsg')
       
       setTimeout(() => {    
         window.location.href = '/'
       }, 1500)
 
     } else {
-      throw new Error(res.error || '导入失败')
+      throw new Error(res.error || t('setup.importFailed'))
     }
   } catch (err: any) {
-    errorMessage.value = err.message || '导入失败，请检查备份文件'
+    errorMessage.value = err.message || t('setup.importFailedCheck')
     step.value = 'error'
     isSubmitting.value = false
   }
@@ -197,7 +205,7 @@ function handleResetForm() {
 
 // 页面标题
 useHead({
-  title: '初始化 - 云笈导航管理器'
+  title: t('app.setupTitle')
 })
 
 // 密码强度指示
@@ -211,10 +219,10 @@ const passwordStrength = computed(() => {
   if (/\d/.test(pw)) score++
   if (/[^a-zA-Z0-9]/.test(pw)) score++
 
-  if (score <= 1) return { level: 1, text: '弱', color: '#ef4444' }
-  if (score <= 2) return { level: 2, text: '中等', color: '#f59e0b' }
-  if (score <= 3) return { level: 3, text: '强', color: '#10b981' }
-  return { level: 4, text: '非常强', color: '#10b981' }
+  if (score <= 1) return { level: 1, text: t('setup.strengthWeak'), color: '#ef4444' }
+  if (score <= 2) return { level: 2, text: t('setup.strengthMedium'), color: '#f59e0b' }
+  if (score <= 3) return { level: 3, text: t('setup.strengthStrong'), color: '#10b981' }
+  return { level: 4, text: t('setup.strengthVeryStrong'), color: '#10b981' }
 })
 </script>
 
@@ -222,13 +230,39 @@ const passwordStrength = computed(() => {
   <div class="setup-page">
     <!-- 主内容 -->
     <div class="setup-container">
+      <div class="setup-card-wrap">
+        <!-- 卡片右上角：语言选择 -->
+        <DropdownMenuRoot>
+          <DropdownMenuTrigger as-child>
+            <button class="lang-trigger" :title="t('lang.switch')">
+              <Icon icon="mdi:translate" :width="15" :height="15" />
+              <span>{{ currentLanguage?.label }}</span>
+              <Icon icon="mdi:chevron-down" :width="14" :height="14" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuContent class="lang-dropdown reka-dropdown-content" :side-offset="4" align="end" :collision-padding="8">
+              <DropdownMenuItem
+                v-for="lang in languages"
+                :key="lang.lang"
+                class="lang-dropdown-item"
+                :class="{ active: locale === lang.lang }"
+                @select="setLocale(lang.lang)"
+              >
+                <span>{{ lang.label }}</span>
+                <Icon v-if="locale === lang.lang" icon="mdi:check" :width="14" :height="14" />
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenuPortal>
+        </DropdownMenuRoot>
+
       <!-- 初始化表单 -->
       <div v-if="step === 'form'" class="setup-card">
         <div class="setup-logo">
-          <img src="/logo.svg" alt="云笈" />
+          <img src="/logo.svg" :alt="t('setup.logoAlt')" />
         </div>
-        <h2>欢迎使用云笈</h2>
-        <p class="setup-desc">首次使用请选择初始化方式</p>
+        <h2>{{ t('setup.welcome') }}</h2>
+        <p class="setup-desc">{{ t('setup.firstUse') }}</p>
 
         <!-- 模式切换 -->
         <div class="mode-switcher">
@@ -239,7 +273,7 @@ const passwordStrength = computed(() => {
             :disabled="isSubmitting"
           >
             <Icon icon="mdi:plus-circle-outline" :width="20" :height="20" />
-            创建新系统
+            {{ t('setup.createSystem') }}
           </button>
           <button
             class="mode-btn"
@@ -248,21 +282,21 @@ const passwordStrength = computed(() => {
             :disabled="isSubmitting"
           >
             <Icon icon="mdi:database-import-outline" :width="20" :height="20" />
-            导入备份
+            {{ t('setup.importBackup') }}
           </button>
         </div>
 
         <!-- 创建新系统 -->
         <form v-if="setupMode === 'create'" @submit.prevent="handleSubmit" class="setup-form">
           <div class="form-group">
-            <label for="username">主空间ID</label>
+            <label for="username">{{ t('setup.usernameLabel') }}</label>
             <div class="input-wrapper" :class="{ 'input-error': formErrors.username }">
               <Icon icon="mdi:account" :width="18" :height="18" class="input-icon" />
               <input
                 id="username"
                 v-model="form.username"
                 type="text"
-                placeholder="输入主空间ID"
+                :placeholder="t('setup.usernamePlaceholder')"
                 autocomplete="username"
                 :disabled="isSubmitting"
               />
@@ -271,14 +305,14 @@ const passwordStrength = computed(() => {
           </div>
 
           <div class="form-group">
-            <label for="password">登录密码</label>
+            <label for="password">{{ t('setup.passwordLabel') }}</label>
             <div class="input-wrapper" :class="{ 'input-error': formErrors.password }">
               <Icon icon="mdi:lock" :width="18" :height="18" class="input-icon" />
               <input
                 id="password"
                 v-model="form.password"
                 :type="passwordVisible ? 'text' : 'password'"
-                placeholder="输入登录密码（至少6位）"
+                :placeholder="t('setup.passwordPlaceholder')"
                 autocomplete="new-password"
                 :disabled="isSubmitting"
               />
@@ -305,14 +339,14 @@ const passwordStrength = computed(() => {
           </div>
 
           <div class="form-group">
-            <label for="confirmPassword">确认密码</label>
+            <label for="confirmPassword">{{ t('setup.confirmPasswordLabel') }}</label>
             <div class="input-wrapper" :class="{ 'input-error': formErrors.confirmPassword }">
               <Icon icon="mdi:lock-check" :width="18" :height="18" class="input-icon" />
               <input
                 id="confirmPassword"
                 v-model="form.confirmPassword"
                 :type="confirmPasswordVisible ? 'text' : 'password'"
-                placeholder="再次输入密码"
+                :placeholder="t('setup.confirmPasswordPlaceholder')"
                 autocomplete="new-password"
                 :disabled="isSubmitting"
               />
@@ -325,13 +359,13 @@ const passwordStrength = computed(() => {
 
           <button type="submit" class="submit-btn" :disabled="isSubmitting">
             <Icon v-if="isSubmitting" icon="mdi:loading" :width="20" :height="20" class="animate-spin" />
-            <template v-else>开始初始化</template>
+            <template v-else>{{ t('setup.startInit') }}</template>
           </button>
         </form>
 
         <!-- 导入备份 -->
         <div v-else class="import-section">
-          <p class="import-desc">上传之前备份的文件（.db 数据库或 .json 备份），系统将恢复所有数据</p>
+          <p class="import-desc">{{ t('setup.importDesc') }}</p>
 
           <div
             class="upload-zone"
@@ -343,8 +377,8 @@ const passwordStrength = computed(() => {
           >
             <template v-if="!importFile">
               <Icon icon="mdi:cloud-upload-outline" :width="48" :height="48" class="upload-icon" />
-              <p class="upload-text">拖拽文件到此处，或点击选择文件</p>
-              <p class="upload-hint">支持 .db、.json 格式的备份文件</p>
+              <p class="upload-text">{{ t('setup.dragDrop') }}</p>
+              <p class="upload-hint">{{ t('setup.importFileHint') }}</p>
             </template>
             <template v-else>
               <Icon icon="mdi:file-database-outline" :width="40" :height="40" class="file-icon" />
@@ -374,7 +408,7 @@ const passwordStrength = computed(() => {
             <Icon v-if="isSubmitting" icon="mdi:loading" :width="20" :height="20" class="animate-spin" />
             <template v-else>
               <Icon icon="mdi:restore" :width="20" :height="20" />
-              开始导入
+              {{ t('setup.startImport') }}
             </template>
           </button>
         </div>
@@ -385,9 +419,9 @@ const passwordStrength = computed(() => {
         <div class="checking-animation">
           <div class="spinner"></div>
         </div>
-        <h2>正在{{ importFile ? '导入' : '初始化' }}系统</h2>
+        <h2>{{ importFile ? t('setup.installingImport') : t('setup.installingInit') }}</h2>
         <p class="setup-desc">{{ statusMessage }}</p>
-        <p class="setup-hint">{{ importFile ? '正在验证和恢复备份数据...' : '正在创建数据库表结构和初始数据...' }}</p>
+        <p class="setup-hint">{{ importFile ? t('setup.installingHintImport') : t('setup.installingHintInit') }}</p>
       </div>
 
       <!-- 完成 -->
@@ -395,21 +429,21 @@ const passwordStrength = computed(() => {
         <div class="success-icon">
           <Icon icon="mdi:check-circle" :width="64" :height="64" />
         </div>
-        <h2>{{ importResult ? '导入成功！' : '初始化完成！' }}</h2>
+        <h2>{{ importResult ? t('setup.doneImport') : t('setup.doneInit') }}</h2>
         <p class="setup-desc">{{ statusMessage }}</p>
         <div v-if="importResult" class="import-done-info">
           <div class="info-row">
             <Icon icon="mdi:account-group" :width="18" :height="18" />
-            <span>共导入 {{ importResult.userCount }} 个空间</span>
+            <span>{{ t('setup.importedSpaces', { count: importResult.userCount }) }}</span>
           </div>
           <div v-if="importResult.username" class="info-row">
             <Icon icon="mdi:account-star" :width="18" :height="18" />
-            <span>主空间：{{ importResult.username }}</span>
+            <span>{{ t('setup.adminSpace', { name: importResult.username }) }}</span>
           </div>
         </div>
         <div class="redirect-hint">
           <div class="spinner-sm"></div>
-          <span>正在跳转至首页...</span>
+          <span>{{ t('setup.redirecting') }}</span>
         </div>
       </div>
 
@@ -418,17 +452,18 @@ const passwordStrength = computed(() => {
         <div class="error-icon">
           <Icon icon="mdi:alert-circle" :width="64" :height="64" />
         </div>
-        <h2>初始化失败</h2>
+        <h2>{{ t('setup.errorTitle') }}</h2>
         <p class="setup-desc error-msg">{{ errorMessage }}</p>
         <div class="setup-actions">
-          <button class="btn btn-secondary" @click="handleResetForm">返回重试</button>
+          <button class="btn btn-secondary" @click="handleResetForm">{{ t('setup.backRetry') }}</button>
         </div>
+      </div>
       </div>
     </div>
 
     <!-- 页脚提示 -->
     <div class="setup-footer">
-      <p>云笈导航管理器 v{{ appVersion }}</p>
+      <p>{{ t('setup.footerVersion', { version: appVersion }) }}</p>
     </div>
   </div>
 </template>
@@ -462,6 +497,37 @@ const passwordStrength = computed(() => {
   text-align: center;
   box-shadow: var(--shadow);
   animation: fadeInUp 0.4s ease;
+}
+
+/* 卡片容器：承载右上角语言下拉 */
+.setup-card-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.lang-trigger {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-light);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
 }
 
 @keyframes fadeInUp {
@@ -745,6 +811,10 @@ const passwordStrength = computed(() => {
   color: var(--text-light);
   font-size: 0.8rem;
   border-top: 1px solid var(--border);
+
+  p {
+    margin: 0;
+  }
 }
 
 /* 模式切换 */
@@ -915,5 +985,64 @@ const passwordStrength = computed(() => {
 
 .info-row + .info-row {
   margin-top: 6px;
+}
+</style>
+
+<style>
+/* Reka UI DropdownMenu 内容渲染到 body，需要全局样式 */
+.lang-dropdown.reka-dropdown-content {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  padding: 4px;
+  z-index: 9999;
+  min-width: 140px;
+  animation: langDropdownFade 0.15s ease;
+}
+
+.lang-dropdown.reka-dropdown-content:focus {
+  outline: none;
+}
+
+@keyframes langDropdownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lang-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9rem;
+  cursor: pointer;
+  border-radius: 6px;
+  text-align: left;
+  transition: all 0.2s;
+  outline: none;
+
+  &:hover,
+  &[data-highlighted] {
+    background: var(--hover-bg);
+    color: var(--primary);
+  }
+
+  &.active {
+    background: rgba(59, 130, 246, 0.1);
+    color: var(--primary);
+    font-weight: 500;
+  }
 }
 </style>

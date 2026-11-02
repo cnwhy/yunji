@@ -6,6 +6,7 @@ import {
 } from '#server/db/repositories/users'
 import { hashPassword } from '#server/utils/password'
 import { requireAdmin, clearPublicUserCache } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -18,7 +19,7 @@ export default defineEventHandler(async (event) => {
     if (!username || !password) {
       throw createError({
         statusCode: 400,
-        message: '空间ID和密码不能为空'
+        message: tServer(event, 'server.auth.usernamePasswordRequired')
       })
     }
 
@@ -26,7 +27,7 @@ export default defineEventHandler(async (event) => {
     if (await usernameExists(username)) {
       throw createError({
         statusCode: 409,
-        message: '空间ID已存在'
+        message: tServer(event, 'server.users.spaceIdExists')
       })
     }
 
@@ -70,7 +71,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `创建空间失败: ${error.message}`
+      message: tServer(event, 'server.users.createFailed', { error: error.message })
     })
   }
 })

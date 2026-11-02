@@ -29,6 +29,7 @@ const emit = defineEmits<{
 
 const appStore = useAppStore()
 const { showToast } = useToast()
+const { t } = useI18n()
 const { analyzeIcon, convertIconToDataUrl, isIconifyIcon } = useIconAnalyzer()
 
 // 加载状态
@@ -150,7 +151,7 @@ const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 
 // 模态框标题
 const modalTitle = computed(() => {
-  return props.siteId ? '编辑网站' : '添加网站'
+  return props.siteId ? t('siteModal.editTitle') : t('siteModal.addTitle')
 })
 
 // 监听模态框打开，初始化表单
@@ -226,7 +227,7 @@ function cancelAddCategory() {
 async function handleCreateCategory() {
   const name = newCategoryName.value.trim()
   if (!name) {
-    showToast('请输入分类名称', true)
+    showToast(t('siteModal.enterCategoryName'), true)
     return
   }
   if (isCreatingCategory.value) return
@@ -235,7 +236,7 @@ async function handleCreateCategory() {
   const existing = props.categories.find(cat => cat.name.trim() === name)
   if (existing) {
     finishAddCategory(existing.id)
-    showToast(`已选择「${existing.name}」`)
+    showToast(t('siteModal.categorySelected', { name: existing.name }))
     return
   }
 
@@ -250,9 +251,9 @@ async function handleCreateCategory() {
     await appStore.refreshData()
     finishAddCategory(id)
 
-    showToast(`已添加分类「${name}」`)
+    showToast(t('siteModal.categoryAdded', { name }))
   } catch (err: any) {
-    showToast(err.message || '添加分类失败', true)
+    showToast(err.message || t('siteModal.addCategoryFailed'), true)
   } finally {
     isCreatingCategory.value = false
   }
@@ -261,7 +262,7 @@ async function handleCreateCategory() {
 // 保存网站
 async function handleSave() {
   if (!form.value.name.trim()) {
-    showToast('请输入网站名称', true)
+    showToast(t('siteModal.enterSiteName'), true)
     return
   }
 
@@ -290,11 +291,11 @@ async function handleSave() {
     // 刷新数据
     await appStore.refreshData()
     
-    showToast(props.siteId ? '已更新' : '已添加')
+    showToast(props.siteId ? t('siteModal.updated') : t('siteModal.added'))
     emit('saved')
     handleClose()
   } catch (err: any) {
-    showToast(err.message || '保存失败', true)
+    showToast(err.message || t('siteModal.saveFailed'), true)
   }
 }
 
@@ -313,7 +314,7 @@ async function handleAutoFetchIcon() {
     .map(([envId, url]) => ({ envId, url: url.trim() }))
   
   if (urls.length === 0) {
-    showToast('请先填写至少一个环境链接', true)
+    showToast(t('siteModal.fillAtLeastOneUrl'), true)
     return
   }
   
@@ -329,9 +330,9 @@ async function handleAutoFetchIcon() {
       
       if (iconUrl) {
         form.value.icon = iconUrl
-        showToast(`图标已获取`)
+        showToast(t('siteModal.iconFetched'))
       } else {
-        showToast('未能找到图标，请手动输入', true)
+        showToast(t('siteModal.iconNotFoundManual'), true)
       }
       return
     }
@@ -364,18 +365,18 @@ async function handleAutoFetchIcon() {
       const winner = await Promise.any(racePromises)
       if (winner.icon) {
         form.value.icon = winner.icon
-        showToast(`图标已获取`)
+        showToast(t('siteModal.iconFetched'))
         console.log(`[Icon Fetch] 🏆 获胜者: ${winner.envId}`)
       } else {
-        showToast('未能找到图标，请手动输入', true)
+        showToast(t('siteModal.iconNotFoundManual'), true)
       }
     } catch (error) {
       // 所有请求都失败了
       console.warn('[Icon Fetch] 所有 URL 都未能获取图标')
-      showToast('未能找到图标，请手动输入', true)
+      showToast(t('siteModal.iconNotFoundManual'), true)
     }
   } catch (error: any) {
-    showToast(error.message || '获取图标失败', true)
+    showToast(error.message || t('siteModal.fetchIconFailed'), true)
   } finally {
     isAnalyzingIcon.value = false
   }
@@ -388,7 +389,7 @@ async function handleFetchEnvIcon(envId: string) {
   const url = form.value.urls[envId]
   
   if (!url || !url.trim()) {
-    showToast('请先填写该环境的链接', true)
+    showToast(t('siteModal.fillEnvUrl'), true)
     return
   }
   
@@ -399,12 +400,12 @@ async function handleFetchEnvIcon(envId: string) {
     
     if (iconUrl) {
       form.value.icon = iconUrl
-      showToast('图标已获取')
+      showToast(t('siteModal.iconFetched'))
     } else {
-      showToast('未能找到图标', true)
+      showToast(t('siteModal.iconNotFound'), true)
     }
   } catch (error: any) {
-    showToast(error.message || '获取图标失败', true)
+    showToast(error.message || t('siteModal.fetchIconFailed'), true)
   } finally {
     fetchingEnvIcons.value[envId] = false
   }
@@ -415,30 +416,30 @@ async function handleConvertToDataUrl() {
   const currentIcon = form.value.icon
   
   if (!currentIcon || !currentIcon.trim()) {
-    showToast('请先获取或输入图标 URL', true)
+    showToast(t('siteModal.iconUrlRequired'), true)
     return
   }
   
   // 如果已经是 data URL，提示用户
   if (currentIcon.startsWith('data:')) {
-    showToast('图标已经是 Data URL 格式', true)
+    showToast(t('siteModal.alreadyDataUrl'), true)
     return
   }
   
   isConvertingIcon.value = true
   
   try {
-    showToast('正在转换...')
+    showToast(t('siteModal.converting'))
     const dataUrl = await convertIconToDataUrl(currentIcon.trim())
     
     if (dataUrl) {
       form.value.icon = dataUrl
-      showToast('转换成功')
+      showToast(t('siteModal.convertSuccess'))
     } else {
-      showToast('转换失败', true)
+      showToast(t('siteModal.convertFailed'), true)
     }
   } catch (error: any) {
-    showToast(error.message || '转换失败', true)
+    showToast(error.message || t('siteModal.convertFailed'), true)
   } finally {
     isConvertingIcon.value = false
   }
@@ -456,24 +457,24 @@ async function handleConvertToDataUrl() {
           <!-- 网站名称和分类（一行） -->
           <div class="form-row-inline">
             <div class="form-field" style="flex: 2;">
-              <label for="siteName">网站名称 *</label>
+              <label for="siteName">{{ t('siteModal.nameLabel') }}</label>
               <input 
                 id="siteName"
                 v-model="form.name" 
                 type="text" 
-                placeholder="输入网站名称"
+                :placeholder="t('siteModal.namePlaceholder')"
                 required
                 autofocus
               >
             </div>
             <div class="form-field" style="flex: 1;">
-              <label for="siteCategory">分类</label>
+              <label for="siteCategory">{{ t('siteModal.categoryLabel') }}</label>
               <select 
                 v-if="!showAddCategory"
                 id="siteCategory"
                 v-model="categoryModel"
               >
-                <option value="">选择分类</option>
+                <option value="">{{ t('siteModal.selectCategory') }}</option>
                 <option 
                   v-for="cat in categories" 
                   :key="cat.id" 
@@ -481,21 +482,21 @@ async function handleConvertToDataUrl() {
                 >
                   {{ cat.name }}
                 </option>
-                <option :value="CATEGORY_CREATE_VALUE" class="category-create-option">＋ 创建新分类</option>
+                <option :value="CATEGORY_CREATE_VALUE" class="category-create-option">{{ t('siteModal.createCategory') }}</option>
               </select>
               <div v-else class="category-create-row">
                 <input
                   ref="newCategoryInput"
                   v-model="newCategoryName"
                   type="text"
-                  placeholder="新分类名称"
+                  :placeholder="t('siteModal.newCategoryPlaceholder')"
                   @keydown.enter.prevent="handleCreateCategory"
                   @keydown.esc.stop.prevent="cancelAddCategory"
                 >
                 <button
                   type="button"
                   class="category-action-btn confirm"
-                  title="确定"
+                  :title="t('common.confirm')"
                   :disabled="isCreatingCategory"
                   @click="handleCreateCategory"
                 >
@@ -509,7 +510,7 @@ async function handleConvertToDataUrl() {
                 <button
                   type="button"
                   class="category-action-btn"
-                  title="取消"
+                  :title="t('common.cancel')"
                   @click="cancelAddCategory"
                 >
                   <Icon icon="mdi:close" :width="16" :height="16" />
@@ -520,19 +521,19 @@ async function handleConvertToDataUrl() {
 
           <!-- 备注 -->
           <div class="form-row">
-            <label for="siteRemark">备注</label>
+            <label for="siteRemark">{{ t('siteModal.remarkLabel') }}</label>
             <input 
               id="siteRemark"
               v-model="form.remark" 
               type="text" 
-              placeholder="输入备注信息（可选）"
+              :placeholder="t('siteModal.remarkPlaceholder')"
             >
           </div>
 
           <!-- 环境 URL -->
           <div class="form-row">
             <label>
-              环境链接
+              {{ t('siteModal.envLinksLabel') }}
               <!-- <span v-if="!props.siteId" style="font-size: 0.85em; color: var(--text-light); font-weight: normal; margin-left: 8px;">
                 （填写一个后，切换到其他环境查看建议）
               </span>
@@ -558,20 +559,20 @@ async function handleConvertToDataUrl() {
 
           <!-- 站点图标 -->
           <div class="form-row">
-            <label for="siteIcon">站点图标</label>
+            <label for="siteIcon">{{ t('siteModal.iconLabel') }}</label>
             <div style="display: flex; gap: 8px; align-items: center;">
               <input 
                 id="siteIcon"
                 v-model="form.icon" 
                 type="text" 
-                placeholder="留空则自动获取，或使用 Iconify 图标"
+                :placeholder="t('siteModal.iconPlaceholder')"
                 style="flex: 1;"
               >
               
               <!-- 图标预览 -->
               <IconifyPicker v-model="form.icon">
                 <template #trigger="{ openModal }">
-                  <div class="icon-preview-wrapper" @click="openModal" style="cursor: pointer;" title="点击选择 Iconify 图标">
+                  <div class="icon-preview-wrapper" @click="openModal" style="cursor: pointer;" :title="t('siteModal.clickChooseIconify')">
                     <!-- Iconify 图标预览 -->
                     <div 
                       v-if="previewIconType === 'iconify'"
@@ -598,7 +599,7 @@ async function handleConvertToDataUrl() {
                       v-else
                       :src="iconPreview || defaultIcon" 
                       class="icon-preview"
-                      alt="图标预览"
+                      :alt="t('siteModal.iconAlt')"
                     >
                   </div>
                 </template>
@@ -609,17 +610,17 @@ async function handleConvertToDataUrl() {
                 class="btn"
                 @click="handleAutoFetchIcon"
                 :disabled="isAnalyzingIcon"
-                title="自动获取图标"
+                :title="t('siteModal.autoFetchTitle')"
                 style="white-space: nowrap; padding: 6px 5px; font-size: 0.9em; min-width: 80px; background: var(--bg-input); color: var(--text); border: 1px solid var(--border); justify-content: center;"
               >
-                {{ isAnalyzingIcon ? '分析中...' : '自动获取' }}
+                {{ isAnalyzingIcon ? t('siteModal.analyzing') : t('siteModal.autoFetch') }}
               </button>
               <button
                 type="button"
                 class="btn btn-icon"
                 @click="handleConvertToDataUrl"
                 :disabled="isConvertingIcon"
-                title="将图标转换为 Data URL（支持 Iconify 和普通图片）"
+                :title="t('siteModal.convertToDataUrlTitle')"
                 style="padding: 4px; min-width: 28px; height: 28px;"
               >
                 <Icon 
@@ -631,7 +632,7 @@ async function handleConvertToDataUrl() {
               </button>
             </div>
             <div class="form-hint">
-              💡 提示：点击预览图标可选择 Iconify 图标，格式为 图标名:颜色
+              {{ t('siteModal.iconHint') }}
             </div>
           </div>
       </form>
@@ -644,14 +645,14 @@ async function handleConvertToDataUrl() {
             @click="handleClose"
             style="background: var(--bg-input); color: var(--text);"
           >
-            取消
+            {{ t('common.cancel') }}
           </button>
           <button 
             type="submit" 
             class="btn btn-primary"
             @click="handleSave"
           >
-            保存
+            {{ t('common.save') }}
           </button>
         </div>
       </template>

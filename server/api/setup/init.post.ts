@@ -10,6 +10,7 @@ import { countEnvironments, createEnvironment } from '#server/db/repositories/en
 import { countCategories, createCategory } from '#server/db/repositories/categories'
 import { createSession, clearPublicUserCache } from '#server/utils'
 import { hashPassword } from '#server/utils/password'
+import { tServer } from '#server/utils/i18n'
 import crypto from 'crypto'
 
 export default defineEventHandler(async (event) => {
@@ -22,18 +23,18 @@ export default defineEventHandler(async (event) => {
 
   // 参数验证
   if (!username || !username.trim()) {
-    return { error: '主空间ID不能为空' }
+    return { error: tServer(event, 'server.setup.usernameRequired') }
   }
   if (!password || password.length < 6) {
-    return { error: '密码长度不能少于6位' }
+    return { error: tServer(event, 'server.setup.passwordMin') }
   }
   if (!/^[a-zA-Z0-9_\u4e00-\u9fa5]{2,20}$/.test(username.trim())) {
-    return { error: '空间ID仅支持中文、英文、数字和下划线，长度2-20位' }
+    return { error: tServer(event, 'server.setup.usernameInvalid') }
   }
 
   // 检查是否已初始化（防止重复初始化）
   if ((await countUsers()) > 0) {
-    return { error: '系统已初始化，不能重复操作' }
+    return { error: tServer(event, 'server.setup.alreadyInitialized') }
   }
 
   try {
@@ -60,8 +61,8 @@ export default defineEventHandler(async (event) => {
 
       if (existingEnvCount === 0) {
         const environments = [
-          { id: crypto.randomUUID(), name: '内网', color: '#10b981', sort_order: 100 },
-          { id: crypto.randomUUID(), name: '外网', color: '#f59e0b', sort_order: 200 }
+          { id: crypto.randomUUID(), name: tServer(event, 'server.setup.envIntranet'), color: '#10b981', sort_order: 100 },
+          { id: crypto.randomUUID(), name: tServer(event, 'server.setup.envExternal'), color: '#f59e0b', sort_order: 200 }
         ]
         for (const env of environments) {
           await createEnvironment({ ...env, user_id: adminId }, tx)
@@ -70,9 +71,9 @@ export default defineEventHandler(async (event) => {
 
       if (existingCatCount === 0) {
         const categories = [
-          { id: crypto.randomUUID(), name: '常用工具', sort_order: 100 },
-          { id: crypto.randomUUID(), name: '开发资源', sort_order: 200 },
-          { id: crypto.randomUUID(), name: '文档资料', sort_order: 300 }
+          { id: crypto.randomUUID(), name: tServer(event, 'server.setup.catTools'), sort_order: 100 },
+          { id: crypto.randomUUID(), name: tServer(event, 'server.setup.catDevResources'), sort_order: 200 },
+          { id: crypto.randomUUID(), name: tServer(event, 'server.setup.catDocs'), sort_order: 300 }
         ]
         for (const cat of categories) {
           await createCategory({ ...cat, user_id: adminId }, tx)
@@ -100,7 +101,7 @@ export default defineEventHandler(async (event) => {
 
     return {
       success: true,
-      message: '初始化成功',
+      message: tServer(event, 'server.setup.initSuccess'),
       user: admin ? {
         id: admin.id,
         username: admin.username,
@@ -109,6 +110,6 @@ export default defineEventHandler(async (event) => {
     }
   } catch (error: any) {
     console.error('[Setup] 初始化失败:', error)
-    return { error: '初始化失败: ' + (error.message || '未知错误') }
+    return { error: tServer(event, 'server.setup.initFailed', { error: error.message || tServer(event, 'server.setup.unknownError') }) }
   }
 })

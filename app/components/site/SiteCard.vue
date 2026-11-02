@@ -9,6 +9,7 @@ import { useTheme } from '~/composables/useTheme'
 const siteRef = ref<HTMLDivElement | null>(null)
 const { showToast } = useToast()
 const { theme } = useTheme();
+const { t } = useI18n()
 
 // 卡片进入视口后才加载图标、发起延迟检测
 const { isVisible: cardVisible, hasBeenVisible } = useInViewport(siteRef, { rootMargin: '200px' })
@@ -189,7 +190,7 @@ const copyUrl = async () => {
 
   try {
     await navigator.clipboard.writeText(currentUrl.value)
-    showToast('链接已复制')
+    showToast(t('siteCard.linkCopied'))
   } catch {
     // 降级方案：使用传统方法
     fallbackCopyToClipboard(currentUrl.value)
@@ -207,9 +208,9 @@ const fallbackCopyToClipboard = (text: string) => {
 
   try {
     document.execCommand('copy')
-    showToast('链接已复制')
+    showToast(t('siteCard.linkCopied'))
   } catch {
-    showToast('复制失败', true)
+    showToast(t('siteCard.copyFailed'), true)
   } finally {
     document.body.removeChild(textArea)
   }
@@ -230,7 +231,7 @@ const copyEnvUrl = async (envId: string) => {
 
   try {
     await navigator.clipboard.writeText(url)
-    showToast('链接已复制')
+    showToast(t('siteCard.linkCopied'))
   } catch {
     fallbackCopyToClipboard(url)
   }
@@ -245,19 +246,19 @@ const showMenu = (e:MouseEvent) => {
     items: [
     // 打开和复制链接相关
     {
-      label: '打开',
+      label: t('siteCard.open'),
       icon: () => h(Icon, { icon: 'mdi:open-in-new' }),
       onClick: () => handleClick(e as any),
       disabled: !currentUrl.value
     },
     {
-      label: '复制 URL',
+      label: t('siteCard.copyUrl'),
       icon: () => h(Icon, { icon: 'mdi:content-copy' }),
       onClick: () => copyUrl(),
       disabled: !currentUrl.value
     },
     {
-      label: '检测延迟',
+      label: t('siteCard.checkLatency'),
       icon: () => h(Icon, { icon: 'mdi:speedometer' }),
       onClick: () => checkPing(),
       disabled: !latencyEnabled.value || !currentUrl.value
@@ -268,7 +269,7 @@ const showMenu = (e:MouseEvent) => {
         divided: 'self' as const
       },
       {
-        label: '其他环境',
+        label: t('siteCard.otherEnvironments'),
         icon: () => h(Icon, { icon: 'mdi:swap-horizontal' }),
         disabled: !props.environments!.some(env => env.id !== props.currentEnvId && !!getUrlForEnv(env.id)),
         children: [
@@ -285,17 +286,17 @@ const showMenu = (e:MouseEvent) => {
                   h('span', { class: 'env-name' }, env.name),
                   h('span', {
                     class: hasUrl ? 'env-url' : 'env-url-empty'
-                  }, hasUrl ? getUrlForEnv(env.id) : '未配置')
+                  }, hasUrl ? getUrlForEnv(env.id) : t('siteCard.notConfigured'))
                 ]),
                 children: [
                   {
-                    label: '打开',
+                    label: t('siteCard.open'),
                     icon: () => h(Icon, { icon: 'mdi:open-in-new' }),
                     onClick: () => openEnvUrl(env.id),
                     disabled: !hasUrl
                   },
                   {
-                    label: '复制 URL',
+                    label: t('siteCard.copyUrl'),
                     icon: () => h(Icon, { icon: 'mdi:content-copy' }),
                     onClick: () => copyEnvUrl(env.id),
                     disabled: !hasUrl
@@ -312,17 +313,17 @@ const showMenu = (e:MouseEvent) => {
       divided: 'self'
     },
     {
-      label: '编辑',
+      label: t('siteCard.edit'),
       icon: () => h(Icon, { icon: 'mdi:pencil' }),
       onClick: () => emit('edit', props.site.id)
     },
     {
-      label: '克隆',
+      label: t('siteCard.clone'),
       icon: () => h(Icon, { icon: 'mdi:content-duplicate' }),
       onClick: () => emit('clone', props.site)
     },
     {
-      label: '删除',
+      label: t('siteCard.delete'),
       icon: () => h(Icon, { icon: 'mdi:close' }),
       customClass: 'menu-item-danger',
       onClick: () => emit('delete', props.site.id)
@@ -332,7 +333,7 @@ const showMenu = (e:MouseEvent) => {
       divided: 'self'
     },
     {
-      label: '移动到分类',
+      label: t('siteCard.moveToCategory'),
       icon: () => h(Icon, { icon: 'mdi:folder-move' }),
       children: [
         ...(props.categories || [])
@@ -344,7 +345,7 @@ const showMenu = (e:MouseEvent) => {
           })),
         ...(props.site.category_id !== null ? [{
           icon: () => h(Icon, { icon: 'mdi:folder-outline' }),
-          label: '未分类',
+          label: t('common.uncategorized'),
           onClick: () => emit('moveToCategory', props.site.id, null)
         }] : [])
       ]
@@ -352,7 +353,7 @@ const showMenu = (e:MouseEvent) => {
     ...(props.categoryMenuItems?.length ? [{
       divided: 'self' as const
     }, {
-      label: '分类操作',
+      label: t('category.categoryActions'),
       icon: () => h(Icon, { icon: 'mdi:folder-cog' }),
       children: props.categoryMenuItems
     }] : [])
@@ -428,13 +429,13 @@ onUnmounted(() => {
           class="env-color-indicator" 
           :class="{ 'fallback-env': !isCurrentEnvUrl }"
           :style="{ backgroundColor: displayedEnvColor }"
-          :title="!isCurrentEnvUrl ? `当前环境未配置，显示的是其他环境的URL` : currentEnvName"
+          :title="!isCurrentEnvUrl ? t('siteCard.currentEnvNotConfigured') : currentEnvName"
         ></span>
         <span v-if="currentUrl" class="site-url" :class="{ 'fallback-url': !isCurrentEnvUrl }" :title="currentUrl">
           {{ currentUrl }}
         </span>
-        <span v-else class="site-url">未配置链接</span>
-        <button v-if="currentUrl" class="copy-url-btn" @click.stop="copyUrl" title="复制链接">
+        <span v-else class="site-url">{{ t('siteCard.noLink') }}</span>
+        <button v-if="currentUrl" class="copy-url-btn" @click.stop="copyUrl" :title="t('siteCard.copyLink')">
           <Icon icon="mdi:content-copy" :width="14" :height="14" />
         </button>
       </div>
@@ -464,7 +465,7 @@ onUnmounted(() => {
     </div>
 
     <!-- 常规模式下的菜单按钮 -->
-    <button class="menu-trigger-btn" @click.stop="handleContextMenu" title="更多操作">
+    <button class="menu-trigger-btn" @click.stop="handleContextMenu" :title="t('siteCard.moreActions')">
       <Icon icon="mdi:dots-vertical" :width="18" :height="18" />
     </button>
   </div>

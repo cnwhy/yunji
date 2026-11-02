@@ -14,6 +14,7 @@ const { isAuthenticated, canDisplayData, ensureEditable } = useAuth()
 const { showToast } = useToast()
 const { theme, toggleTheme } = useTheme()
 const { settings: siteSettings } = useSiteSettings()
+const { t } = useI18n()
 
 // /u/<username> 路由：切换到对应公开空间（客户端）
 const route = useRoute()
@@ -78,14 +79,14 @@ if (import.meta.client) {
 
 // 页面标题
 const pageTitle = computed(() => {
-  const siteName = siteSettings.value.site_name || '云笈'
-  return `${siteName} - 导航管理器`
+  const siteName = siteSettings.value.site_name || t('app.name')
+  return `${siteName} - ${t('app.titleSuffix')}`
 })
 
 useHead({
   title: pageTitle,
   meta: [
-    { name: 'description', content: '云笈 - 一个现代化的动态导航管理工具，收藏珍贵网络资源的数字书箱' }
+    { name: 'description', content: t('app.description') }
   ]
 })
 
@@ -102,7 +103,7 @@ const sitesByCategory = computed(() => {
   })
 
   // 添加未分类
-  grouped['__uncategorized__'] = { name: '未分类', sites: [] }
+  grouped['__uncategorized__'] = { name: t('common.uncategorized'), sites: [] }
 
   // 分配网站到分类（带搜索过滤）
   appStore.sites.forEach(site => {
@@ -127,7 +128,7 @@ const sitesByCategory = computed(() => {
       : '__uncategorized__'
 
     if (!grouped[catId]) {
-      grouped[catId] = { name: '未知分类', sites: [] }
+      grouped[catId] = { name: t('common.unknownCategory'), sites: [] }
     }
     grouped[catId].sites.push(site)
   })
@@ -206,9 +207,9 @@ const confirmDeleteSite = async () => {
     const dataService = new DataService()
     await dataService.deleteSite(deletingSiteId.value)
     await appStore.refreshData()
-    showToast('已删除')
+    showToast(t('home.deleted'))
   } catch (err: any) {
-    showToast(err.message || '删除失败', true)
+    showToast(err.message || t('home.deleteFailed'), true)
   } finally {
     showDeleteConfirm.value = false
     deletingSiteId.value = null
@@ -220,7 +221,7 @@ const handleCloneSite = (site: typeof appStore.sites[0]) => {
   if (!ensureEditable()) return
   // 准备克隆数据
   cloneData.value = {
-    name: `${site.name} (副本)`,
+    name: `${site.name} (${t('home.cloneSuffix')})`,
     categoryId: site.category_id || null,
     icon: site.icon || null,
     remark: site.remark || null,
@@ -265,9 +266,9 @@ const handleReorderSites = async (categoryId: string, reorderedSites: typeof app
     await dataService.batchUpdateSortOrder('sites', reorderedSites)
 
 
-    showToast('排序已更新')
+    showToast(t('home.sortUpdated'))
   } catch (err: any) {
-    showToast(err.message || '排序失败', true)
+    showToast(err.message || t('home.sortFailed'), true)
   }
 }
 
@@ -373,10 +374,10 @@ const handleDropCrossCategory = async (
     // // 重新加载数据以确保顺序正确
     await appStore.refreshData()
 
-    showToast('操作成功')
+    showToast(t('home.operationSuccess'))
   } catch (err: any) {
     console.error('跨分类拖拽失败:', err)
-    showToast(err.message || '操作失败', true)
+    showToast(err.message || t('home.operationFailed'), true)
   }
 }
 
@@ -409,10 +410,10 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
     // 重新加载数据
     await appStore.refreshData()
 
-    showToast('站点已移动')
+    showToast(t('home.siteMoved'))
   } catch (err: any) {
     console.error('移动站点失败:', err)
-    showToast(err.message || '移动站点失败', true)
+    showToast(err.message || t('home.moveSiteFailed'), true)
   }
 }
 
@@ -433,11 +434,11 @@ const handleOpenManage = () => {
 const handleLogout = async () => {
   try {
     await appStore.logout()
-    showToast('已退出登录')
+    showToast(t('home.logoutSuccess'))
     // 不需要刷新页面，状态已经清空
   } catch (err: any) {
     console.error('退出登录失败:', err)
-    showToast('退出登录失败', true)
+    showToast(t('home.logoutFailed'), true)
   }
 }
 
@@ -448,7 +449,7 @@ const handleOpenLogin = () => {
     if (error) return
     console.log('✅ 登录成功！可以在此执行自定义逻辑')
     // 例如：显示欢迎消息、加载特定数据等
-    showToast(`欢迎回来，${appStore.currentUser?.username || '访客'}！`)
+    showToast(t('home.welcomeBack', { name: appStore.currentUser?.username || t('home.guest') }))
   })
 }
 
@@ -466,14 +467,14 @@ const handleOpenLogin = () => {
       <input 
         v-model="searchKeyword" 
         type="text" 
-        placeholder="搜索站点名称、URL或备注..." 
+        :placeholder="t('home.searchPlaceholder')" 
         class="search-input"
       />
       <button 
         v-if="searchKeyword" 
         @click="searchKeyword = ''" 
         class="clear-search-btn"
-        title="清除搜索"
+        :title="t('home.clearSearch')"
       >
         <Icon icon="mdi:close-circle" :width="18" :height="18" />
       </button>
@@ -486,7 +487,7 @@ const handleOpenLogin = () => {
   <!-- 主体内容 -->
   <main id="app" class="main-content">
     <div v-if="appStore.isLoading" class="loading">
-      正在加载数据...
+      {{ t('home.loading') }}
     </div>
     <template v-else-if="appStore.sites.length">
       <!-- 渲染已知分类（搜索时只显示有数据的分类） -->
@@ -511,7 +512,7 @@ const handleOpenLogin = () => {
       <!-- 渲染未分类（搜索时只显示有数据的分类） -->
       <CategorySection 
         v-if="showUncategorized && uncategorizedSites.length" 
-        category-name="未分类"
+        :category-name="t('common.uncategorized')"
         category-id="__uncategorized__" 
         :sites="uncategorizedSites"
         :current-env-id="appStore.currentEnvId" 
@@ -529,15 +530,15 @@ const handleOpenLogin = () => {
       
       <!-- 搜索无结果提示 -->
       <div v-if="!hasSearchResults" class="empty">
-        <p>没有找到匹配的站点</p>
+        <p>{{ t('home.noResults') }}</p>
       </div>
     </template>
     <div v-else-if="!appStore.currentUser" class="empty">
-      <p>请先登录以查看您的导航数据</p>
+      <p>{{ t('home.pleaseLogin') }}</p>
     </div>
     <div v-else-if="!appStore.sites.length" class="empty">
-      <p v-if="isAuthenticated">暂无数据，点击右上角添加</p>
-      <p v-else>暂无公开导航数据</p>
+      <p v-if="isAuthenticated">{{ t('home.noData') }}</p>
+      <p v-else>{{ t('home.noPublicData') }}</p>
     </div>
   </main>
 
@@ -546,15 +547,15 @@ const handleOpenLogin = () => {
     <div class="footer-content">
       <span class="footer-brand">
         <Icon icon="mdi:book-open-page-variant-outline" :width="16" :height="16" />
-        云笈 {{ version }}
+        {{ t('app.name') }} {{ version }}
       </span>
       <span class="footer-separator">|</span>
       <div class="footer-links">
-        <a href="https://github.com/cnwhy/yunji" target="_blank" rel="noopener noreferrer" class="footer-link" title="GitHub 仓库 - cnwhy/yunji">
+        <a href="https://github.com/cnwhy/yunji" target="_blank" rel="noopener noreferrer" class="footer-link" :title="t('app.githubRepoTitle')">
           <Icon icon="mdi:github" :width="18" :height="18" />
         </a>
         <span class="footer-separator">|</span>
-        <span class="footer-link" title="ISC 许可">
+        <span class="footer-link" :title="t('app.licenseTitle')">
           <Icon icon="mdi:scale-balance" :width="16" :height="16" />
         </span>
       </div>
@@ -572,10 +573,10 @@ const handleOpenLogin = () => {
   <ModalManageModal v-model="showManageModal" :categories="appStore.categories" :environments="appStore.environments" />
 
   <!-- 删除确认对话框 -->
-  <ConfirmDialog v-model="showDeleteConfirm" title="删除确认" message="确定要删除此网站吗？此操作不可恢复。" type="danger" confirm-text="删除"
+  <ConfirmDialog v-model="showDeleteConfirm" :title="t('home.deleteConfirmTitle')" :message="t('home.deleteConfirmMessage')" type="danger" :confirm-text="t('common.delete')"
     @confirm="confirmDeleteSite" />
 
   <!-- 退出登录确认对话框 -->
-  <ConfirmDialog v-model="showLogoutConfirm" title="退出登录" message="确定要退出登录吗？" type="warning" confirm-text="退出"
+  <ConfirmDialog v-model="showLogoutConfirm" :title="t('home.logoutConfirmTitle')" :message="t('home.logoutConfirmMessage')" type="warning" :confirm-text="t('home.logoutConfirmButton')"
     @confirm="handleLogout" />
 </template>

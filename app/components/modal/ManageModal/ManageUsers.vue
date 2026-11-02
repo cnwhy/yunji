@@ -7,6 +7,7 @@ import ChangePasswordDialog from '~/components/common/ChangePasswordDialog.vue'
 
 const appStore = useAppStore()
 const { showToast } = useToast()
+const { t, formatRelativeTime } = useI18n()
 
 // 用户管理相关
 const users = ref<User[]>([])
@@ -70,7 +71,7 @@ function openEditUserDialog(user: User) {
 // 创建用户
 async function handleCreateUser() {
   if (!newUserForm.value.username.trim() || !newUserForm.value.password.trim()) {
-    showToast('空间ID和密码不能为空', true)
+    showToast(t('manageUsers.idPwdRequired'), true)
     return
   }
 
@@ -78,11 +79,11 @@ async function handleCreateUser() {
   try {
     const userService = new UserService()
     await userService.createUser(newUserForm.value)
-    showToast('空间创建成功')
+    showToast(t('manageUsers.spaceCreated'))
     showAddUserDialog.value = false
     await loadUsers()
   } catch (err: any) {
-    showToast(err.data?.message || '创建空间失败', true)
+    showToast(err.data?.message || t('manageUsers.createFailed'), true)
   } finally {
     userLoading.value = false
   }
@@ -91,7 +92,7 @@ async function handleCreateUser() {
 // 保存编辑用户
 async function handleSaveEditUser() {
   if (!editUserForm.value.username.trim()) {
-    showToast('空间ID不能为空', true)
+    showToast(t('manageUsers.idRequired'), true)
     return
   }
 
@@ -115,7 +116,7 @@ async function handleSaveEditUser() {
 
     // 修改的是当前登录用户（用户名或角色被修改），会话已失效，需重新登录
     if (isSelf && (usernameChanged || roleChanged)) {
-      showToast('你的空间信息已修改，请重新登录', false, 3000)
+      showToast(t('manageUsers.selfInfoChanged'), false, 3000)
       setTimeout(() => {
         const authService = new AuthService()
         authService.logout().then(() => {
@@ -125,10 +126,10 @@ async function handleSaveEditUser() {
       return
     }
 
-    showToast('空间信息已更新')
+    showToast(t('manageUsers.spaceUpdated'))
     await loadUsers()
   } catch (err: any) {
-    showToast(err.data?.message || '更新失败', true)
+    showToast(err.data?.message || t('manageUsers.updateFailed'), true)
   } finally {
     userLoading.value = false
   }
@@ -151,25 +152,25 @@ async function handleUpdateUser(user: User, field: 'is_disabled' | 'is_public' |
       }
     }
 
-    showToast('更新成功')
+    showToast(t('manageUsers.updateSuccess'))
   } catch (err: any) {
-    showToast(err.data?.message || '更新失败', true)
+    showToast(err.data?.message || t('manageUsers.updateFailed'), true)
   }
 }
 
 // 删除用户
 async function handleDeleteUser(user: User) {
-  if (!confirm(`确定要删除空间 "${user.username}" 吗？`)) {
+  if (!confirm(t('manageUsers.deleteConfirm', { name: user.username }))) {
     return
   }
 
   try {
     const userService = new UserService()
     await userService.deleteUser(user.id)
-    showToast('空间已删除')
+    showToast(t('manageUsers.spaceDeleted'))
     await loadUsers()
   } catch (err: any) {
-    showToast(err.data?.message || '删除失败', true)
+    showToast(err.data?.message || t('manageUsers.deleteFailed'), true)
   }
 }
 
@@ -181,13 +182,13 @@ function openChangePasswordDialog(user: User) {
 
 // 修改密码成功回调
 function handleChangePasswordSuccess() {
-  showToast('密码修改成功')
+  showToast(t('manageUsers.passwordChanged'))
 }
 
 // 修改密码后登出（如果是修改自己的密码）
 function handlePasswordChangeLogout() {
   if (selectedUserForPassword.value?.id === appStore.currentUser?.id) {
-    showToast('密码已修改，请重新登录', false, 3000)
+    showToast(t('manageUsers.passwordChangedRelogin'), false, 3000)
     setTimeout(() => {
       const authService = new AuthService()
       authService.logout().then(() => {
@@ -197,27 +198,9 @@ function handlePasswordChangeLogout() {
   }
 }
 
-// 格式化创建时间
+// 格式化创建时间（按当前语言）
 function formatCreateTime(dateStr?: string): string {
-  if (!dateStr) return '-'
-  const date = new Date(dateStr)
-  const now = new Date()
-  const diff = now.getTime() - date.getTime()
-
-  if (diff < 60 * 1000) {
-    return '刚刚'
-  }
-  if (diff < 60 * 60 * 1000) {
-    return `${Math.floor(diff / (60 * 1000))} 分钟前`
-  }
-  if (diff < 24 * 60 * 60 * 1000) {
-    return `${Math.floor(diff / (60 * 60 * 1000))} 小时前`
-  }
-  if (diff < 7 * 24 * 60 * 60 * 1000) {
-    return `${Math.floor(diff / (24 * 60 * 60 * 1000))} 天前`
-  }
-
-  return date.toLocaleDateString('zh-CN')
+  return formatRelativeTime(dateStr)
 }
 
 // 监听显示，加载用户列表
@@ -232,18 +215,18 @@ onMounted(() => {
   <div class="user-management">
     <button class="btn btn-primary add-user-btn" @click="openAddUserDialog">
       <Icon icon="mdi:account-plus" :width="18" :height="18" />
-      <span>添加空间</span>
+      <span>{{ t('manageUsers.addSpace') }}</span>
     </button>
 
     <div class="user-table-container">
       <table class="user-table">
         <thead>
           <tr>
-            <th>空间ID</th>
-            <th>空间类型</th>
-            <th>状态</th>
-            <th>创建时间</th>
-            <th style="width: 230px;">操作</th>
+            <th>{{ t('manageUsers.thSpaceId') }}</th>
+            <th>{{ t('manageUsers.thSpaceType') }}</th>
+            <th>{{ t('manageUsers.thStatus') }}</th>
+            <th>{{ t('manageUsers.thCreatedAt') }}</th>
+            <th style="width: 230px;">{{ t('manageUsers.thActions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -251,19 +234,19 @@ onMounted(() => {
             <td>
               <div class="user-cell">
                 <span class="user-name">{{ user.username }}</span>
-                <span v-if="user.is_default === 1" class="badge default-badge">默认</span>
+                <span v-if="user.is_default === 1" class="badge default-badge">{{ t('manageUsers.badgeDefault') }}</span>
               </div>
             </td>
             <td>
               <span class="user-role" :class="user.role">
-                {{ user.role === 'admin' ? '主空间' : '子空间' }}
+                {{ user.role === 'admin' ? t('manageUsers.roleAdmin') : t('manageUsers.roleUser') }}
               </span>
             </td>
             <td>
               <div class="status-badges">
-                <span v-if="user.is_disabled === 1" class="badge disabled-badge">已禁用</span>
-                <span v-if="user.is_public === 1" class="badge public-badge">公开</span>
-                <span v-if="user.is_disabled === 0 && user.is_public === 0" class="text-muted">私有</span>
+                <span v-if="user.is_disabled === 1" class="badge disabled-badge">{{ t('manageUsers.badgeDisabled') }}</span>
+                <span v-if="user.is_public === 1" class="badge public-badge">{{ t('manageUsers.badgePublic') }}</span>
+                <span v-if="user.is_disabled === 0 && user.is_public === 0" class="text-muted">{{ t('manageUsers.badgePrivate') }}</span>
               </div>
             </td>
             <td>
@@ -274,7 +257,7 @@ onMounted(() => {
                 <button
                   class="action-btn-sm"
                   @click="openEditUserDialog(user)"
-                  title="编辑空间"
+                  :title="t('manageUsers.editSpace')"
                 >
                   <Icon icon="mdi:pencil" :width="16" :height="16" />
                 </button>
@@ -283,7 +266,7 @@ onMounted(() => {
                   class="action-btn-sm"
                   :class="{ active: user.is_disabled === 1 }"
                   @click="handleUpdateUser(user, 'is_disabled', user.is_disabled === 0)"
-                  :title="user.is_disabled === 1 ? '启用' : '禁用'"
+                  :title="user.is_disabled === 1 ? t('manageUsers.enable') : t('manageUsers.disable')"
                 >
                   <Icon :icon="user.is_disabled === 1 ? 'mdi:check-circle' : 'mdi:block-helper'" :width="16" :height="16" />
                 </button>
@@ -292,7 +275,7 @@ onMounted(() => {
                   class="action-btn-sm"
                   :class="{ active: user.is_public === 1 }"
                   @click="handleUpdateUser(user, 'is_public', user.is_public === 0)"
-                  :title="user.is_public === 1 ? '设为私有' : '设为公开'"
+                  :title="user.is_public === 1 ? t('manageUsers.setPrivate') : t('manageUsers.setPublic')"
                 >
                   <Icon :icon="user.is_public === 1 ? 'mdi:eye' : 'mdi:eye-off'" :width="16" :height="16" />
                 </button>
@@ -301,7 +284,7 @@ onMounted(() => {
                   class="action-btn-sm"
                   :class="{ active: user.is_default === 1 }"
                   @click="handleUpdateUser(user, 'is_default', user.is_default === 0)"
-                  :title="user.is_default === 1 ? '取消默认' : '设为默认'"
+                  :title="user.is_default === 1 ? t('manageUsers.unsetDefault') : t('manageUsers.setDefault')"
                 >
                   <Icon :icon="user.is_default === 1 ? 'mdi:star' : 'mdi:star-outline'" :width="16" :height="16" />
                 </button>
@@ -309,7 +292,7 @@ onMounted(() => {
                 <button
                   class="action-btn-sm"
                   @click="openChangePasswordDialog(user)"
-                  title="修改密码"
+                  :title="t('manageUsers.changePassword')"
                 >
                   <Icon icon="mdi:key-change" :width="16" :height="16" />
                 </button>
@@ -318,7 +301,7 @@ onMounted(() => {
                   v-if="user.id !== appStore.currentUser?.id"
                   class="action-btn-sm danger"
                   @click="handleDeleteUser(user)"
-                  title="删除空间"
+                  :title="t('manageUsers.deleteSpace')"
                 >
                   <Icon icon="mdi:delete" :width="16" :height="16" />
                 </button>
@@ -329,7 +312,7 @@ onMounted(() => {
       </table>
 
       <div v-if="users.length === 0" class="empty-state">
-        <p>暂无空间</p>
+        <p>{{ t('manageUsers.empty') }}</p>
       </div>
     </div>
 
@@ -337,19 +320,19 @@ onMounted(() => {
     <Dialog
       :model-value="showAddUserDialog"
       @update:model-value="showAddUserDialog = $event"
-      title="添加空间"
+      :title="t('manageUsers.addSpace')"
       :max-width="'450px'"
     >
       <div class="form-content">
         <div class="form-row">
           <label>
             <Icon icon="mdi:account-outline" :width="16" :height="16" />
-            <span>空间ID</span>
+            <span>{{ t('manageUsers.thSpaceId') }}</span>
           </label>
           <input
             v-model="newUserForm.username"
             type="text"
-            placeholder="请输入空间ID"
+            :placeholder="t('manageUsers.usernamePlaceholder')"
             autocomplete="username"
           />
         </div>
@@ -357,12 +340,12 @@ onMounted(() => {
         <div class="form-row">
           <label>
             <Icon icon="mdi:key-outline" :width="16" :height="16" />
-            <span>密码</span>
+            <span>{{ t('manageUsers.passwordLabel') }}</span>
           </label>
           <input
             v-model="newUserForm.password"
             type="password"
-            placeholder="请输入密码"
+            :placeholder="t('manageUsers.passwordPlaceholder')"
             autocomplete="new-password"
           />
         </div>
@@ -370,11 +353,11 @@ onMounted(() => {
         <div class="form-row">
           <label>
             <Icon icon="mdi:shield-account-outline" :width="16" :height="16" />
-            <span>空间类型</span>
+            <span>{{ t('manageUsers.thSpaceType') }}</span>
           </label>
           <select v-model="newUserForm.role">
-            <option value="user">子空间</option>
-            <option value="admin">主空间</option>
+            <option value="user">{{ t('manageUsers.roleUser') }}</option>
+            <option value="admin">{{ t('manageUsers.roleAdmin') }}</option>
           </select>
         </div>
 
@@ -385,7 +368,7 @@ onMounted(() => {
               v-model="newUserForm.is_public"
             />
             <Icon icon="mdi:eye-outline" :width="16" :height="16" />
-            <span>公开空间</span>
+            <span>{{ t('manageUsers.publicSpace') }}</span>
           </label>
         </div>
 
@@ -396,7 +379,7 @@ onMounted(() => {
               v-model="newUserForm.is_default"
             />
             <Icon icon="mdi:star-outline" :width="16" :height="16" />
-            <span>设为默认空间</span>
+            <span>{{ t('manageUsers.defaultSpace') }}</span>
           </label>
         </div>
       </div>
@@ -405,7 +388,7 @@ onMounted(() => {
         <div class="modal-actions">
           <button class="btn" @click="showAddUserDialog = false">
             <Icon icon="mdi:close" :width="16" :height="16" />
-            <span>取消</span>
+            <span>{{ t('common.cancel') }}</span>
           </button>
           <button
             class="btn btn-primary"
@@ -414,7 +397,7 @@ onMounted(() => {
           >
             <Icon v-if="userLoading" icon="mdi:loading" :width="16" :height="16" class="rotating" />
             <Icon v-else icon="mdi:check" :width="16" :height="16" />
-            <span>{{ userLoading ? '创建中...' : '创建' }}</span>
+            <span>{{ userLoading ? t('common.creating') : t('common.create') }}</span>
           </button>
         </div>
       </template>
@@ -424,19 +407,19 @@ onMounted(() => {
     <Dialog
       :model-value="showEditUserDialog"
       @update:model-value="showEditUserDialog = $event"
-      title="编辑空间"
+      :title="t('manageUsers.editSpace')"
       :max-width="'450px'"
     >
       <div class="form-content">
         <div class="form-row">
           <label>
             <Icon icon="mdi:account-outline" :width="16" :height="16" />
-            <span>空间ID</span>
+            <span>{{ t('manageUsers.thSpaceId') }}</span>
           </label>
           <input
             v-model="editUserForm.username"
             type="text"
-            placeholder="请输入空间ID"
+            :placeholder="t('manageUsers.usernamePlaceholder')"
             autocomplete="off"
           />
         </div>
@@ -444,16 +427,16 @@ onMounted(() => {
         <div class="form-row">
           <label>
             <Icon icon="mdi:shield-account-outline" :width="16" :height="16" />
-            <span>空间类型</span>
+            <span>{{ t('manageUsers.thSpaceType') }}</span>
           </label>
           <select
             v-model="editUserForm.role"
             :disabled="editingUser?.id === appStore.currentUser?.id"
           >
-            <option value="user">子空间</option>
-            <option value="admin">主空间</option>
+            <option value="user">{{ t('manageUsers.roleUser') }}</option>
+            <option value="admin">{{ t('manageUsers.roleAdmin') }}</option>
           </select>
-          <span v-if="editingUser?.id === appStore.currentUser?.id" class="form-hint">不能修改自己的空间类型</span>
+          <span v-if="editingUser?.id === appStore.currentUser?.id" class="form-hint">{{ t('manageUsers.cannotChangeOwnType') }}</span>
         </div>
 
         <div class="form-row checkbox-row">
@@ -463,7 +446,7 @@ onMounted(() => {
               v-model="editUserForm.is_public"
             />
             <Icon icon="mdi:eye-outline" :width="16" :height="16" />
-            <span>公开空间</span>
+            <span>{{ t('manageUsers.publicSpace') }}</span>
           </label>
         </div>
 
@@ -474,7 +457,7 @@ onMounted(() => {
               v-model="editUserForm.is_default"
             />
             <Icon icon="mdi:star-outline" :width="16" :height="16" />
-            <span>设为默认空间</span>
+            <span>{{ t('manageUsers.defaultSpace') }}</span>
           </label>
         </div>
       </div>
@@ -483,7 +466,7 @@ onMounted(() => {
         <div class="modal-actions">
           <button class="btn" @click="showEditUserDialog = false">
             <Icon icon="mdi:close" :width="16" :height="16" />
-            <span>取消</span>
+            <span>{{ t('common.cancel') }}</span>
           </button>
           <button
             class="btn btn-primary"
@@ -492,7 +475,7 @@ onMounted(() => {
           >
             <Icon v-if="userLoading" icon="mdi:loading" :width="16" :height="16" class="rotating" />
             <Icon v-else icon="mdi:check" :width="16" :height="16" />
-            <span>{{ userLoading ? '保存中...' : '保存' }}</span>
+            <span>{{ userLoading ? t('common.saving') : t('common.save') }}</span>
           </button>
         </div>
       </template>

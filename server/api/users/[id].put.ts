@@ -8,6 +8,7 @@ import {
   type UpdateUserFields
 } from '#server/db/repositories/users'
 import { requireAdmin, invalidateUserSessions, clearPublicUserCache } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -15,14 +16,14 @@ export default defineEventHandler(async (event) => {
     requireAdmin(event)
 
     const id = event.context.params?.id
-    if (!id) throw new Error('缺少空间ID')
+    if (!id) throw new Error(tServer(event, 'server.missingSpaceId'))
 
     // 检查用户是否存在
     const user = await getUserById(id)
     if (!user) {
       throw createError({
         statusCode: 404,
-        message: '空间不存在'
+        message: tServer(event, 'server.users.spaceNotFound')
       })
     }
 
@@ -35,13 +36,13 @@ export default defineEventHandler(async (event) => {
       if (!trimmedUsername) {
         throw createError({
           statusCode: 400,
-          message: '空间ID不能为空'
+          message: tServer(event, 'server.users.spaceIdRequired')
         })
       }
       if (await usernameExists(trimmedUsername, id)) {
         throw createError({
           statusCode: 409,
-          message: '空间ID已存在'
+          message: tServer(event, 'server.users.spaceIdExists')
         })
       }
     }
@@ -50,7 +51,7 @@ export default defineEventHandler(async (event) => {
     if (role !== undefined && !['admin', 'user'].includes(role)) {
       throw createError({
         statusCode: 400,
-        message: '无效的角色'
+        message: tServer(event, 'server.users.invalidRole')
       })
     }
 
@@ -61,7 +62,7 @@ export default defineEventHandler(async (event) => {
         if (adminCount <= 1) {
           throw createError({
             statusCode: 400,
-            message: '不能将唯一的主空间改为子空间'
+            message: tServer(event, 'server.users.cannotDowngradeMain')
           })
         }
       }
@@ -112,7 +113,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `更新空间失败: ${error.message}`
+      message: tServer(event, 'server.users.updateFailed', { error: error.message })
     })
   }
 })

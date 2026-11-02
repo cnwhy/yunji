@@ -6,6 +6,7 @@ import {
   type SiteUrlInput
 } from '#server/db/repositories/sites'
 import { requireAuth } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 import crypto from 'crypto'
 
 export default defineEventHandler(async (event) => {
@@ -13,13 +14,13 @@ export default defineEventHandler(async (event) => {
   try {
 
     const id = event.context.params?.id
-    if (!id) throw new Error('缺少 ID')
+    if (!id) throw new Error(tServer(event, 'server.missingId'))
 
     // 验证网站是否属于当前用户
     if (!(await siteExists(id, user.userId))) {
       throw createError({
         statusCode: 403,
-        message: 'Forbidden'
+        message: tServer(event, 'server.forbidden')
       })
     }
 
@@ -28,7 +29,7 @@ export default defineEventHandler(async (event) => {
 
     // 验证输入
     if (!name || !name.trim()) {
-      throw new Error('网站名称不能为空')
+      throw new Error(tServer(event, 'server.sites.nameRequired'))
     }
 
     // 更新网站
@@ -46,7 +47,7 @@ export default defineEventHandler(async (event) => {
   } catch (error: any) {
     throw createError({
       statusCode: 500,
-      message: `更新网站失败: ${error.message}`
+      message: tServer(event, 'server.sites.updateFailed', { error: error.message })
     })
   }
 })

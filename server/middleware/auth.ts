@@ -6,6 +6,7 @@ import {
   findValidPublicUserByUsername,
   type AuthUser
 } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 
 /** 静态资源前缀：Node / Docker 部署下这些请求同样会经过 server 中间件 */
 const STATIC_ASSET_PREFIXES = ['/_nuxt/', '/uploads/', '/_ipx/', '/__nuxt']
@@ -174,14 +175,14 @@ export default defineEventHandler(async (event) => {
     // 如果是私有路径或写操作，必须真实登录且未处于公开浏览模式
     if (privatePaths.includes(urlParent.pathname) || ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
       if (!sessionUser || isViewingAsPublic) {
-        throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: '未登录' })
+        throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: tServer(event, 'server.auth.notLoggedIn') })
       }
       return
     }
 
     // GET 请求如果没有用户（没有公开用户），返回 401
     if (!user) {
-      throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: '未登录' })
+      throw createError({ statusCode: 401, statusMessage: 'Unauthorized', message: tServer(event, 'server.auth.notLoggedIn') })
     }
   }
 })

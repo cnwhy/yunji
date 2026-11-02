@@ -1,5 +1,6 @@
 import { defineEventHandler, createError, readBody } from 'h3'
 import { convertIconToDataUrl } from '#server/utils/icon-to-dataurl'
+import { tServer, localizeIconError } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -9,7 +10,7 @@ export default defineEventHandler(async (event) => {
     console.error('[Icon to DataURL] 错误:', error.message)
     throw createError({
       statusCode: 500,
-      message: `转换图标失败: ${error.message}`
+      message: tServer(event, 'server.icon.convertFailed', { error: localizeIconError(event, error.message) })
     })
   }
 })

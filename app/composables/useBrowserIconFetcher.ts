@@ -118,7 +118,10 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result || ''))
-    reader.onerror = () => reject(new Error('读取图标数据失败'))
+    reader.onerror = () => {
+      const { t } = useI18n()
+      reject(new Error(t('errors.readIconFailed')))
+    }
     reader.readAsDataURL(blob)
   })
 }
@@ -155,6 +158,7 @@ function convertViaCanvas(iconUrl: string): Promise<string | null> {
 }
 
 export const useBrowserIconFetcher = () => {
+  const { t } = useI18n()
   /**
    * 检测浏览器侧是否已允许跨域（例如已安装放开跨域的插件）
    */
@@ -211,16 +215,16 @@ export const useBrowserIconFetcher = () => {
         signal,
         headers: { Accept: 'image/*,*/*;q=0.8' }
       })
-      if (!response.ok) throw new Error(`获取图标失败: ${response.status}`)
+      if (!response.ok) throw new Error(t('errors.fetchIconFailed', { status: response.status }))
 
       const contentType = response.headers.get('content-type') || 'image/png'
       if (!contentType.startsWith('image/')) {
-        throw new Error(`返回的内容不是图片: ${contentType}`)
+        throw new Error(t('errors.notImage', { type: contentType }))
       }
 
       const blob = await response.blob()
       if (blob.size > MAX_ICON_BYTES) {
-        throw new Error(`图标过大: ${(blob.size / 1024).toFixed(0)} KB`)
+        throw new Error(t('errors.iconTooLarge', { size: (blob.size / 1024).toFixed(0) }))
       }
       const dataUrl = await blobToDataUrl(blob)
       return dataUrl || null

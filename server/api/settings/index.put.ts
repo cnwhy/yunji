@@ -1,6 +1,7 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { upsertUserSettings } from '#server/db/repositories/settings'
 import { requireSessionUser } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 
 const ALLOWED_SETTING_KEYS = new Set([
   'site_name',
@@ -19,7 +20,7 @@ export default defineEventHandler(async (event) => {
 
     const body = await readBody<Record<string, unknown>>(event)
     if (!body || typeof body !== 'object') {
-      throw createError({ statusCode: 400, message: '设置数据不能为空' })
+      throw createError({ statusCode: 400, message: tServer(event, 'server.settings.empty') })
     }
 
     const entries: Record<string, string> = {}
@@ -30,7 +31,7 @@ export default defineEventHandler(async (event) => {
     }
 
     if (Object.keys(entries).length === 0) {
-      throw createError({ statusCode: 400, message: '没有可保存的设置项' })
+      throw createError({ statusCode: 400, message: tServer(event, 'server.settings.noItems') })
     }
 
     return await upsertUserSettings(user.userId, entries)
@@ -40,7 +41,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `保存设置失败: ${error.message}`
+      message: tServer(event, 'server.settings.saveFailed', { error: error.message })
     })
   }
 })

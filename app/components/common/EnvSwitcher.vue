@@ -12,6 +12,8 @@ const emit = defineEmits<{
   change: [envId: string]
 }>()
 
+const { t } = useI18n()
+
 const currentEnv = computed(() => {
   return props.environments.find(e => e.id === props.currentEnvId)
 })
@@ -44,7 +46,7 @@ const handleSelect = (envId: string) => {
       <DropdownMenuRoot>
         <DropdownMenuTrigger as-child>
           <button class="env-mobile-btn" :style="{ '--env-color': currentEnv?.color || '#6366f1' }">
-            <span class="env-current">{{ currentEnv?.name || '选择环境' }}</span>
+            <span class="env-current">{{ currentEnv?.name || t('envSwitcher.selectEnv') }}</span>
             <Icon class="env-arrow" icon="mdi:chevron-down" :width="16" :height="16" />
           </button>
         </DropdownMenuTrigger>

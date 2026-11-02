@@ -59,16 +59,17 @@ export class DataService {
     urls: { environment_id: string; url: string }[]
   ): Promise<string | null> {
     const { name, categoryId, icon, remark } = siteData
+    const { t } = useI18n()
 
     // 验证输入
     if (!name || !name.trim()) {
-      throw new Error('网站名称不能为空')
+      throw new Error(t('errors.siteNameRequired'))
     }
 
     // 验证 URL 格式
     const validUrls = urls.filter(u => u.url && this.isValidUrl(u.url))
     if (urls.length > 0 && validUrls.length === 0) {
-      throw new Error('请输入有效的 URL 地址')
+      throw new Error(t('errors.invalidUrl'))
     }
 
     const payload = {

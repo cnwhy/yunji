@@ -1,6 +1,7 @@
 import { defineEventHandler, createError, readBody } from 'h3'
 import { updateSortOrders, isSortableTable } from '#server/db/repositories/sort'
 import { requireAuth } from '#server/utils'
+import { tServer } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   const user = requireAuth(event)
@@ -12,13 +13,13 @@ export default defineEventHandler(async (event) => {
     if (!table || !isSortableTable(table)) {
       throw createError({
         statusCode: 400,
-        message: `不支持的表: ${table}`
+        message: tServer(event, 'server.sort.unsupportedTable', { table })
       })
     }
     if (!Array.isArray(items)) {
       throw createError({
         statusCode: 400,
-        message: 'items 必须是数组'
+        message: tServer(event, 'server.sort.itemsRequired')
       })
     }
 
@@ -32,7 +33,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `更新排序失败: ${error.message}`
+      message: tServer(event, 'server.crud.updateFailed', { error: error.message })
     })
   }
 })

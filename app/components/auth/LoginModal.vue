@@ -2,7 +2,7 @@
   <Dialog 
     :model-value="appStore.showLoginModal" 
     @update:model-value="(val) => { if (!val) appStore.closeLoginModal('cancel') }"
-    title="空间登录" 
+    :title="t('login.title')" 
     :close-on-overlay-click="false"
   >
     <form @submit.prevent="handleLogin" class="login-form">
@@ -11,33 +11,33 @@
           {{ username.charAt(0).toUpperCase() }}
         </div>
         <div class="auth-info">
-          <div class="auth-title">安全验证</div>
-          <div class="auth-desc">正在访问 <strong>{{ username }}</strong> 的空间，请输入密码继续</div>
+          <div class="auth-title">{{ t('login.securityCheck') }}</div>
+          <div class="auth-desc">{{ t('login.accessingSpace', { name: username }) }}</div>
         </div>
         <button type="button" class="switch-account-link" @click="handleSwitchAccount">
-          切换空间
+          {{ t('login.switchSpace') }}
         </button>
       </div>
       <div v-show="!isPasswordOnly" class="form-row">
-        <label for="username">空间ID</label>
+        <label for="username">{{ t('login.spaceId') }}</label>
         <input 
           id="username"
           v-model="username" 
           type="text" 
           required
-          placeholder="请输入空间ID"
+          :placeholder="t('login.spaceIdPlaceholder')"
           autocomplete="username"
         />
       </div>
       
       <div class="form-row">
-        <label for="password">密码</label>
+        <label for="password">{{ t('login.password') }}</label>
         <input 
           id="password"
           v-model="password" 
           type="password" 
           required
-          placeholder="请输入密码"
+          :placeholder="t('login.passwordPlaceholder')"
           autocomplete="current-password"
         />
       </div>
@@ -54,7 +54,7 @@
             v-model="keepLoggedIn"
             class="checkbox-input"
           />
-          <span class="checkbox-text">保持登录（30天）</span>
+          <span class="checkbox-text">{{ t('login.keepLoggedIn') }}</span>
         </label>
       </div>
 
@@ -64,7 +64,7 @@
           @click="appStore.closeLoginModal()"
           class="btn"
         >
-          取消
+          {{ t('common.cancel') }}
         </button>
         <button 
           type="submit"
@@ -72,7 +72,7 @@
           class="btn btn-primary"
         >
           <Icon v-if="isLoading" icon="mdi:loading" :width="18" :height="18" class="animate-spin" />
-          {{ isLoading ? '登录中...' : '登录' }}
+          {{ isLoading ? t('login.loggingIn') : t('header.login') }}
         </button>
       </div>
     </form>
@@ -85,6 +85,7 @@ import Dialog from '~/components/common/Dialog.vue'
 import { useAppStore } from '~/stores/app'
 
 const appStore = useAppStore()
+const { t } = useI18n()
 
 const username = ref('')
 const password = ref('')
@@ -126,7 +127,7 @@ const handleLogin = async () => {
     // 登录成功后自动关闭模态框
     appStore.closeLoginModal('success')
   } catch (e: any) {
-    error.value = e.message || '登录失败，请检查空间ID和密码'
+    error.value = e.message || t('login.loginFailed')
   } finally {
     isLoading.value = false
   }

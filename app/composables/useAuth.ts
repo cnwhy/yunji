@@ -7,6 +7,7 @@ const loginPromise = ref<Promise<void> | null>(null)
 export const useAuth = () => {
     const appStore = useAppStore()
     const { showToast } = useToast()
+    const { t } = useI18n()
 
     async function openLoginModal() {
         if (loginPromise.value) {
@@ -93,7 +94,7 @@ export const useAuth = () => {
      */
     const ensureEditable = (): boolean => {
         if (appStore.isViewingAsPublic) {
-            showToast('正在浏览公开空间，无法编辑，请先返回我的空间', true)
+            showToast(t('errors.browsingPublicCannotEdit'), true)
             return false
         }
         return true

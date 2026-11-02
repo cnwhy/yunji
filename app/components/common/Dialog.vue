@@ -28,6 +28,8 @@ const emit = defineEmits<{
   'close': []
 }>()
 
+const { t } = useI18n()
+
 const open = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value)
@@ -69,7 +71,7 @@ function handleOpenChange(value: boolean) {
           <slot name="footer" />
         </div>
         
-        <DialogClose class="dialog-close-btn" aria-label="关闭">
+        <DialogClose class="dialog-close-btn" :aria-label="t('dialog.closeLabel')">
           <Icon icon="mdi:close" :width="20" :height="20" />
         </DialogClose>
       </DialogContent>

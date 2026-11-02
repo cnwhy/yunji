@@ -8,6 +8,7 @@ import { h, computed } from 'vue'
 import Icon from '~/components/Icon.vue'
 
 const { runAutoLogin, autoOpenLogin, isViewingAsPublic } = useAuth()
+const { t } = useI18n()
 
 const props = defineProps<{
   categoryName: string
@@ -76,19 +77,19 @@ const toggleTitleBar = () => {
 
 const categoryMenuItems = computed(() => [
   {
-    label: '显示标题栏',
+    label: t('category.showTitleBar'),
     divided: true,
     icon: () => h(Icon, { icon: 'mdi:eye' }),
     onClick: () => toggleTitleBar()
   },
   {
-    label: '添加站点',
+    label: t('category.addSite'),
     icon: () => h(Icon, { icon: 'mdi:plus' }),
     onClick: () => handleAddSite(props.categoryId),
     hidden: props.hideAddButton,
   },
   {
-    label: viewMode.value === 'normal' ? '切换到紧凑视图' : '切换到普通视图',
+    label: viewMode.value === 'normal' ? t('category.switchToCompact') : t('category.switchToNormal'),
     icon: () => h(Icon, { icon: viewMode.value === 'normal' ? 'mdi:view-list' : 'mdi:view-grid' }),
     onClick: () => toggleViewMode()
   }
@@ -319,14 +320,14 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
         <button 
           class="title-toggle-btn"
           @click="toggleTitleBar"
-          :title="'隐藏标题栏'"
+          :title="t('category.hideTitleBar')"
         >
           <Icon icon="mdi:eye-off-outline" :width="16" :height="16" />
         </button>
         <button 
           class="view-toggle-btn" 
           @click="toggleViewMode" 
-          :title="viewMode === 'normal' ? '切换到紧凑视图' : '切换到普通视图'"
+          :title="viewMode === 'normal' ? t('category.switchToCompact') : t('category.switchToNormal')"
         >
           <Icon v-if="viewMode === 'normal'" icon="mdi:view-grid" :width="16" :height="16" />
           <Icon v-else icon="mdi:view-list" :width="16" :height="16" />
@@ -335,7 +336,7 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
           v-if="!hideAddButton"
           class="add-cat-btn" 
           @click="handleAddSite(categoryId)" 
-          :title="`在 ${categoryName} 分类中添加`"
+          :title="t('category.addSiteInCategory', { name: categoryName })"
         >
           <Icon icon="mdi:plus" :width="16" :height="16" />
         </button>

@@ -45,12 +45,14 @@ const emit = defineEmits<{
 
 // 基础变量
 const baseClassName = 'core-image';
-const imgPlaceholders = {
-    init: getDataUrlTextSvg('默认图片', undefined, undefined, 'error'),
-    nosrc: getDataUrlTextSvg('暂无图片', undefined, undefined, 'error'),
-    loading: getDataUrlTextSvg('加载中', undefined, undefined, 'loading'),
-    error: getDataUrlTextSvg('加载失败', undefined, undefined, 'error'),
-};
+const { t } = useI18n();
+// 占位图文字按当前语言生成（响应式）
+const imgPlaceholders = computed(() => ({
+    init: getDataUrlTextSvg(t('image.default'), undefined, undefined, 'error'),
+    nosrc: getDataUrlTextSvg(t('image.empty'), undefined, undefined, 'error'),
+    loading: getDataUrlTextSvg(t('image.loading'), undefined, undefined, 'loading'),
+    error: getDataUrlTextSvg(t('image.error'), undefined, undefined, 'error'),
+}));
 
 // 状态声明
 const imgRef = ref<HTMLImageElement | null>(null);
@@ -91,11 +93,11 @@ const computedImageMeta = computed(() => {
     }
 
     function getSrc(currentStatus: string): string | undefined {
-        if (currentStatus === 'init') return getStatusSrc(init, imgPlaceholders.init);
-        if (currentStatus === 'nosrc') return getStatusSrc(nosrc, imgPlaceholders.nosrc) || getSrc('init');
-        if (currentStatus === 'loading') return getStatusSrc(loading, imgPlaceholders.loading) || getSrc('init');
+        if (currentStatus === 'init') return getStatusSrc(init, imgPlaceholders.value.init);
+        if (currentStatus === 'nosrc') return getStatusSrc(nosrc, imgPlaceholders.value.nosrc) || getSrc('init');
+        if (currentStatus === 'loading') return getStatusSrc(loading, imgPlaceholders.value.loading) || getSrc('init');
         if (currentStatus === 'error') {
-            return getStatusSrc(error, props.alt ? getDataUrlTextSvg(props.alt, undefined, undefined, 'error') : imgPlaceholders.error) || getSrc('init');
+            return getStatusSrc(error, props.alt ? getDataUrlTextSvg(props.alt, undefined, undefined, 'error') : imgPlaceholders.value.error) || getSrc('init');
         }
         return '';
     }

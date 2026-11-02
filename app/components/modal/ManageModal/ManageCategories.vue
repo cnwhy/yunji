@@ -15,6 +15,7 @@ const emit = defineEmits<{
 
 const appStore = useAppStore()
 const { showToast } = useToast()
+const { t } = useI18n()
 const {
   readCategoryTitleVisible,
   writeCategoryTitleVisible,
@@ -26,14 +27,14 @@ const {
 function toggleCategoryTitle(categoryId: string) {
   const newVal = !readCategoryTitleVisible(categoryId)
   writeCategoryTitleVisible(categoryId, newVal)
-  showToast(newVal ? '标题栏已显示' : '标题栏已隐藏')
+  showToast(newVal ? t('manageCategories.titleShown') : t('manageCategories.titleHidden'))
 }
 
 // 切换单个分类的视图模式
 function toggleCategoryView(categoryId: string) {
   const newMode = readCategoryViewMode(categoryId) === 'normal' ? 'compact' : 'normal'
   writeCategoryViewMode(categoryId, newMode)
-  showToast(newMode === 'compact' ? '已切换为紧凑视图' : '已切换为普通视图')
+  showToast(newMode === 'compact' ? t('manageCategories.switchedCompact') : t('manageCategories.switchedNormal'))
 }
 
 // 使用本地响应式数据
@@ -50,9 +51,9 @@ async function onCategoryDragEnd() {
     const dataService = new DataService()
     await dataService.batchUpdateSortOrder('categories', localCategories.value)
     await appStore.refreshData()
-    showToast('分类排序已更新')
+    showToast(t('manageCategories.sortUpdated'))
   } catch (err: any) {
-    showToast(err.message || '排序失败', true)
+    showToast(err.message || t('manageCategories.sortFailed'), true)
   }
 }
 
@@ -69,7 +70,7 @@ function startRename(id: string, currentName: string) {
 // 保存重命名
 async function saveRename(id: string) {
   if (!editingName.value.trim()) {
-    showToast('名称不能为空', true)
+    showToast(t('manageCategories.nameRequired'), true)
     return
   }
 
@@ -77,11 +78,11 @@ async function saveRename(id: string) {
     const dataService = new DataService()
     await dataService.renameItem('category', id, editingName.value)
     await appStore.refreshData()
-    showToast('已更新')
+    showToast(t('manageCategories.updated'))
     editingId.value = null
     editingName.value = ''
   } catch (err: any) {
-    showToast(err.message || '更新失败', true)
+    showToast(err.message || t('manageCategories.updateFailed'), true)
   }
 }
 
@@ -97,7 +98,7 @@ const newItemName = ref('')
 // 添加新项目
 async function handleAddItem() {
   if (!newItemName.value.trim()) {
-    showToast('请输入分类名称', true)
+    showToast(t('manageCategories.enterName'), true)
     return
   }
 
@@ -112,11 +113,11 @@ async function handleAddItem() {
     await dataService.createItem('category', newItemName.value, sortOrder)
     await appStore.refreshData()
 
-    showToast('已添加')
+    showToast(t('manageCategories.added'))
     newItemName.value = ''
     emit('saved')
   } catch (err: any) {
-    showToast(err.message || '添加失败', true)
+    showToast(err.message || t('manageCategories.addFailed'), true)
   }
 }
 
@@ -125,7 +126,7 @@ const deletingItem = ref<{ type: 'category'; id: string; name: string } | null>(
 const showDeleteConfirm = ref(false)
 
 const deleteConfirmMessage = computed(() => {
-  return deletingItem.value ? `确定要删除"${deletingItem.value.name}"吗？此操作不可恢复。` : ''
+  return deletingItem.value ? t('manageCategories.deleteConfirm', { name: deletingItem.value.name }) : ''
 })
 
 function handleDeleteItem(type: 'category', id: string, name: string) {
@@ -142,10 +143,10 @@ async function confirmDeleteItem() {
     const dataService = new DataService()
     await dataService.deleteItem(type, id)
     await appStore.refreshData()
-    showToast('已删除')
+    showToast(t('manageCategories.deleted'))
     emit('saved')
   } catch (err: any) {
-    showToast(err.message || '删除失败', true)
+    showToast(err.message || t('manageCategories.deleteFailed'), true)
   } finally {
     showDeleteConfirm.value = false
     deletingItem.value = null
@@ -177,8 +178,8 @@ async function confirmDeleteItem() {
               >
             </div>
             <div class="item-actions" style="opacity: 1;">
-              <button class="action-btn" @click="saveRename(cat.id)" title="保存"><Icon icon="mdi:check" :width="16" :height="16" /></button>
-              <button class="action-btn" @click="cancelRename" title="取消"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+              <button class="action-btn" @click="saveRename(cat.id)" :title="t('common.save')"><Icon icon="mdi:check" :width="16" :height="16" /></button>
+              <button class="action-btn" @click="cancelRename" :title="t('common.cancel')"><Icon icon="mdi:close" :width="16" :height="16" /></button>
             </div>
           </template>
           <template v-else>
@@ -189,7 +190,7 @@ async function confirmDeleteItem() {
               <button
                 class="action-btn"
                 @click="toggleCategoryTitle(cat.id)"
-                :title="readCategoryTitleVisible(cat.id) ? '点击隐藏标题栏' : '点击显示标题栏'"
+                :title="readCategoryTitleVisible(cat.id) ? t('manageCategories.clickHideTitle') : t('manageCategories.clickShowTitle')"
                 :class="{ 'title-visible-active': readCategoryTitleVisible(cat.id) }"
               >
                 <Icon :icon="readCategoryTitleVisible(cat.id) ? 'mdi:eye' : 'mdi:eye-off'" :width="16" :height="16" />
@@ -197,12 +198,12 @@ async function confirmDeleteItem() {
               <button
                 class="action-btn"
                 @click="toggleCategoryView(cat.id)"
-                :title="readCategoryViewMode(cat.id) === 'normal' ? '切换到紧凑视图' : '切换到普通视图'"
+                :title="readCategoryViewMode(cat.id) === 'normal' ? t('manageCategories.switchCompact') : t('manageCategories.switchNormal')"
               >
                 <Icon :icon="readCategoryViewMode(cat.id) === 'normal' ? 'mdi:view-grid' : 'mdi:view-list'" :width="16" :height="16" />
               </button>
-              <button class="action-btn" @click="startRename(cat.id, cat.name)" title="重命名"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
-              <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" title="删除"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+              <button class="action-btn" @click="startRename(cat.id, cat.name)" :title="t('manageCategories.rename')"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
+              <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" :title="t('manageCategories.delete')"><Icon icon="mdi:close" :width="16" :height="16" /></button>
             </div>
           </template>
         </div>
@@ -215,24 +216,24 @@ async function confirmDeleteItem() {
       <div class="add-item-section">
         <div class="section-header">
           <Icon icon="mdi:plus-circle-outline" :width="18" :height="18" />
-          <span>添加新分类</span>
+          <span>{{ t('manageCategories.addTitle') }}</span>
         </div>
         <div class="add-item-form">
           <input
             v-model="newItemName"
             type="text"
-            placeholder="输入分类名称"
+            :placeholder="t('manageCategories.namePlaceholder')"
             @keyup.enter="handleAddItem"
             class="item-input-field"
           >
           <button class="btn btn-primary add-btn" @click="handleAddItem">
             <Icon icon="mdi:plus" :width="18" :height="18" />
-            <span>添加</span>
+            <span>{{ t('common.add') }}</span>
           </button>
         </div>
         <div class="form-hint">
           <Icon icon="mdi:lightbulb-outline" :width="14" :height="14" />
-          <span>提示：拖动项目可以调整顺序</span>
+          <span>{{ t('manageCategories.dragHint') }}</span>
         </div>
       </div>
     </template>
@@ -240,10 +241,10 @@ async function confirmDeleteItem() {
     <!-- 删除确认对话框 -->
     <ConfirmDialog
       v-model="showDeleteConfirm"
-      title="删除确认"
+      :title="t('manageCategories.deleteTitle')"
       :message="deleteConfirmMessage"
       type="danger"
-      confirm-text="删除"
+      :confirm-text="t('common.delete')"
       @confirm="confirmDeleteItem"
     />
   </Layout>

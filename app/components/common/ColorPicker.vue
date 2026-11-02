@@ -11,6 +11,8 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
+const { t } = useI18n()
+
 // 控制 Popover 的打开/关闭状态
 const isOpen = ref(false)
 
@@ -29,7 +31,7 @@ const selectColor = (color: string) => {
       <button 
         class="color-picker-trigger"
         :style="{ backgroundColor: modelValue }"
-        title="点击选择颜色"
+        :title="t('colorPicker.chooseColor')"
       >
       </button>
     </PopoverTrigger>

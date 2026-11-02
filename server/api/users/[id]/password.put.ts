@@ -3,6 +3,7 @@ import { getUserById, updatePasswordHash } from '#server/db/repositories/users'
 import { hashPassword, verifyPassword } from '#server/utils/password'
 import { requireAuth } from '#server/utils'
 import { invalidateUserSessions } from '#server/utils/session-persistent'
+import { tServer } from '#server/utils/i18n'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -10,14 +11,14 @@ export default defineEventHandler(async (event) => {
     const currentUser = requireAuth(event)
 
     const id = event.context.params?.id
-    if (!id) throw new Error('缺少空间ID')
+    if (!id) throw new Error(tServer(event, 'server.missingSpaceId'))
 
     // 检查用户是否存在
     const user = await getUserById(id)
     if (!user) {
       throw createError({
         statusCode: 404,
-        message: '空间不存在'
+        message: tServer(event, 'server.users.spaceNotFound')
       })
     }
 
@@ -25,7 +26,7 @@ export default defineEventHandler(async (event) => {
     if (currentUser.role !== 'admin' && currentUser.userId !== id) {
       throw createError({
         statusCode: 403,
-        message: '没有权限修改此空间的密码'
+        message: tServer(event, 'server.users.noPasswordPermission')
       })
     }
 
@@ -35,7 +36,7 @@ export default defineEventHandler(async (event) => {
     if (!newPassword || newPassword.trim() === '') {
       throw createError({
         statusCode: 400,
-        message: '新密码不能为空'
+        message: tServer(event, 'server.users.newPasswordRequired')
       })
     }
 
@@ -44,14 +45,14 @@ export default defineEventHandler(async (event) => {
       if (!oldPassword || oldPassword.trim() === '') {
         throw createError({
           statusCode: 400,
-          message: '请输入当前密码'
+          message: tServer(event, 'server.users.currentPasswordRequired')
         })
       }
 
       if (!verifyPassword(oldPassword, user.password_hash)) {
         throw createError({
           statusCode: 401,
-          message: '当前密码不正确'
+          message: tServer(event, 'server.users.currentPasswordIncorrect')
         })
       }
     }
@@ -65,7 +66,7 @@ export default defineEventHandler(async (event) => {
 
     return {
       success: true,
-      message: '密码修改成功，请重新登录'
+      message: tServer(event, 'server.users.passwordChanged')
     }
   } catch (error: any) {
     if (error.statusCode) {
@@ -73,7 +74,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({
       statusCode: 500,
-      message: `修改密码失败: ${error.message}`
+      message: tServer(event, 'server.users.passwordChangeFailed', { error: error.message })
     })
   }
 })

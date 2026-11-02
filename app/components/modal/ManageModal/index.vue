@@ -16,6 +16,7 @@ const emit = defineEmits<{
 const appStore = useAppStore()
 // 真实登录且未浏览他人公开空间时，才可修改自己空间的配置
 const { isAuthenticated } = useAuth()
+const { t } = useI18n()
 
 // 活动标签页
 const activeTab = ref<'taxonomy' | 'settings' | 'backup' | 'users'>('taxonomy')
@@ -46,13 +47,13 @@ const allViewMode = computed<'normal' | 'compact' | null>(() => {
 function toggleAllTitles() {
   const visible = allTitleVisible.value !== true
   props.categories.forEach(cat => writeCategoryTitleVisible(cat.id, visible))
-  showToast(visible ? '全部标题栏已显示' : '全部标题栏已隐藏')
+  showToast(visible ? t('manage.allTitlesShown') : t('manage.allTitlesHidden'))
 }
 
 function toggleAllViewModes() {
   const mode: 'normal' | 'compact' = allViewMode.value === 'compact' ? 'normal' : 'compact'
   props.categories.forEach(cat => writeCategoryViewMode(cat.id, mode))
-  showToast(mode === 'compact' ? '全部已切换为紧凑视图' : '全部已切换为普通视图')
+  showToast(mode === 'compact' ? t('manage.allCompact') : t('manage.allNormal'))
 }
 
 // 关闭模态框
@@ -67,7 +68,7 @@ function handleClose() {
   <Dialog 
     :model-value="modelValue" 
     @update:model-value="emit('update:modelValue', $event)"
-    title="设置"
+    :title="t('manage.title')"
     :max-width="'600px'"
     height="95vh"
     :scrollable="true"
@@ -82,7 +83,7 @@ function handleClose() {
         @click="activeTab = 'taxonomy'"
       >
         <Icon icon="mdi:folder-multiple-outline" :width="18" :height="18" />
-        <span>分类与环境</span>
+        <span>{{ t('manage.tabTaxonomy') }}</span>
       </button>
       <button
         v-if="isAuthenticated"
@@ -91,7 +92,7 @@ function handleClose() {
         @click="activeTab = 'settings'"
       >
         <Icon icon="mdi:cog-outline" :width="18" :height="18" />
-        <span>空间设置</span>
+        <span>{{ t('manage.tabSettings') }}</span>
       </button>
       <button
         v-if="appStore.currentUser?.role === 'admin'"
@@ -100,7 +101,7 @@ function handleClose() {
         @click="activeTab = 'users'"
       >
         <Icon icon="mdi:account-group-outline" :width="18" :height="18" />
-        <span>空间管理</span>
+        <span>{{ t('manage.tabUsers') }}</span>
       </button>
       <button
         v-if="appStore.currentUser?.role === 'admin'"
@@ -109,7 +110,7 @@ function handleClose() {
         @click="activeTab = 'backup'"
       >
         <Icon icon="mdi:database-outline" :width="18" :height="18" />
-        <span>备份恢复</span>
+        <span>{{ t('manage.tabBackup') }}</span>
       </button>
     </div>
 
@@ -123,7 +124,7 @@ function handleClose() {
             @click="activeTaxonomyTab = 'categories'"
           >
             <Icon icon="mdi:folder-outline" :width="16" :height="16" />
-            <span>分类</span>
+            <span>{{ t('manage.categories') }}</span>
             <span class="subtab-badge">{{ categories.length }}</span>
           </button>
           <button
@@ -132,7 +133,7 @@ function handleClose() {
             @click="activeTaxonomyTab = 'environments'"
           >
             <Icon icon="mdi:server-outline" :width="16" :height="16" />
-            <span>环境</span>
+            <span>{{ t('manage.environments') }}</span>
             <span class="subtab-badge">{{ environments.length }}</span>
           </button>
 
@@ -144,7 +145,7 @@ function handleClose() {
             <button
               type="button"
               class="batch-icon-btn"
-              :title="allTitleVisible === true ? '全部隐藏标题栏' : '全部显示标题栏'"
+              :title="allTitleVisible === true ? t('manage.allHideTitles') : t('manage.allShowTitles')"
               @click="toggleAllTitles"
             >
               <Icon :icon="allTitleVisible === false ? 'mdi:eye-off' : 'mdi:eye'" :width="15" :height="15" />
@@ -152,7 +153,7 @@ function handleClose() {
             <button
               type="button"
               class="batch-icon-btn"
-              :title="allViewMode === 'compact' ? '全部切换为普通视图' : '全部切换为紧凑视图'"
+              :title="allViewMode === 'compact' ? t('manage.allToNormal') : t('manage.allToCompact')"
               @click="toggleAllViewModes"
             >
               <Icon :icon="allViewMode === 'compact' ? 'mdi:view-list' : 'mdi:view-grid'" :width="15" :height="15" />

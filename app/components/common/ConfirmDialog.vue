@@ -11,10 +11,10 @@ const props = withDefaults(defineProps<{
   loading?: boolean
 }>(), {
   modelValue: false,
-  title: '确认操作',
+  title: '',
   message: '',
-  confirmText: '确认',
-  cancelText: '取消',
+  confirmText: '',
+  cancelText: '',
   type: 'default',
   loading: false
 })
@@ -24,6 +24,13 @@ const emit = defineEmits<{
   'confirm': []
   'cancel': []
 }>()
+
+const { t } = useI18n()
+
+// 未传入时使用本地化默认文案
+const titleText = computed(() => props.title || t('confirmDialog.defaultTitle'))
+const confirmText = computed(() => props.confirmText || t('confirmDialog.confirm'))
+const cancelText = computed(() => props.cancelText || t('confirmDialog.cancel'))
 
 function handleConfirm() {
   emit('confirm')
@@ -81,7 +88,7 @@ watch(() => props.modelValue, (newValue) => {
 <template>
   <Dialog
     :model-value="modelValue"
-    :title="title"
+    :title="titleText"
     :max-width="'420px'"
     :close-on-overlay-click="!loading"
     @update:model-value="handleClose"
