@@ -147,7 +147,8 @@ export default defineEventHandler(async (event) => {
   let isViewingAsPublic = false
 
   if (sessionUser) {
-    if (selectedPublicUser) {
+    // 浏览的公开空间如果是自己，视同浏览自己的空间（避免 /u/<自己的用户名> 被误判为公开浏览）
+    if (selectedPublicUser && selectedPublicUser.userId !== sessionUser.userId) {
       user = selectedPublicUser
       isViewingAsPublic = true
     } else {
