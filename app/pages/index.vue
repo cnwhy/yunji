@@ -207,9 +207,9 @@ const confirmDeleteSite = async () => {
     const dataService = new DataService()
     await dataService.deleteSite(deletingSiteId.value)
     await appStore.refreshData()
-    showToast(t('home.deleted'))
+    showToast(t('common.deleted'))
   } catch (err: any) {
-    showToast(err.message || t('home.deleteFailed'), true)
+    showToast(err.message || t('common.deleteFailed'), true)
   } finally {
     showDeleteConfirm.value = false
     deletingSiteId.value = null
@@ -268,7 +268,7 @@ const handleReorderSites = async (categoryId: string, reorderedSites: typeof app
 
     showToast(t('home.sortUpdated'))
   } catch (err: any) {
-    showToast(err.message || t('home.sortFailed'), true)
+    showToast(err.message || t('common.sortFailed'), true)
   }
 }
 
@@ -573,10 +573,10 @@ const handleOpenLogin = () => {
   <ModalManageModal v-model="showManageModal" :categories="appStore.categories" :environments="appStore.environments" />
 
   <!-- 删除确认对话框 -->
-  <ConfirmDialog v-model="showDeleteConfirm" :title="t('home.deleteConfirmTitle')" :message="t('home.deleteConfirmMessage')" type="danger" :confirm-text="t('common.delete')"
+  <ConfirmDialog v-model="showDeleteConfirm" :title="t('common.deleteConfirmTitle')" :message="t('home.deleteConfirmMessage')" type="danger" :confirm-text="t('common.delete')"
     @confirm="confirmDeleteSite" />
 
   <!-- 退出登录确认对话框 -->
-  <ConfirmDialog v-model="showLogoutConfirm" :title="t('home.logoutConfirmTitle')" :message="t('home.logoutConfirmMessage')" type="warning" :confirm-text="t('home.logoutConfirmButton')"
+  <ConfirmDialog v-model="showLogoutConfirm" :title="t('common.logout')" :message="t('home.logoutConfirmMessage')" type="warning" :confirm-text="t('home.logoutConfirmButton')"
     @confirm="handleLogout" />
 </template>

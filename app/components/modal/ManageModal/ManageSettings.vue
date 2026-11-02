@@ -61,8 +61,8 @@ const bgColorPresets = computed(() => [
   { value: 'rgba(30, 41, 59, 0.5)', name: t('manageSettings.bgPresetNavy') },
   { value: 'rgba(0, 0, 0, 0.4)', name: t('manageSettings.bgPresetBlack') },
   { value: 'rgba(255, 255, 255, 0.2)', name: t('manageSettings.bgPresetLight') },
-  { value: 'rgba(59, 130, 246, 0.15)', name: t('manageSettings.bgPresetBlue') },
-  { value: 'rgba(139, 92, 246, 0.15)', name: t('manageSettings.bgPresetPurple') }
+  { value: 'rgba(59, 130, 246, 0.15)', name: t('color.blue') },
+  { value: 'rgba(139, 92, 246, 0.15)', name: t('color.purple') }
 ])
 
 // ============ 背景图片设置 ============
@@ -176,7 +176,7 @@ async function handleSaveSettings() {
     // savedBgImage.value = settingsForm.value.bg_image
     savedSnapshot.value = { ...settingsForm.value }
   } catch (err: any) {
-    showToast(err.data?.message || err.message || t('manageSettings.saveFailed'), true)
+    showToast(err.data?.message || err.message || t('common.saveFailed'), true)
   } finally {
     isSavingSettings.value = false
   }
@@ -528,12 +528,12 @@ async function handleFileUpload(event: Event) {
       <div class="settings-actions">
         <button class="btn btn-reset" @click="handleResetSettings" :disabled="!hasChanges">
           <Icon icon="mdi:restore" :width="18" :height="18" />
-          <span>{{ t('manageSettings.reset') }}</span>
+          <span>{{ t('common.reset') }}</span>
         </button>
         <button class="btn btn-primary" @click="handleSaveSettings" :disabled="isSavingSettings">
           <Icon v-if="isSavingSettings" icon="mdi:loading" :width="18" :height="18" class="rotating" />
           <Icon v-else icon="mdi:check" :width="18" :height="18" />
-          <span>{{ isSavingSettings ? t('manageSettings.saving') : t('manageSettings.saveSettings') }}</span>
+          <span>{{ isSavingSettings ? t('common.saving') : t('manageSettings.saveSettings') }}</span>
         </button>
       </div>
     </template>

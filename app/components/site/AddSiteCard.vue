@@ -21,10 +21,10 @@ const { t } = useI18n()
       <Icon icon="mdi:plus" :width="24" :height="24" />
     </div>
     <div v-if="viewMode !== 'compact'" class="site-info">
-      <div class="site-name">{{ t('addSiteCard.addSite') }}</div>
+      <div class="site-name">{{ t('common.addSite') }}</div>
       <div class="site-url">{{ t('addSiteCard.clickToAddTo', { name: categoryName }) }}</div>
     </div>
-    <div v-else class="site-name-compact">{{ t('addSiteCard.add') }}</div>
+    <div v-else class="site-name-compact">{{ t('common.add') }}</div>
   </div>
 </template>
 

@@ -20,14 +20,14 @@ const { t } = useI18n()
 
 // 预设颜色选项（鲜亮且对比明显的颜色）
 const colorOptions = computed(() => [
-  { value: '#ef4444', name: t('manageEnvironments.colorRed') },
-  { value: '#f59e0b', name: t('manageEnvironments.colorAmber') },
-  { value: '#84cc16', name: t('manageEnvironments.colorLime') },
-  { value: '#06b6d4', name: t('manageEnvironments.colorCyan') },
-  { value: '#3b82f6', name: t('manageEnvironments.colorBlue') },
-  { value: '#8b5cf6', name: t('manageEnvironments.colorPurple') },
-  { value: '#ec4899', name: t('manageEnvironments.colorPink') },
-  { value: '#f97316', name: t('manageEnvironments.colorOrange') }
+  { value: '#ef4444', name: t('color.red') },
+  { value: '#f59e0b', name: t('color.amber') },
+  { value: '#84cc16', name: t('color.lime') },
+  { value: '#06b6d4', name: t('color.cyan') },
+  { value: '#3b82f6', name: t('color.blue') },
+  { value: '#8b5cf6', name: t('color.purple') },
+  { value: '#ec4899', name: t('color.pink') },
+  { value: '#f97316', name: t('color.orange') }
 ])
 
 const defColor: string = colorOptions.value[0]!.value
@@ -62,7 +62,7 @@ async function onEnvDragEnd() {
     await appStore.refreshData()
     showToast(t('manageEnvironments.sortUpdated'))
   } catch (err: any) {
-    showToast(err.message || t('manageEnvironments.sortFailed'), true)
+    showToast(err.message || t('common.sortFailed'), true)
   }
 }
 
@@ -80,7 +80,7 @@ function startRename(id: string, currentName: string, currentColor?: string) {
 
 async function saveRename(id: string) {
   if (!editingName.value.trim()) {
-    showToast(t('manageEnvironments.nameRequired'), true)
+    showToast(t('common.nameRequired'), true)
     return
   }
 
@@ -88,12 +88,12 @@ async function saveRename(id: string) {
     const dataService = new DataService()
     await dataService.updateEnvironment(id, editingName.value, editingColor.value)
     await appStore.refreshData()
-    showToast(t('manageEnvironments.updated'))
+    showToast(t('common.updated'))
     editingId.value = null
     editingName.value = ''
     editingColor.value = defColor
   } catch (err: any) {
-    showToast(err.message || t('manageEnvironments.updateFailed'), true)
+    showToast(err.message || t('common.updateFailed'), true)
   }
 }
 
@@ -130,12 +130,12 @@ async function handleAddItem() {
     await dataService.createItem('env', newItemName.value, sortOrder, newItemColor.value)
     await appStore.refreshData()
 
-    showToast(t('manageEnvironments.added'))
+    showToast(t('common.added'))
     newItemName.value = ''
     newItemColor.value = getNextColor()
     emit('saved')
   } catch (err: any) {
-    showToast(err.message || t('manageEnvironments.addFailed'), true)
+    showToast(err.message || t('common.addFailed'), true)
   }
 }
 
@@ -144,7 +144,7 @@ const deletingItem = ref<{ type: 'env'; id: string; name: string } | null>(null)
 const showDeleteConfirm = ref(false)
 
 const deleteConfirmMessage = computed(() => {
-  return deletingItem.value ? t('manageEnvironments.deleteConfirm', { name: deletingItem.value.name }) : ''
+  return deletingItem.value ? t('common.deleteConfirm', { name: deletingItem.value.name }) : ''
 })
 
 function handleDeleteItem(type: 'env', id: string, name: string) {
@@ -161,10 +161,10 @@ async function confirmDeleteItem() {
     const dataService = new DataService()
     await dataService.deleteItem(type, id)
     await appStore.refreshData()
-    showToast(t('manageEnvironments.deleted'))
+    showToast(t('common.deleted'))
     emit('saved')
   } catch (err: any) {
-    showToast(err.message || t('manageEnvironments.deleteFailed'), true)
+    showToast(err.message || t('common.deleteFailed'), true)
   } finally {
     showDeleteConfirm.value = false
     deletingItem.value = null
@@ -212,8 +212,8 @@ async function confirmDeleteItem() {
               {{ env.name }}
             </div>
             <div class="item-actions">
-              <button class="action-btn" @click="startRename(env.id, env.name, env.color)" :title="t('manageEnvironments.rename')"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
-              <button class="action-btn del" @click="handleDeleteItem('env', env.id, env.name)" :title="t('manageEnvironments.delete')"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+              <button class="action-btn" @click="startRename(env.id, env.name, env.color)" :title="t('common.rename')"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
+              <button class="action-btn del" @click="handleDeleteItem('env', env.id, env.name)" :title="t('common.delete')"><Icon icon="mdi:close" :width="16" :height="16" /></button>
             </div>
           </template>
         </div>
@@ -246,7 +246,7 @@ async function confirmDeleteItem() {
         </div>
         <div class="form-hint">
           <Icon icon="mdi:lightbulb-outline" :width="14" :height="14" />
-          <span>{{ t('manageEnvironments.dragHint') }}</span>
+          <span>{{ t('common.dragHint') }}</span>
         </div>
       </div>
     </template>
@@ -254,7 +254,7 @@ async function confirmDeleteItem() {
     <!-- 删除确认对话框 -->
     <ConfirmDialog
       v-model="showDeleteConfirm"
-      :title="t('manageEnvironments.deleteTitle')"
+      :title="t('common.deleteConfirmTitle')"
       :message="deleteConfirmMessage"
       type="danger"
       :confirm-text="t('common.delete')"

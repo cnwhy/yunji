@@ -175,7 +175,7 @@ const handlePasswordChangeLogout = () => {
     <div class="header-right">
       <!-- 添加按钮 -->
       <button v-if="isAuthenticated" class="btn btn-primary" @click="handleAddSite">
-        <Icon icon="mdi:plus" :width="18" :height="18" /><span class="btn-text">{{ t('header.add') }}</span>
+        <Icon icon="mdi:plus" :width="18" :height="18" /><span class="btn-text">{{ t('common.add') }}</span>
       </button>
 
       <!-- 桌面端：直接显示按钮和用户信息 -->
@@ -188,7 +188,7 @@ const handlePasswordChangeLogout = () => {
               {{ (isViewingAsPublic ? appStore.currentUser : appStore.sessionUser)?.username?.charAt(0).toUpperCase() || 'U' }}
             </div>
             <span class="username">{{ (isViewingAsPublic ? appStore.currentUser : appStore.sessionUser)?.username }}</span>
-            <span v-if="isViewingAsPublic" class="user-badge">{{ t('header.publicBadge') }}</span>
+            <span v-if="isViewingAsPublic" class="user-badge">{{ t('common.public') }}</span>
             <Icon icon="mdi:chevron-down" class="arrow-icon" :class="{ rotated: showUserMenu }" :width="16"
               :height="16" />
           </div>
@@ -227,7 +227,7 @@ const handlePasswordChangeLogout = () => {
 
               <button v-if="isAuthenticated" class="dropdown-item" @click="handleOpenChangePassword">
                 <Icon icon="mdi:key-change" :width="18" :height="18" />
-                <span>{{ t('header.changePassword') }}</span>
+                <span>{{ t('common.changePassword') }}</span>
               </button>
 
               <!-- 切换浏览空间 / 我的账号 -->
@@ -268,7 +268,7 @@ const handlePasswordChangeLogout = () => {
 
               <button class="dropdown-item logout-item" @click="handleLogout">
                 <Icon icon="mdi:logout" :width="18" :height="18" />
-                <span>{{ t('header.logout') }}</span>
+                <span>{{ t('common.logout') }}</span>
               </button>
             </div>
           </Transition>
@@ -288,7 +288,7 @@ const handlePasswordChangeLogout = () => {
                 {{ appStore.currentUser?.username?.charAt(0).toUpperCase() || 'U' }}
               </div>
               <span class="username">{{ appStore.currentUser?.username }}</span>
-              <span class="user-badge">{{ t('header.publicBadge') }}</span>
+              <span class="user-badge">{{ t('common.public') }}</span>
               <Icon icon="mdi:chevron-down" class="arrow-icon" :class="{ rotated: showUserMenu }" :width="16"
                 :height="16" />
             </div>
@@ -302,7 +302,7 @@ const handlePasswordChangeLogout = () => {
                   </div>
                   <div class="user-details">
                     <div class="user-name">{{ appStore.currentUser?.username }}</div>
-                    <div class="user-role">{{ t('header.publicSpace') }}</div>
+                    <div class="user-role">{{ t('common.publicSpace') }}</div>
                   </div>
                 </div>
 
@@ -386,7 +386,7 @@ const handlePasswordChangeLogout = () => {
               </div>
               <div class="user-details">
                 <div class="user-name">{{ appStore.currentUser?.username }}</div>
-                <div class="user-role">{{ t('header.publicSpace') }}</div>
+                <div class="user-role">{{ t('common.publicSpace') }}</div>
               </div>
             </div>
 
@@ -432,7 +432,7 @@ const handlePasswordChangeLogout = () => {
 
             <button v-if="isAuthenticated" @click="handleOpenChangePassword">
               <Icon icon="mdi:key-change" :width="18" :height="18" />
-              <span>{{ t('header.changePassword') }}</span>
+              <span>{{ t('common.changePassword') }}</span>
             </button>
 
             <button @click="handleToggleTheme">
@@ -451,7 +451,7 @@ const handlePasswordChangeLogout = () => {
 
             <button v-else @click="handleLogout" class="logout-item">
               <Icon icon="mdi:logout" :width="18" :height="18" />
-              <span>{{ t('header.logout') }}</span>
+              <span>{{ t('common.logout') }}</span>
             </button>
           </div>
         </Transition>

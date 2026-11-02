@@ -129,7 +129,7 @@ async function handleSaveEditUser() {
     showToast(t('manageUsers.spaceUpdated'))
     await loadUsers()
   } catch (err: any) {
-    showToast(err.data?.message || t('manageUsers.updateFailed'), true)
+    showToast(err.data?.message || t('common.updateFailed'), true)
   } finally {
     userLoading.value = false
   }
@@ -154,7 +154,7 @@ async function handleUpdateUser(user: User, field: 'is_disabled' | 'is_public' |
 
     showToast(t('manageUsers.updateSuccess'))
   } catch (err: any) {
-    showToast(err.data?.message || t('manageUsers.updateFailed'), true)
+    showToast(err.data?.message || t('common.updateFailed'), true)
   }
 }
 
@@ -170,7 +170,7 @@ async function handleDeleteUser(user: User) {
     showToast(t('manageUsers.spaceDeleted'))
     await loadUsers()
   } catch (err: any) {
-    showToast(err.data?.message || t('manageUsers.deleteFailed'), true)
+    showToast(err.data?.message || t('common.deleteFailed'), true)
   }
 }
 
@@ -222,7 +222,7 @@ onMounted(() => {
       <table class="user-table">
         <thead>
           <tr>
-            <th>{{ t('manageUsers.thSpaceId') }}</th>
+            <th>{{ t('common.spaceId') }}</th>
             <th>{{ t('manageUsers.thSpaceType') }}</th>
             <th>{{ t('manageUsers.thStatus') }}</th>
             <th>{{ t('manageUsers.thCreatedAt') }}</th>
@@ -245,7 +245,7 @@ onMounted(() => {
             <td>
               <div class="status-badges">
                 <span v-if="user.is_disabled === 1" class="badge disabled-badge">{{ t('manageUsers.badgeDisabled') }}</span>
-                <span v-if="user.is_public === 1" class="badge public-badge">{{ t('manageUsers.badgePublic') }}</span>
+                <span v-if="user.is_public === 1" class="badge public-badge">{{ t('common.public') }}</span>
                 <span v-if="user.is_disabled === 0 && user.is_public === 0" class="text-muted">{{ t('manageUsers.badgePrivate') }}</span>
               </div>
             </td>
@@ -292,7 +292,7 @@ onMounted(() => {
                 <button
                   class="action-btn-sm"
                   @click="openChangePasswordDialog(user)"
-                  :title="t('manageUsers.changePassword')"
+                  :title="t('common.changePassword')"
                 >
                   <Icon icon="mdi:key-change" :width="16" :height="16" />
                 </button>
@@ -327,12 +327,12 @@ onMounted(() => {
         <div class="form-row">
           <label>
             <Icon icon="mdi:account-outline" :width="16" :height="16" />
-            <span>{{ t('manageUsers.thSpaceId') }}</span>
+            <span>{{ t('common.spaceId') }}</span>
           </label>
           <input
             v-model="newUserForm.username"
             type="text"
-            :placeholder="t('manageUsers.usernamePlaceholder')"
+            :placeholder="t('common.enterSpaceId')"
             autocomplete="username"
           />
         </div>
@@ -340,12 +340,12 @@ onMounted(() => {
         <div class="form-row">
           <label>
             <Icon icon="mdi:key-outline" :width="16" :height="16" />
-            <span>{{ t('manageUsers.passwordLabel') }}</span>
+            <span>{{ t('common.password') }}</span>
           </label>
           <input
             v-model="newUserForm.password"
             type="password"
-            :placeholder="t('manageUsers.passwordPlaceholder')"
+            :placeholder="t('common.enterPassword')"
             autocomplete="new-password"
           />
         </div>
@@ -368,7 +368,7 @@ onMounted(() => {
               v-model="newUserForm.is_public"
             />
             <Icon icon="mdi:eye-outline" :width="16" :height="16" />
-            <span>{{ t('manageUsers.publicSpace') }}</span>
+            <span>{{ t('common.publicSpace') }}</span>
           </label>
         </div>
 
@@ -414,12 +414,12 @@ onMounted(() => {
         <div class="form-row">
           <label>
             <Icon icon="mdi:account-outline" :width="16" :height="16" />
-            <span>{{ t('manageUsers.thSpaceId') }}</span>
+            <span>{{ t('common.spaceId') }}</span>
           </label>
           <input
             v-model="editUserForm.username"
             type="text"
-            :placeholder="t('manageUsers.usernamePlaceholder')"
+            :placeholder="t('common.enterSpaceId')"
             autocomplete="off"
           />
         </div>
@@ -446,7 +446,7 @@ onMounted(() => {
               v-model="editUserForm.is_public"
             />
             <Icon icon="mdi:eye-outline" :width="16" :height="16" />
-            <span>{{ t('manageUsers.publicSpace') }}</span>
+            <span>{{ t('common.publicSpace') }}</span>
           </label>
         </div>
 

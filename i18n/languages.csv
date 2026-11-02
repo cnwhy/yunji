@@ -24,6 +24,45 @@ common.none,无,None
 common.uncategorized,未分类,Uncategorized
 common.unknownCategory,未知分类,Unknown category
 common.back,返回,Back
+color.default,默认,Default
+color.red,红色,Red
+color.amber,琥珀色,Amber
+color.lime,青柠绿,Lime
+color.cyan,青色,Cyan
+color.blue,蓝色,Blue
+color.purple,紫色,Purple
+color.pink,粉色,Pink
+color.orange,橙色,Orange
+color.green,绿色,Green
+color.yellow,黄色,Yellow
+color.gray,灰色,Gray
+color.black,黑色,Black
+color.white,白色,White
+common.deleted,已删除,Deleted
+common.deleteFailed,删除失败,Failed to delete
+common.updateFailed,更新失败,Failed to update
+common.updated,已更新,Updated
+common.added,已添加,Added
+common.addFailed,添加失败,Failed to add
+common.saveFailed,保存失败,Failed to save
+common.sortFailed,排序失败,Failed to update sort order
+common.nameRequired,名称不能为空,Name cannot be empty
+common.rename,重命名,Rename
+common.dragHint,提示：拖动项目可以调整顺序,Tip: drag items to reorder
+common.deleteConfirmTitle,删除确认,Confirm deletion
+common.enterCategoryName,请输入分类名称,Please enter a category name
+common.deleteConfirm,"确定要删除""{name}""吗？此操作不可恢复。","Are you sure you want to delete ""{name}""? This cannot be undone."
+common.changePassword,修改密码,Change password
+common.password,密码,Password
+common.enterPassword,请输入密码,Enter password
+common.enterSpaceId,请输入空间ID,Enter space ID
+common.spaceId,空间ID,Space ID
+common.public,公开,Public
+common.publicSpace,公开空间,Public space
+common.logout,退出登录,Log out
+common.addSite,添加站点,Add site
+common.switchToCompact,切换到紧凑视图,Switch to compact view
+common.switchToNormal,切换到普通视图,Switch to normal view
 app.name,云笈,Yunji
 app.titleSuffix,导航管理器,Navigation Manager
 app.description,云笈 - 一个现代化的动态导航管理工具，收藏珍贵网络资源的数字书箱,"Yunji - a modern dynamic navigation management tool, a digital bookshelf for treasured web resources"
@@ -34,13 +73,10 @@ time.justNow,刚刚,just now
 time.minutesAgo,{count} 分钟前,{count} minutes ago
 time.hoursAgo,{count} 小时前,{count} hours ago
 time.daysAgo,{count} 天前,{count} days ago
-header.add,添加,Add
-header.publicBadge,公开,Public
 header.currentSpace,当前空间,Current space
 header.viewingSpace,正在浏览：{name}（公开）,Viewing: {name} (public)
 header.backToMySpace,返回我的空间,Back to my space
 header.manageSettings,管理设置,Manage & Settings
-header.changePassword,修改密码,Change password
 header.switchBrowseSpace,切换浏览空间,Switch browsing space
 header.mySpace,{name}（我的空间）,{name} (My space)
 header.switchPublicSpace,切换公开空间,Switch public space
@@ -48,11 +84,9 @@ header.lightTheme,亮色主题,Light theme
 header.darkTheme,暗色主题,Dark theme
 header.switchToLight,切换到亮色主题,Switch to light theme
 header.switchToDark,切换到暗色主题,Switch to dark theme
-header.logout,退出登录,Log out
 header.login,登录,Log in
 header.loginSpace,登录空间,Log in to space
 header.moreOptions,更多选项,More options
-header.publicSpace,公开空间,Public space
 home.searchPlaceholder,搜索站点名称、URL或备注...,"Search sites by name, URL or remark..."
 home.clearSearch,清除搜索,Clear search
 home.loading,正在加载数据...,Loading data...
@@ -60,10 +94,7 @@ home.noResults,没有找到匹配的站点,No matching sites found
 home.pleaseLogin,请先登录以查看您的导航数据,Please log in to view your navigation data
 home.noData,暂无数据，点击右上角添加,"No data yet, click the add button in the top right"
 home.noPublicData,暂无公开导航数据,No public navigation data
-home.deleted,已删除,Deleted
-home.deleteFailed,删除失败,Failed to delete
 home.sortUpdated,排序已更新,Sort order updated
-home.sortFailed,排序失败,Failed to update sort order
 home.operationSuccess,操作成功,Operation completed
 home.operationFailed,操作失败,Operation failed
 home.siteMoved,站点已移动,Site moved
@@ -72,27 +103,19 @@ home.logoutSuccess,已退出登录,Logged out
 home.logoutFailed,退出登录失败,Failed to log out
 home.welcomeBack,欢迎回来，{name}！,"Welcome back, {name}!"
 home.guest,访客,Guest
-home.deleteConfirmTitle,删除确认,Confirm deletion
 home.deleteConfirmMessage,确定要删除此网站吗？此操作不可恢复。,Are you sure you want to delete this site? This cannot be undone.
-home.logoutConfirmTitle,退出登录,Log out
 home.logoutConfirmMessage,确定要退出登录吗？,Are you sure you want to log out?
 home.logoutConfirmButton,退出,Log out
 home.cloneSuffix,副本,copy
 category.showTitleBar,显示标题栏,Show title bar
-category.addSite,添加站点,Add site
-category.switchToCompact,切换到紧凑视图,Switch to compact view
-category.switchToNormal,切换到普通视图,Switch to normal view
 category.hideTitleBar,隐藏标题栏,Hide title bar
 category.addSiteInCategory,在 {name} 分类中添加,Add to {name}
 category.categoryActions,分类操作,Category actions
-siteCard.open,打开,Open
 siteCard.copyUrl,复制 URL,Copy URL
 siteCard.checkLatency,检测延迟,Check latency
 siteCard.otherEnvironments,其他环境,Other environments
 siteCard.notConfigured,未配置,Not configured
-siteCard.edit,编辑,Edit
 siteCard.clone,克隆,Clone
-siteCard.delete,删除,Delete
 siteCard.moveToCategory,移动到分类,Move to category
 siteCard.linkCopied,链接已复制,Link copied
 siteCard.copyFailed,复制失败,Copy failed
@@ -100,9 +123,7 @@ siteCard.currentEnvNotConfigured,当前环境未配置，显示的是其他环�
 siteCard.noLink,未配置链接,No link configured
 siteCard.copyLink,复制链接,Copy link
 siteCard.moreActions,更多操作,More actions
-addSiteCard.addSite,添加站点,Add site
 addSiteCard.clickToAddTo,点击添加到 {name},Click to add to {name}
-addSiteCard.add,添加,Add
 siteModal.editTitle,编辑网站,Edit site
 siteModal.addTitle,添加网站,Add site
 siteModal.nameLabel,网站名称 *,Site name *
@@ -123,14 +144,10 @@ siteModal.analyzing,分析中...,Analyzing...
 siteModal.autoFetchTitle,自动获取图标,Auto fetch icon
 siteModal.convertToDataUrlTitle,将图标转换为 Data URL（支持 Iconify 和普通图片）,Convert icon to Data URL (supports Iconify and images)
 siteModal.iconHint,💡 提示：点击预览图标可选择 Iconify 图标，格式为 图标名:颜色,"💡 Tip: click the preview icon to choose an Iconify icon, format: icon-name:color"
-siteModal.enterCategoryName,请输入分类名称,Please enter a category name
 siteModal.categorySelected,已选择「{name}」,"Selected ""{name}"""
 siteModal.categoryAdded,已添加分类「{name}」,"Category ""{name}"" added"
 siteModal.addCategoryFailed,添加分类失败,Failed to add category
 siteModal.enterSiteName,请输入网站名称,Please enter a site name
-siteModal.updated,已更新,Updated
-siteModal.added,已添加,Added
-siteModal.saveFailed,保存失败,Failed to save
 siteModal.fillAtLeastOneUrl,请先填写至少一个环境链接,Please fill in at least one environment link
 siteModal.iconFetched,图标已获取,Icon fetched
 siteModal.iconNotFoundManual,未能找到图标，请手动输入,"Icon not found, please enter it manually"
@@ -165,53 +182,15 @@ manageCategories.titleHidden,标题栏已隐藏,Title bar hidden
 manageCategories.switchedCompact,已切换为紧凑视图,Switched to compact view
 manageCategories.switchedNormal,已切换为普通视图,Switched to normal view
 manageCategories.sortUpdated,分类排序已更新,Category sort order updated
-manageCategories.sortFailed,排序失败,Failed to update sort order
-manageCategories.nameRequired,名称不能为空,Name cannot be empty
-manageCategories.updated,已更新,Updated
-manageCategories.updateFailed,更新失败,Failed to update
-manageCategories.enterName,请输入分类名称,Please enter a category name
-manageCategories.added,已添加,Added
-manageCategories.addFailed,添加失败,Failed to add
-manageCategories.deleteConfirm,"确定要删除""{name}""吗？此操作不可恢复。","Are you sure you want to delete ""{name}""? This cannot be undone."
-manageCategories.deleted,已删除,Deleted
-manageCategories.deleteFailed,删除失败,Failed to delete
 manageCategories.clickHideTitle,点击隐藏标题栏,Click to hide title bar
 manageCategories.clickShowTitle,点击显示标题栏,Click to show title bar
-manageCategories.switchCompact,切换到紧凑视图,Switch to compact view
-manageCategories.switchNormal,切换到普通视图,Switch to normal view
-manageCategories.rename,重命名,Rename
-manageCategories.delete,删除,Delete
 manageCategories.addTitle,添加新分类,Add new category
 manageCategories.namePlaceholder,输入分类名称,Enter category name
-manageCategories.dragHint,提示：拖动项目可以调整顺序,Tip: drag items to reorder
-manageCategories.deleteTitle,删除确认,Confirm deletion
 manageEnvironments.sortUpdated,环境排序已更新,Environment sort order updated
-manageEnvironments.sortFailed,排序失败,Failed to update sort order
-manageEnvironments.nameRequired,名称不能为空,Name cannot be empty
-manageEnvironments.updated,已更新,Updated
-manageEnvironments.updateFailed,更新失败,Failed to update
 manageEnvironments.enterName,请输入环境名称,Please enter an environment name
-manageEnvironments.added,已添加,Added
-manageEnvironments.addFailed,添加失败,Failed to add
-manageEnvironments.deleteConfirm,"确定要删除""{name}""吗？此操作不可恢复。","Are you sure you want to delete ""{name}""? This cannot be undone."
-manageEnvironments.deleted,已删除,Deleted
-manageEnvironments.deleteFailed,删除失败,Failed to delete
-manageEnvironments.rename,重命名,Rename
-manageEnvironments.delete,删除,Delete
 manageEnvironments.addTitle,添加新环境,Add new environment
 manageEnvironments.namePlaceholder,输入环境名称,Enter environment name
-manageEnvironments.dragHint,提示：拖动项目可以调整顺序,Tip: drag items to reorder
-manageEnvironments.deleteTitle,删除确认,Confirm deletion
-manageEnvironments.colorRed,红色,Red
-manageEnvironments.colorAmber,琥珀色,Amber
-manageEnvironments.colorLime,青柠绿,Lime
-manageEnvironments.colorCyan,青色,Cyan
-manageEnvironments.colorBlue,蓝色,Blue
-manageEnvironments.colorPurple,紫色,Purple
-manageEnvironments.colorPink,粉色,Pink
-manageEnvironments.colorOrange,橙色,Orange
 manageUsers.addSpace,添加空间,Add space
-manageUsers.thSpaceId,空间ID,Space ID
 manageUsers.thSpaceType,空间类型,Type
 manageUsers.thStatus,状态,Status
 manageUsers.thCreatedAt,创建时间,Created
@@ -220,7 +199,6 @@ manageUsers.badgeDefault,默认,Default
 manageUsers.roleAdmin,主空间,Main space
 manageUsers.roleUser,子空间,Sub space
 manageUsers.badgeDisabled,已禁用,Disabled
-manageUsers.badgePublic,公开,Public
 manageUsers.badgePrivate,私有,Private
 manageUsers.editSpace,编辑空间,Edit space
 manageUsers.enable,启用,Enable
@@ -229,7 +207,6 @@ manageUsers.setPrivate,设为私有,Set private
 manageUsers.setPublic,设为公开,Set public
 manageUsers.unsetDefault,取消默认,Unset default
 manageUsers.setDefault,设为默认,Set default
-manageUsers.changePassword,修改密码,Change password
 manageUsers.deleteSpace,删除空间,Delete space
 manageUsers.empty,暂无空间,No spaces
 manageUsers.idPwdRequired,空间ID和密码不能为空,Space ID and password are required
@@ -239,16 +216,10 @@ manageUsers.idRequired,空间ID不能为空,Space ID is required
 manageUsers.selfInfoChanged,你的空间信息已修改，请重新登录,"Your space info has been updated, please log in again"
 manageUsers.spaceUpdated,空间信息已更新,Space info updated
 manageUsers.updateSuccess,更新成功,Updated successfully
-manageUsers.updateFailed,更新失败,Failed to update
 manageUsers.deleteConfirm,"确定要删除空间 ""{name}"" 吗？","Are you sure you want to delete space ""{name}""?"
 manageUsers.spaceDeleted,空间已删除,Space deleted
-manageUsers.deleteFailed,删除失败,Failed to delete
 manageUsers.passwordChanged,密码修改成功,Password changed successfully
 manageUsers.passwordChangedRelogin,密码已修改，请重新登录,"Password changed, please log in again"
-manageUsers.passwordLabel,密码,Password
-manageUsers.passwordPlaceholder,请输入密码,Enter password
-manageUsers.usernamePlaceholder,请输入空间ID,Enter space ID
-manageUsers.publicSpace,公开空间,Public space
 manageUsers.defaultSpace,设为默认空间,Set as default space
 manageUsers.cannotChangeOwnType,不能修改自己的空间类型,You cannot change your own space type
 manageBackup.backupTitle,备份数据,Backup data
@@ -303,10 +274,8 @@ manageSettings.latencyDesc,开启后，站点卡片进入可视区域时自动�
 manageSettings.localOnly,该开关仅保存在本机，不随空间同步。,This switch is stored locally and does not sync across spaces.
 manageSettings.clickDisableLatency,点击关闭延迟检测,Click to disable latency check
 manageSettings.clickEnableLatency,点击开启延迟检测,Click to enable latency check
-manageSettings.reset,重置,Reset
 manageSettings.saveSettings,保存设置,Save settings
 manageSettings.settingsSaved,空间设置已保存,Space settings saved
-manageSettings.saveFailed,保存失败,Failed to save
 manageSettings.latencyOn,已开启延迟检测,Latency check enabled
 manageSettings.latencyOff,已关闭延迟检测,Latency check disabled
 manageSettings.switchedServer,已切换为服务端优先,Switched to server first
@@ -322,8 +291,6 @@ manageSettings.bgPresetDark,深色,Dark
 manageSettings.bgPresetNavy,藏青,Navy
 manageSettings.bgPresetBlack,纯黑,Black
 manageSettings.bgPresetLight,浅色,Light
-manageSettings.bgPresetBlue,蓝色,Blue
-manageSettings.bgPresetPurple,紫色,Purple
 manageSettings.bgHotAirBalloon,热气球,Hot air balloon
 manageSettings.bgWood,木纹,Wood
 manageSettings.bgPlanet,星球,Planet
@@ -334,21 +301,15 @@ login.title,空间登录,Space login
 login.securityCheck,安全验证,Security verification
 login.accessingSpace,正在访问 {name} 的空间，请输入密码继续,"Accessing {name}'s space, please enter the password to continue"
 login.switchSpace,切换空间,Switch space
-login.spaceId,空间ID,Space ID
-login.spaceIdPlaceholder,请输入空间ID,Enter space ID
-login.password,密码,Password
-login.passwordPlaceholder,请输入密码,Enter password
 login.keepLoggedIn,保持登录（30天）,Keep me logged in (30 days)
 login.loggingIn,登录中...,Logging in...
 login.loginFailed,登录失败，请检查空间ID和密码,"Login failed, please check your space ID and password"
-changePassword.title,修改密码,Change password
 changePassword.currentPassword,当前密码,Current password
 changePassword.currentPasswordPlaceholder,请输入当前密码,Enter current password
 changePassword.newPassword,新密码,New password
 changePassword.newPasswordPlaceholder,请输入新密码,Enter new password
 changePassword.confirmPassword,确认新密码,Confirm new password
 changePassword.confirmPasswordPlaceholder,请再次输入新密码,Enter new password again
-changePassword.updating,修改中...,Updating...
 changePassword.confirmChange,确认修改,Confirm change
 changePassword.newPasswordRequired,新密码不能为空,New password cannot be empty
 changePassword.passwordsMismatch,两次输入的密码不一致,The two passwords do not match
@@ -357,8 +318,6 @@ changePassword.idRequired,空间ID不能为空,Space ID is required
 changePassword.changedRelogin,密码修改成功，请重新登录,"Password changed successfully, please log in again"
 changePassword.changeFailed,修改密码失败,Failed to change password
 confirmDialog.defaultTitle,确认操作,Confirm action
-confirmDialog.confirm,确认,Confirm
-confirmDialog.cancel,取消,Cancel
 iconifyPicker.selectIcon,选择图标,Select icon
 iconifyPicker.title,选择 Iconify 图标,Select Iconify icon
 iconifyPicker.searchPlaceholder,搜索图标 (至少2个字符)...,Search icons (at least 2 characters)...
@@ -367,24 +326,10 @@ iconifyPicker.all,全部,All
 iconifyPicker.noMatch,未找到匹配的图标,No matching icons found
 iconifyPicker.hint,输入关键词搜索图标，或点击上方集合快速浏览,"Type keywords to search icons, or use the collection filter above"
 iconifyPicker.results,搜索结果 ({count}),Results ({count})
-iconifyPicker.loadingMore,加载中...,Loading...
 iconifyPicker.maxResults,已达到最大搜索结果数量,Maximum search results reached
 iconifyPicker.allLoaded,已加载全部图标,All icons loaded
 iconifyPicker.searchFailed,搜索失败，请稍后重试,"Search failed, please try again later"
-iconifyPicker.colorDefault,默认,Default
-iconifyPicker.colorBlue,蓝色,Blue
-iconifyPicker.colorRed,红色,Red
-iconifyPicker.colorGreen,绿色,Green
-iconifyPicker.colorYellow,黄色,Yellow
-iconifyPicker.colorPurple,紫色,Purple
-iconifyPicker.colorPink,粉色,Pink
-iconifyPicker.colorCyan,青色,Cyan
-iconifyPicker.colorOrange,橙色,Orange
-iconifyPicker.colorGray,灰色,Gray
-iconifyPicker.colorBlack,黑色,Black
-iconifyPicker.colorWhite,白色,White
 colorPicker.chooseColor,点击选择颜色,Click to choose a color
-dialog.closeLabel,关闭,Close
 image.default,默认图片,Default image
 image.empty,暂无图片,No image
 image.loading,加载中,Loading

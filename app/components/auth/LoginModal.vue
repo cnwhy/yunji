@@ -19,25 +19,25 @@
         </button>
       </div>
       <div v-show="!isPasswordOnly" class="form-row">
-        <label for="username">{{ t('login.spaceId') }}</label>
+        <label for="username">{{ t('common.spaceId') }}</label>
         <input 
           id="username"
           v-model="username" 
           type="text" 
           required
-          :placeholder="t('login.spaceIdPlaceholder')"
+          :placeholder="t('common.enterSpaceId')"
           autocomplete="username"
         />
       </div>
       
       <div class="form-row">
-        <label for="password">{{ t('login.password') }}</label>
+        <label for="password">{{ t('common.password') }}</label>
         <input 
           id="password"
           v-model="password" 
           type="password" 
           required
-          :placeholder="t('login.passwordPlaceholder')"
+          :placeholder="t('common.enterPassword')"
           autocomplete="current-password"
         />
       </div>

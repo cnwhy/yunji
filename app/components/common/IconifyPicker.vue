@@ -39,18 +39,18 @@ function getIconColor(iconName: string): string {
 
 // 颜色选项
 const colorOptions = computed(() => [
-  { value: '', name: t('iconifyPicker.colorDefault') },
-  { value: '#3B82F6', name: t('iconifyPicker.colorBlue') },
-  { value: '#EF4444', name: t('iconifyPicker.colorRed') },
-  { value: '#10B981', name: t('iconifyPicker.colorGreen') },
-  { value: '#F59E0B', name: t('iconifyPicker.colorYellow') },
-  { value: '#8B5CF6', name: t('iconifyPicker.colorPurple') },
-  { value: '#EC4899', name: t('iconifyPicker.colorPink') },
-  { value: '#06B6D4', name: t('iconifyPicker.colorCyan') },
-  { value: '#F97316', name: t('iconifyPicker.colorOrange') },
-  { value: '#6B7280', name: t('iconifyPicker.colorGray') },
-  { value: '#000000', name: t('iconifyPicker.colorBlack') },
-  { value: '#FFFFFF', name: t('iconifyPicker.colorWhite') },
+  { value: '', name: t('color.default') },
+  { value: '#3B82F6', name: t('color.blue') },
+  { value: '#EF4444', name: t('color.red') },
+  { value: '#10B981', name: t('color.green') },
+  { value: '#F59E0B', name: t('color.yellow') },
+  { value: '#8B5CF6', name: t('color.purple') },
+  { value: '#EC4899', name: t('color.pink') },
+  { value: '#06B6D4', name: t('color.cyan') },
+  { value: '#F97316', name: t('color.orange') },
+  { value: '#6B7280', name: t('color.gray') },
+  { value: '#000000', name: t('color.black') },
+  { value: '#FFFFFF', name: t('color.white') },
 ])
 
 // 解析当前值
@@ -476,7 +476,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
         <!-- 加载更多提示 -->
         <div v-if="isLoadingMore" class="loading-more">
           <Icon icon="mdi:loading" :width="20" :height="20" class="animate-spin" />
-          <span>{{ t('iconifyPicker.loadingMore') }}</span>
+          <span>{{ t('common.loading') }}</span>
         </div>
       </div>
     </div>
@@ -485,7 +485,7 @@ const popularCollections = ['mdi', 'fa', 'bi', 'ri', 'tabler', 'heroicons', 'car
     <template #footer>
       <div class="dialog-footer-buttons">
         <button @click="cancelSelection" class="btn-cancel">{{ t('common.cancel') }}</button>
-        <button @click="confirmSelection" class="btn-confirm">{{ t('iconifyPicker.confirm') }}</button>
+        <button @click="confirmSelection" class="btn-confirm">{{ t('common.confirm') }}</button>
       </div>
     </template>
   </Dialog>

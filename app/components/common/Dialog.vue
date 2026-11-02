@@ -71,7 +71,7 @@ function handleOpenChange(value: boolean) {
           <slot name="footer" />
         </div>
         
-        <DialogClose class="dialog-close-btn" :aria-label="t('dialog.closeLabel')">
+        <DialogClose class="dialog-close-btn" :aria-label="t('common.close')">
           <Icon icon="mdi:close" :width="20" :height="20" />
         </DialogClose>
       </DialogContent>

@@ -227,7 +227,7 @@ function cancelAddCategory() {
 async function handleCreateCategory() {
   const name = newCategoryName.value.trim()
   if (!name) {
-    showToast(t('siteModal.enterCategoryName'), true)
+    showToast(t('common.enterCategoryName'), true)
     return
   }
   if (isCreatingCategory.value) return
@@ -291,11 +291,11 @@ async function handleSave() {
     // 刷新数据
     await appStore.refreshData()
     
-    showToast(props.siteId ? t('siteModal.updated') : t('siteModal.added'))
+    showToast(props.siteId ? t('common.updated') : t('common.added'))
     emit('saved')
     handleClose()
   } catch (err: any) {
-    showToast(err.message || t('siteModal.saveFailed'), true)
+    showToast(err.message || t('common.saveFailed'), true)
   }
 }
 

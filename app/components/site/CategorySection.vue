@@ -83,13 +83,13 @@ const categoryMenuItems = computed(() => [
     onClick: () => toggleTitleBar()
   },
   {
-    label: t('category.addSite'),
+    label: t('common.addSite'),
     icon: () => h(Icon, { icon: 'mdi:plus' }),
     onClick: () => handleAddSite(props.categoryId),
     hidden: props.hideAddButton,
   },
   {
-    label: viewMode.value === 'normal' ? t('category.switchToCompact') : t('category.switchToNormal'),
+    label: viewMode.value === 'normal' ? t('common.switchToCompact') : t('common.switchToNormal'),
     icon: () => h(Icon, { icon: viewMode.value === 'normal' ? 'mdi:view-list' : 'mdi:view-grid' }),
     onClick: () => toggleViewMode()
   }
@@ -327,7 +327,7 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
         <button 
           class="view-toggle-btn" 
           @click="toggleViewMode" 
-          :title="viewMode === 'normal' ? t('category.switchToCompact') : t('category.switchToNormal')"
+          :title="viewMode === 'normal' ? t('common.switchToCompact') : t('common.switchToNormal')"
         >
           <Icon v-if="viewMode === 'normal'" icon="mdi:view-grid" :width="16" :height="16" />
           <Icon v-else icon="mdi:view-list" :width="16" :height="16" />

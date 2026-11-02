@@ -246,7 +246,7 @@ const showMenu = (e:MouseEvent) => {
     items: [
     // 打开和复制链接相关
     {
-      label: t('siteCard.open'),
+      label: t('common.open'),
       icon: () => h(Icon, { icon: 'mdi:open-in-new' }),
       onClick: () => handleClick(e as any),
       disabled: !currentUrl.value
@@ -290,7 +290,7 @@ const showMenu = (e:MouseEvent) => {
                 ]),
                 children: [
                   {
-                    label: t('siteCard.open'),
+                    label: t('common.open'),
                     icon: () => h(Icon, { icon: 'mdi:open-in-new' }),
                     onClick: () => openEnvUrl(env.id),
                     disabled: !hasUrl
@@ -313,7 +313,7 @@ const showMenu = (e:MouseEvent) => {
       divided: 'self'
     },
     {
-      label: t('siteCard.edit'),
+      label: t('common.edit'),
       icon: () => h(Icon, { icon: 'mdi:pencil' }),
       onClick: () => emit('edit', props.site.id)
     },
@@ -323,7 +323,7 @@ const showMenu = (e:MouseEvent) => {
       onClick: () => emit('clone', props.site)
     },
     {
-      label: t('siteCard.delete'),
+      label: t('common.delete'),
       icon: () => h(Icon, { icon: 'mdi:close' }),
       customClass: 'menu-item-danger',
       onClick: () => emit('delete', props.site.id)

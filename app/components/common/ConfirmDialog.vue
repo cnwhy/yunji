@@ -29,8 +29,8 @@ const { t } = useI18n()
 
 // 未传入时使用本地化默认文案
 const titleText = computed(() => props.title || t('confirmDialog.defaultTitle'))
-const confirmText = computed(() => props.confirmText || t('confirmDialog.confirm'))
-const cancelText = computed(() => props.cancelText || t('confirmDialog.cancel'))
+const confirmText = computed(() => props.confirmText || t('common.confirm'))
+const cancelText = computed(() => props.cancelText || t('common.cancel'))
 
 function handleConfirm() {
   emit('confirm')

@@ -53,7 +53,7 @@ async function onCategoryDragEnd() {
     await appStore.refreshData()
     showToast(t('manageCategories.sortUpdated'))
   } catch (err: any) {
-    showToast(err.message || t('manageCategories.sortFailed'), true)
+    showToast(err.message || t('common.sortFailed'), true)
   }
 }
 
@@ -70,7 +70,7 @@ function startRename(id: string, currentName: string) {
 // 保存重命名
 async function saveRename(id: string) {
   if (!editingName.value.trim()) {
-    showToast(t('manageCategories.nameRequired'), true)
+    showToast(t('common.nameRequired'), true)
     return
   }
 
@@ -78,11 +78,11 @@ async function saveRename(id: string) {
     const dataService = new DataService()
     await dataService.renameItem('category', id, editingName.value)
     await appStore.refreshData()
-    showToast(t('manageCategories.updated'))
+    showToast(t('common.updated'))
     editingId.value = null
     editingName.value = ''
   } catch (err: any) {
-    showToast(err.message || t('manageCategories.updateFailed'), true)
+    showToast(err.message || t('common.updateFailed'), true)
   }
 }
 
@@ -98,7 +98,7 @@ const newItemName = ref('')
 // 添加新项目
 async function handleAddItem() {
   if (!newItemName.value.trim()) {
-    showToast(t('manageCategories.enterName'), true)
+    showToast(t('common.enterCategoryName'), true)
     return
   }
 
@@ -113,11 +113,11 @@ async function handleAddItem() {
     await dataService.createItem('category', newItemName.value, sortOrder)
     await appStore.refreshData()
 
-    showToast(t('manageCategories.added'))
+    showToast(t('common.added'))
     newItemName.value = ''
     emit('saved')
   } catch (err: any) {
-    showToast(err.message || t('manageCategories.addFailed'), true)
+    showToast(err.message || t('common.addFailed'), true)
   }
 }
 
@@ -126,7 +126,7 @@ const deletingItem = ref<{ type: 'category'; id: string; name: string } | null>(
 const showDeleteConfirm = ref(false)
 
 const deleteConfirmMessage = computed(() => {
-  return deletingItem.value ? t('manageCategories.deleteConfirm', { name: deletingItem.value.name }) : ''
+  return deletingItem.value ? t('common.deleteConfirm', { name: deletingItem.value.name }) : ''
 })
 
 function handleDeleteItem(type: 'category', id: string, name: string) {
@@ -143,10 +143,10 @@ async function confirmDeleteItem() {
     const dataService = new DataService()
     await dataService.deleteItem(type, id)
     await appStore.refreshData()
-    showToast(t('manageCategories.deleted'))
+    showToast(t('common.deleted'))
     emit('saved')
   } catch (err: any) {
-    showToast(err.message || t('manageCategories.deleteFailed'), true)
+    showToast(err.message || t('common.deleteFailed'), true)
   } finally {
     showDeleteConfirm.value = false
     deletingItem.value = null
@@ -198,12 +198,12 @@ async function confirmDeleteItem() {
               <button
                 class="action-btn"
                 @click="toggleCategoryView(cat.id)"
-                :title="readCategoryViewMode(cat.id) === 'normal' ? t('manageCategories.switchCompact') : t('manageCategories.switchNormal')"
+                :title="readCategoryViewMode(cat.id) === 'normal' ? t('common.switchToCompact') : t('common.switchToNormal')"
               >
                 <Icon :icon="readCategoryViewMode(cat.id) === 'normal' ? 'mdi:view-grid' : 'mdi:view-list'" :width="16" :height="16" />
               </button>
-              <button class="action-btn" @click="startRename(cat.id, cat.name)" :title="t('manageCategories.rename')"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
-              <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" :title="t('manageCategories.delete')"><Icon icon="mdi:close" :width="16" :height="16" /></button>
+              <button class="action-btn" @click="startRename(cat.id, cat.name)" :title="t('common.rename')"><Icon icon="mdi:pencil" :width="16" :height="16" /></button>
+              <button class="action-btn del" @click="handleDeleteItem('category', cat.id, cat.name)" :title="t('common.delete')"><Icon icon="mdi:close" :width="16" :height="16" /></button>
             </div>
           </template>
         </div>
@@ -233,7 +233,7 @@ async function confirmDeleteItem() {
         </div>
         <div class="form-hint">
           <Icon icon="mdi:lightbulb-outline" :width="14" :height="14" />
-          <span>{{ t('manageCategories.dragHint') }}</span>
+          <span>{{ t('common.dragHint') }}</span>
         </div>
       </div>
     </template>
@@ -241,7 +241,7 @@ async function confirmDeleteItem() {
     <!-- 删除确认对话框 -->
     <ConfirmDialog
       v-model="showDeleteConfirm"
-      :title="t('manageCategories.deleteTitle')"
+      :title="t('common.deleteConfirmTitle')"
       :message="deleteConfirmMessage"
       type="danger"
       :confirm-text="t('common.delete')"

@@ -97,7 +97,7 @@ async function handleSubmit() {
     :model-value="modelValue"
     @update:model-value="handleClose"
     @open="handleOpen"
-    :title="t('changePassword.title')"
+    :title="t('common.changePassword')"
     :max-width="'450px'"
   >
     <div class="password-form-content">
@@ -164,7 +164,7 @@ async function handleSubmit() {
         >
           <Icon v-if="loading" icon="mdi:loading" :width="16" :height="16" class="rotating" />
           <Icon v-else icon="mdi:check" :width="16" :height="16" />
-          <span>{{ loading ? t('changePassword.updating') : t('changePassword.confirmChange') }}</span>
+          <span>{{ loading ? t('common.updating') : t('changePassword.confirmChange') }}</span>
         </button>
       </div>
     </template>
