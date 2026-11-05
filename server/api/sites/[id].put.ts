@@ -45,6 +45,7 @@ export default defineEventHandler(async (event) => {
 
     return { success: true }
   } catch (error: any) {
+    if (error.statusCode) throw error
     throw createError({
       statusCode: 500,
       message: tServer(event, 'server.sites.updateFailed', { error: error.message })

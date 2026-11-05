@@ -15,7 +15,7 @@ const TIMEOUT_MS = 5000
 /** 全局同时进行的检测数上限 */
 const MAX_CONCURRENCY = 5
 /** 每个 URL 连续采样次数，取最小值以降低网络抖动影响 */
-const SAMPLE_COUNT = 2
+const SAMPLE_COUNT = 1
 
 const results = reactive(new Map<string, LatencyResult>())
 const pending = reactive(new Set<string>())
@@ -56,10 +56,15 @@ async function measureOnce(url: string): Promise<number> {
       method: 'GET',
       mode: 'no-cors',
       cache: 'no-store',
-      signal: controller.signal
+      signal: controller.signal,
+      // redirect: 'manual',  // 和 no-cors 互斥
     })
     return Math.round(performance.now() - start)
+  }catch(e : any){
+    console.log('no-cors error', e, e?.message)
+    throw e
   } finally {
+    console.log('no-cors finally')
     window.clearTimeout(timeoutId)
     controller.abort()
   }
