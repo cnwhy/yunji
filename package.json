@@ -23,6 +23,7 @@
     "generate-bg-images": "node scripts/generate-bg-images.mjs",
     "seed:stress": "node scripts/seed-stress-data.mjs",
     "test-db": "node test-db.mjs",
+    "test": "vitest run",
     "build:cf": "node scripts/build-cf.mjs",
     "preview:cf": "wrangler dev",
     "deploy:cf": "npm run build:cf && wrangler deploy",
@@ -42,6 +43,7 @@
     "@pinia/nuxt": "^0.11.3",
     "better-sqlite3": "^12.9.0",
     "drizzle-orm": "^0.45.4",
+    "idb-open-plus": "^1.0.0",
     "nuxt": "^4.4.2",
     "pinia": "^3.0.4",
     "postgres": "^3.4.9",
@@ -50,12 +52,14 @@
     "vuedraggable": "^4.1.0"
   },
   "devDependencies": {
+    "@nuxt/test-utils": "^4.3.4",
     "@rollup/plugin-terser": "^1.0.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^25.6.0",
     "sass": "^1.99.0",
     "terser": "^5.47.1",
     "typescript": "^6.0.2",
+    "vitest": "^5.1.0",
     "wrangler": "^4.155.0"
   }
 }

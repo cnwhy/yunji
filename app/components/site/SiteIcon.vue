@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTheme } from '~/composables/useTheme'
 import { useIconAnalyzer } from '~/composables/useIconAnalyzer'
+import { useSiteIconCache } from '~/composables/useSiteIconCache'
 import { watch, ref, computed } from 'vue'
 import { generateLetterIcon } from '~/utils'
 // import { getIcon } from '@iconify/vue';
@@ -23,6 +24,9 @@ const theme = themeStore.theme
 
 // 获取图标分析器
 const { analyzeIcon } = useIconAnalyzer()
+
+// 浏览器本地缓存（IndexedDB）：自动获取的图标地址持久化，避免重复远程分析
+const { getCachedIcon, setCachedIcon, deleteCachedIcon } = useSiteIconCache()
 
 // 解析 icon 字段，判断是否为 Iconify 格式
 const parsedIcon = computed(() => {
@@ -99,6 +103,22 @@ const errorIcon =
 const displayIcon = ref<string>(props.siteIcon || letterIcon.value)
 const notDefIcon = ref<boolean>(!!props.siteIcon)
 
+// 缓存优先的图标获取：命中且可用直接返回，否则远程分析并回写缓存
+const getCachedOrAnalyze = async (url: string): Promise<string | null> => {
+  const cached = await getCachedIcon(url)
+  if (cached) {
+    try {
+      await testIconLoad(cached)
+      return cached
+    } catch {
+      await deleteCachedIcon(url)
+    }
+  }
+  const icon = await analyzeIcon(url)
+  if (icon) await setCachedIcon(url, icon)
+  return icon
+}
+
 // 异步加载图标的函数
 const loadIconAsync = async () => {
   // 卡片未进入视口前不加载（懒加载）
@@ -161,8 +181,8 @@ const loadIconAsync = async () => {
         } else {
           for (let i = 0; i < validUrls.length; i++) {
             try {
-              let { url } = validUrls[i]!
-              let _icon = await analyzeIcon(url.trim())
+              const { url } = validUrls[i]!
+              const _icon = await getCachedOrAnalyze(url.trim())
               if (_icon) {
                 await testIconLoad(_icon)
                 await nextTick()
