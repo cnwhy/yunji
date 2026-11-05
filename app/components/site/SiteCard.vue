@@ -599,7 +599,7 @@ onUnmounted(() => {
 }
 
 .ping-icon-error {
-  color: #ef4444;
+  color: #6b7280;
 }
 
 /* Ping状态颜色 */
@@ -631,11 +631,11 @@ onUnmounted(() => {
 }
 
 .ping-status-error {
-  background: rgba(239, 68, 68, 0.2);
-  color: #dc2626;
+  background: rgba(107, 114, 128, 0.2);
+  color: #4b5563;
 
   &:hover {
-    background: rgba(239, 68, 68, 0.2);
+    background: rgba(107, 114, 128, 0.2);
   }
 }
 
@@ -707,11 +707,11 @@ onUnmounted(() => {
   }
 
   .ping-status-error {
-    background: rgba(239, 68, 68, 0.15);
-    color: #f87171;
+    background: rgba(156, 163, 175, 0.15);
+    color: #6b7280;
 
     &:hover {
-      background: rgba(239, 68, 68, 0.25);
+      background: rgba(156, 163, 175, 0.25);
     }
   }
 
