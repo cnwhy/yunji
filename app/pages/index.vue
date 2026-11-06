@@ -36,6 +36,7 @@ onMounted(() => {
 // 模态框状态
 const showSiteModal = ref(false)
 const showManageModal = ref(false)
+const showBatchIconModal = ref(false)
 const showDeleteConfirm = ref(false)
 const showLogoutConfirm = ref(false)  // 退出登录确认对话框
 const deletingSiteId = ref<string | null>(null)
@@ -479,9 +480,14 @@ const handleOpenLogin = () => {
         <Icon icon="mdi:close-circle" :width="18" :height="18" />
       </button>
     </div>
-    <!-- <div v-if="searchKeyword" class="search-stats">
-      找到 {{ Object.values(sitesByCategory).reduce((sum, cat) => sum + cat.sites.length, 0) }} 个结果
-    </div> -->
+    <button
+      v-if="isAuthenticated"
+      class="batch-icon-btn"
+      :title="t('home.batchIcon')"
+      @click="showBatchIconModal = true"
+    >
+      <Icon icon="mdi:image-multiple-outline" :width="20" :height="20" />
+    </button>
   </div>
 
   <!-- 主体内容 -->
@@ -571,6 +577,9 @@ const handleOpenLogin = () => {
 
   <!-- 管理模态框 -->
   <ModalManageModal v-model="showManageModal" :categories="appStore.categories" :environments="appStore.environments" />
+
+  <!-- 批量检测图标模态框 -->
+  <ModalBatchIconModal v-model="showBatchIconModal" />
 
   <!-- 删除确认对话框 -->
   <ConfirmDialog v-model="showDeleteConfirm" :title="t('common.deleteConfirmTitle')" :message="t('home.deleteConfirmMessage')" type="danger" :confirm-text="t('common.delete')"

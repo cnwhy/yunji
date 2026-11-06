@@ -476,3 +476,16 @@ server.backup.incompleteUsers,备份文件中的空间数据不完整（缺少 i
 server.backup.noFileData,没有接收到文件数据,No file data received
 server.backup.pgFileReplace,Postgres 模式不支持文件替换，请使用 JSON 备份恢复,"Postgres mode does not support file replacement, please use JSON backup to restore"
 server.routes.fileNotFound,文件未找到,File not found
+home.batchIcon,批量检测图标,Batch detect icons
+batch.icon.title,批量检测图标,Batch Icon Detection
+batch.icon.stop,停止,Stop
+batch.icon.noTasks,没有需要检测的站点,No sites to check
+batch.icon.done,检测完成,Batch complete
+batch.icon.successCount,成功 {count} 个,"{count} succeeded"
+batch.icon.failedCount,失败 {count} 个,"{count} failed"
+batch.icon.notFound,未找到图标,Icon not found
+batch.icon.retryFailed,重试失败站点,Retry failed sites
+batch.icon.saving,保存中...,Saving...
+batch.icon.saveSelected,保存选中（{count}）,Save selected ({count})
+batch.icon.savedCount,已保存 {count} 个图标,"{count} icons saved"
+batch.icon.saveFailed,保存失败 {count} 个,"{count} failed to save"
