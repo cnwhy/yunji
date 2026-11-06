@@ -600,6 +600,7 @@ async function handleConvertToDataUrl() {
                       :src="iconPreview || defaultIcon" 
                       class="icon-preview"
                       :alt="t('siteModal.iconAlt')"
+                      referrerpolicy="no-referrer"
                     >
                   </div>
                 </template>

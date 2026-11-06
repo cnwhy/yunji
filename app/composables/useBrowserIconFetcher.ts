@@ -70,6 +70,8 @@ function probeIconInBrowser(iconUrl: string): Promise<boolean> {
   if (iconUrl.startsWith('data:')) return Promise.resolve(true)
   return new Promise((resolve) => {
     const img = new Image()
+    // 不发送 Referer，绕开目标站点对图片直链的防盗链校验
+    img.referrerPolicy = 'no-referrer'
     const timer = window.setTimeout(() => {
       img.src = ''
       resolve(false)
@@ -131,6 +133,8 @@ function convertViaCanvas(iconUrl: string): Promise<string | null> {
   return new Promise((resolve) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
+    // 不发送 Referer，绕开目标站点对图片直链的防盗链校验
+    img.referrerPolicy = 'no-referrer'
     const timer = window.setTimeout(() => resolve(null), IMAGE_TIMEOUT_MS)
     img.onload = () => {
       window.clearTimeout(timer)
@@ -213,6 +217,8 @@ export const useBrowserIconFetcher = () => {
         credentials: 'omit',
         redirect: 'follow',
         signal,
+        // 不发送 Referer，绕开目标站点对图片直链的防盗链校验
+        referrerPolicy: 'no-referrer',
         headers: { Accept: 'image/*,*/*;q=0.8' }
       })
       if (!response.ok) throw new Error(t('errors.fetchIconFailed', { status: response.status }))

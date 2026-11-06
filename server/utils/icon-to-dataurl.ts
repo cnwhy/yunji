@@ -5,7 +5,7 @@ const browserHeaders = {
   'Accept': 'image/*,*/*;q=0.8',
 }
 
-export async function convertIconToDataUrl(url: unknown) {
+export async function convertIconToDataUrl(url: unknown, referer?: string) {
   if (typeof url !== 'string' || !url) {
     throw new Error('请提供图标 URL')
   }
@@ -23,8 +23,13 @@ export async function convertIconToDataUrl(url: unknown) {
 
   console.log(`[Icon to DataURL] 获取图标: ${parsedUrl.toString()}`)
 
+  const headers: Record<string, string> = { ...browserHeaders }
+  // 部分站点对图标直链做反向防盗链（要求 Referer 来自站点自身），
+  // 传入页面 origin 伪装 Referer 以兼容这类站点
+  if (referer) headers.Referer = referer
+
   const response = await fetch(parsedUrl.toString(), {
-    headers: browserHeaders,
+    headers,
     signal: AbortSignal.timeout(timeout),
     redirect: 'follow'
   })
