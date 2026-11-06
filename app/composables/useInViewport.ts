@@ -2,20 +2,22 @@ type IntersectHandler = (isIntersecting: boolean) => void
 
 // 同一 rootMargin 的所有卡片共享一个 IntersectionObserver
 const observers = new Map<string, IntersectionObserver>()
-const handlers = new WeakMap<Element, IntersectHandler>()
+const handlers = new Map<string, WeakMap<Element, IntersectHandler>>()
 
 function getSharedObserver(rootMargin: string): IntersectionObserver {
   const existing = observers.get(rootMargin)
   if (existing) return existing
 
+  const observerHandlers = new WeakMap<Element, IntersectHandler>()
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        handlers.get(entry.target)?.(entry.isIntersecting)
+        observerHandlers.get(entry.target)?.(entry.isIntersecting)
       }
     },
     { rootMargin }
   )
+  handlers.set(rootMargin, observerHandlers)
   observers.set(rootMargin, observer)
   return observer
 }
@@ -48,13 +50,14 @@ export const useInViewport = (
     }
 
     observed = el
-    handlers.set(el, handleIntersect)
-    getSharedObserver(rootMargin).observe(el)
+    const observer = getSharedObserver(rootMargin)
+    handlers.get(rootMargin)!.set(el, handleIntersect)
+    observer.observe(el)
   })
 
   onUnmounted(() => {
     if (!observed) return
-    handlers.delete(observed)
+    handlers.get(rootMargin)?.delete(observed)
     observers.get(rootMargin)?.unobserve(observed)
     observed = null
   })

@@ -6,18 +6,39 @@ import Layout from './ManageContentLayout.vue'
 // 内置背景图片列表（由 scripts/generate-bg-images.mjs 自动生成）
 import builtinImages from '~/data/bg-images.json'
 import { useIconSourceSettings } from '~/composables/useIconSourceSettings'
-import { useLatencySettings } from '~/composables/useLatencySettings'
+import { useLatencySettings, isValidPingInterval, MIN_PING_INTERVAL, MAX_PING_INTERVAL } from '~/composables/useLatencySettings'
 
 const { showToast } = useToast()
 const appStore = useAppStore()
-const { t, locale, setLocale, languages } = useI18n()
+const { t } = useI18n()
 const { settings: siteSettings, updateSiteSettings, resetSiteSettings } = useSiteSettings()
 const { theme } = useTheme()
 // 图标获取来源偏好（仅存浏览器本地）
 const { preferBrowser, togglePreferBrowser } = useIconSourceSettings()
 const { checkCrossOriginAllowed } = useBrowserIconFetcher()
-// 延迟检测总开关（仅存浏览器本地）
-const { enabled: latencyEnabled, toggleEnabled: toggleLatency } = useLatencySettings()
+// 延迟检测配置（仅存浏览器本地，即时生效）
+const {
+  enabled: latencyEnabled,
+  toggleEnabled: toggleLatency,
+  autoDetect,
+  autoRefresh,
+  refreshInterval,
+  setAutoDetect,
+  setAutoRefresh,
+  setRefreshInterval
+} = useLatencySettings()
+const intervalInput = ref(String(refreshInterval.value))
+watch(refreshInterval, (v) => { intervalInput.value = String(v) })
+const validPingInterval = computed(() => isValidPingInterval(intervalInput.value))
+
+function handleIntervalChange() {
+  if (isValidPingInterval(intervalInput.value)) {
+    setRefreshInterval(Number(intervalInput.value))
+  } else {
+    showToast(t('manageSettings.pingIntervalHint', { min: MIN_PING_INTERVAL, max: MAX_PING_INTERVAL }), true)
+    intervalInput.value = String(refreshInterval.value)
+  }
+}
 
 function handleToggleLatency() {
   toggleLatency()
@@ -67,14 +88,7 @@ const bgColorPresets = computed(() => [
 
 // ============ 背景图片设置 ============
 // 系统设置表单
-const settingsForm = ref({
-  site_name: '云笈',
-  site_icon: '',
-  bg_image: '',
-  bg_color: '',
-  bg_image_dark: '',
-  bg_color_dark: ''
-})
+const settingsForm = ref<SiteSettings>({ ...siteSettings.value })
 
 const isSavingSettings = ref(false)
 
@@ -153,11 +167,6 @@ const hasChanges = computed(() =>
 
 // 保存系统设置
 async function handleSaveSettings() {
-  // if (!settingsForm.value.site_name.trim()) {
-  //   showToast('站点名称不能为空', true)
-  //   return
-  // }
-
   isSavingSettings.value = true
   try {
     await updateSiteSettings({
@@ -487,23 +496,34 @@ async function handleFileUpload(event: Event) {
           </div>
         </div>
 
-        <div class="form-group">
-          <label>
-            <Icon icon="mdi:translate" :width="16" :height="16" />
-            <span>{{ t('lang.label') }}</span>
-          </label>
-          <div class="lang-options">
-            <button
-              v-for="lang in languages"
-              :key="lang.lang"
-              type="button"
-              class="lang-option"
-              :class="{ active: locale === lang.lang }"
-              @click="setLocale(lang.lang)"
-            >
-              {{ lang.label }}
+        <div class="form-group ping-settings">
+          <p class="form-hint-text">{{ t('manageSettings.pingScopeHint') }}</p>
+          <div class="ping-option-row">
+            <label for="ping-auto-detect">{{ t('manageSettings.pingAutoDetect') }}</label>
+            <button id="ping-auto-detect" type="button" class="switch" role="switch"
+              :class="{ active: autoDetect }" :aria-checked="autoDetect"
+              :aria-label="t('manageSettings.pingAutoDetect')" @click="setAutoDetect(!autoDetect)">
+              <span class="switch-thumb" />
             </button>
           </div>
+          <div class="ping-option-row">
+            <label for="ping-auto-refresh">{{ t('manageSettings.pingAutoRefresh') }}</label>
+            <button id="ping-auto-refresh" type="button" class="switch" role="switch"
+              :class="{ active: autoRefresh }" :aria-checked="autoRefresh"
+              :aria-label="t('manageSettings.pingAutoRefresh')" @click="setAutoRefresh(!autoRefresh)">
+              <span class="switch-thumb" />
+            </button>
+          </div>
+          <div class="ping-option-row">
+            <label for="ping-refresh-interval">{{ t('manageSettings.pingRefreshInterval') }}</label>
+            <input id="ping-refresh-interval" v-model="intervalInput" type="number" class="settings-input ping-interval"
+              :min="MIN_PING_INTERVAL" :max="MAX_PING_INTERVAL" step="1"
+              :disabled="!autoRefresh" :aria-invalid="!validPingInterval"
+              aria-describedby="ping-interval-hint" @change="handleIntervalChange" />
+          </div>
+          <p id="ping-interval-hint" class="form-hint-text">
+            {{ t('manageSettings.pingIntervalHint', { min: MIN_PING_INTERVAL, max: MAX_PING_INTERVAL }) }}
+          </p>
         </div>
 
         <!-- <div class="settings-preview">
@@ -594,36 +614,6 @@ label {
   line-height: 1.4;
 }
 
-/* 语言选择 */
-.lang-options {
-  display: flex;
-  gap: 8px;
-}
-
-.lang-option {
-  flex: 1;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-input);
-  color: var(--text-light);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-
-  &:hover {
-    border-color: var(--primary);
-    color: var(--text);
-  }
-
-  &.active {
-    border-color: var(--primary);
-    background: rgba(59, 130, 246, 0.1);
-    color: var(--primary);
-  }
-}
-
 /* 图标获取方式开关 */
 .pref-row {
   display: flex;
@@ -634,6 +624,24 @@ label {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--bg-input);
+}
+
+.ping-option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  label { margin: 0; }
+
+  .ping-interval {
+    width: 96px;
+    padding: 6px 10px;
+    flex-shrink: 0;
+
+    &:disabled { opacity: 0.5; }
+    &[aria-invalid="true"] { border-color: var(--danger, #dc2626); }
+  }
 }
 
 .pref-text {

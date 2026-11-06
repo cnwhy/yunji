@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { isLatencyEnabled } from '~/composables/useLatencySettings'
+import { isLatencyEnabled } from './useLatencySettings'
 
 export interface LatencyResult {
   url: string
@@ -19,7 +19,10 @@ const SAMPLE_COUNT = 1
 
 const results = reactive(new Map<string, LatencyResult>())
 const pending = reactive(new Set<string>())
-const inflight = new Map<string, Promise<LatencyResult>>()
+const inflight = new Map<string, {
+  promise: Promise<LatencyResult | null>
+  checks: Array<() => boolean>
+}>()
 
 let activeCount = 0
 const waiters: Array<() => void> = []
@@ -87,16 +90,6 @@ async function measure(url: string): Promise<LatencyResult> {
   return { url, latency, error, measuredAt: Date.now() }
 }
 
-const emptyResult = (url: string): LatencyResult => {
-  const { t } = useI18n()
-  return {
-    url,
-    latency: null,
-    error: t('errors.latencyDisabled'),
-    measuredAt: 0
-  }
-}
-
 export const useLatencyProbe = () => {
   /** 读取某个 URL 的缓存结果（响应式） */
   const getResult = (url: string): LatencyResult | null => results.get(url) ?? null
@@ -114,20 +107,28 @@ export const useLatencyProbe = () => {
    * 触发检测：默认复用新鲜缓存与进行中的请求，force 时强制重新检测。
    * 同一 URL 全页面共享结果，不会因多张卡片重复发起。
    */
-  const probe = (url: string, options: { force?: boolean } = {}): Promise<LatencyResult> => {
-    if (!import.meta.client || !isLatencyEnabled()) return Promise.resolve(emptyResult(url))
+  const probe = (url: string, options: { force?: boolean; shouldRun?: () => boolean } = {}): Promise<LatencyResult | null> => {
+    if (!import.meta.client || !isLatencyEnabled()) return Promise.resolve(null)
+    const shouldRun = options.shouldRun ?? (() => true)
+    if (!shouldRun()) return Promise.resolve(null)
 
     if (!options.force && isFresh(url)) {
       return Promise.resolve(results.get(url)!)
     }
 
     const running = inflight.get(url)
-    if (running) return running
+    if (running) {
+      running.checks.push(shouldRun)
+      return running.promise
+    }
 
+    const checks = [shouldRun]
     pending.add(url)
     const promise = (async () => {
       await acquireSlot()
       try {
+        // 排队期间卡片可能离屏、页面隐藏或开关关闭；手动请求可独立保留。
+        if (!isLatencyEnabled() || !checks.some(check => check())) return null
         const result = await measure(url)
         results.set(url, result)
         return result
@@ -138,7 +139,7 @@ export const useLatencyProbe = () => {
       }
     })()
 
-    inflight.set(url, promise)
+    inflight.set(url, { promise, checks })
     return promise
   }
 

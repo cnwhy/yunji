@@ -267,10 +267,15 @@ manageSettings.checkingCors,正在检测跨域权限...,Checking cross-origin pe
 manageSettings.switchToServer,点击改为服务端优先,Click to prefer server
 manageSettings.switchToBrowser,点击改为浏览器端优先,Click to prefer browser
 manageSettings.latency,延迟检测,Latency check
-manageSettings.autoLatency,自动检测站点延迟,Auto-check site latency
+manageSettings.autoLatency,启用延迟检测（本机）,Enable latency checks (this browser)
+manageSettings.pingAutoDetect,进入视口时自动检测,Check automatically on entering viewport
+manageSettings.pingAutoRefresh,实时刷新,Refresh periodically
+manageSettings.pingRefreshInterval,刷新间隔（秒）,Refresh interval (seconds)
+manageSettings.pingScopeHint,以下配置仅保存在本机，不随空间同步；关闭自动检测仍可手动测速，实时刷新仅在页面前台且卡片可见时运行。,These options are stored on this device and do not sync across spaces. Manual checks remain available without automatic checks; periodic refresh runs only for visible cards in the foreground.
+manageSettings.pingIntervalHint,间隔须为 {min}–{max} 秒的整数；关闭实时刷新时仅在进入视口且缓存过期后自动检测。,Use a whole number from {min} to {max} seconds. Without periodic refresh automatic checks run only on entering the viewport with expired cache.
 manageSettings.enabled,已开启,Enabled
 manageSettings.disabled,已关闭,Disabled
-manageSettings.latencyDesc,开启后，站点卡片进入可视区域时自动测速并显示延迟；关闭后不再发起任何检测请求，也不显示延迟。,"When enabled, site cards are automatically pinged and show latency when they enter the viewport; when disabled, no requests are made and no latency is shown."
+manageSettings.latencyDesc,关闭后本机不再发起任何延迟检测请求，也不显示延迟。,When disabled this browser makes no latency requests and hides latency indicators.
 manageSettings.localOnly,该开关仅保存在本机，不随空间同步。,This switch is stored locally and does not sync across spaces.
 manageSettings.clickDisableLatency,点击关闭延迟检测,Click to disable latency check
 manageSettings.clickEnableLatency,点击开启延迟检测,Click to enable latency check

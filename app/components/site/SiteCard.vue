@@ -2,7 +2,7 @@
 import type { Site, Environment, Category } from '~/types/database'
 import SiteIcon from './SiteIcon.vue'
 import ContextMenu from '@imengyu/vue3-context-menu'
-import { watch, h } from 'vue'
+import { h } from 'vue'
 import Icon from '~/components/Icon.vue'
 import { useTheme } from '~/composables/useTheme'
 
@@ -12,7 +12,8 @@ const { theme } = useTheme();
 const { t } = useI18n()
 
 // 卡片进入视口后才加载图标、发起延迟检测
-const { isVisible: cardVisible, hasBeenVisible } = useInViewport(siteRef, { rootMargin: '200px' })
+const { hasBeenVisible } = useInViewport(siteRef, { rootMargin: '200px' })
+const { isVisible: cardVisible } = useInViewport(siteRef, { rootMargin: '0px' })
 
 const props = withDefaults(defineProps<{
   site: Site
@@ -34,11 +35,9 @@ const emit = defineEmits<{
 }>()
 
 // Ping 结果来自全页面共享的测速器，同一 URL 只检测一次
-const { getResult, isFresh, isPending, probe } = useLatencyProbe()
+const { getResult, isPending, probe } = useLatencyProbe()
 // 延迟检测总开关（本机设置）
 const { enabled: latencyEnabled } = useLatencySettings()
-
-const autoPingTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 
 const isMobileDevice = () => {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
@@ -49,14 +48,6 @@ const isMobileDevice = () => {
 const isSorting = () => {
   let dom = siteRef.value as unknown as HTMLDivElement
   return dom?.classList.contains('dragging') || false;
-}
-
-// 清除自动ping定时器
-const clearAutoPingTimer = () => {
-  if (autoPingTimer.value) {
-    clearTimeout(autoPingTimer.value)
-    autoPingTimer.value = null
-  }
 }
 
 // 获取当前环境的 URL
@@ -136,26 +127,7 @@ const checkPing = async () => {
   await probe(url, { force: true })
 }
 
-// 自动检测ping（延迟执行，避免页面加载时大量请求）
-const scheduleAutoPing = () => {
-  // 总开关关闭时不检测
-  if (!latencyEnabled.value) return
-  // 卡片尚未进入视口时不检测，避免整页站点同时发起请求
-  if (!cardVisible.value) return
-
-  const url = currentUrl.value
-  // 缓存仍新鲜或已有进行中的请求时不再重复检测
-  if (!url || isFresh(url) || isPending(url)) return
-
-  clearAutoPingTimer()
-  // 延迟 2-5 秒随机时间后自动检测，避免同时发起大量请求
-  const delay = 2000 + Math.random() * 3000
-  autoPingTimer.value = setTimeout(() => {
-    if (cardVisible.value && currentUrl.value === url) {
-      probe(url)
-    }
-  }, delay)
-}
+useAutoLatencyProbe(currentUrl, cardVisible)
 // 格式化ping值显示
 const formattedPing = computed(() => {
   if (isPinging.value) return '...'
@@ -375,45 +347,6 @@ const handleContextMenu = (e: MouseEvent) => {
     }
   }, 500)
 }
-// 进入视口时安排自动检测，离开视口时取消未执行的检测
-watch(cardVisible, (visible) => {
-  if (visible) {
-    scheduleAutoPing()
-  } else {
-    clearAutoPingTimer()
-  }
-})
-
-// 总开关切换：关闭时取消待执行的检测，开启时重新调度
-watch(latencyEnabled, (on) => {
-  if (on) {
-    scheduleAutoPing()
-  } else {
-    clearAutoPingTimer()
-  }
-})
-
-// 监听视图模式变化，从紧凑模式切换到正常模式时重新调度
-watch(() => props.viewMode, (newMode, oldMode) => {
-  if (oldMode === 'compact' && newMode !== 'compact') {
-    // 从紧凑模式切换到正常模式，清除之前的定时器并重新调度
-    clearAutoPingTimer()
-    scheduleAutoPing()
-  }
-})
-
-// 监听URL变化，当URL改变时重新调度（新 URL 复用共享缓存）
-watch(currentUrl, (newUrl, oldUrl) => {
-  if (newUrl && newUrl !== oldUrl) {
-    clearAutoPingTimer()
-    scheduleAutoPing()
-  }
-})
-
-// 组件卸载时清除定时器
-onUnmounted(() => {
-  clearAutoPingTimer()
-})
 </script>
 
 <template>
