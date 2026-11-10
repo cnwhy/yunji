@@ -14,8 +14,8 @@ const { t } = useI18n()
 const { settings: siteSettings, updateSiteSettings, resetSiteSettings } = useSiteSettings()
 const { theme } = useTheme()
 // 图标获取来源偏好（仅存浏览器本地）
-const { preferBrowser, togglePreferBrowser } = useIconSourceSettings()
-const { checkCrossOriginAllowed } = useBrowserIconFetcher()
+const { preferBrowser } = useIconSourceSettings()
+const { isCheckingCors, toggleIconSourceWithCheck } = useIconSourceToggle()
 // 延迟检测配置（仅存浏览器本地，即时生效）
 const {
   enabled: latencyEnabled,
@@ -43,32 +43,6 @@ function handleIntervalChange() {
 function handleToggleLatency() {
   toggleLatency()
   showToast(latencyEnabled.value ? t('manageSettings.latencyOn') : t('manageSettings.latencyOff'))
-}
-
-// 开启浏览器端优先前，检测浏览器侧是否已放开跨域
-const isCheckingCors = ref(false)
-
-async function handleToggleIconSource() {
-  if (isCheckingCors.value) return
-
-  if (preferBrowser.value) {
-    togglePreferBrowser(false)
-    showToast(t('manageSettings.switchedServer'))
-    return
-  }
-
-  isCheckingCors.value = true
-  try {
-    const allowed = await checkCrossOriginAllowed()
-    if (!allowed) {
-      showToast(t('manageSettings.corsRequired'), true)
-      return
-    }
-    togglePreferBrowser(true)
-    showToast(t('manageSettings.browserEnabled'))
-  } finally {
-    isCheckingCors.value = false
-  }
 }
 
 // 保存打开时的原始主题，关闭时还原
@@ -459,7 +433,7 @@ async function handleFileUpload(event: Event) {
               :aria-checked="preferBrowser"
               :disabled="isCheckingCors"
               :title="isCheckingCors ? t('manageSettings.checkingCors') : preferBrowser ? t('manageSettings.switchToServer') : t('manageSettings.switchToBrowser')"
-              @click="handleToggleIconSource"
+              @click="toggleIconSourceWithCheck"
             >
               <span class="switch-thumb" />
             </button>

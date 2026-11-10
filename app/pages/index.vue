@@ -431,6 +431,11 @@ const handleOpenManage = () => {
   showManageModal.value = true
 }
 
+// 任一模态框打开时隐藏浮动工具条
+const toolbarHidden = computed(() =>
+  showManageModal.value || showSiteModal.value || showBatchIconModal.value || showDeleteConfirm.value || showLogoutConfirm.value
+)
+
 // 退出登录
 const handleLogout = async () => {
   try {
@@ -570,6 +575,9 @@ const handleOpenLogin = () => {
 
   <!-- Toast 提示 -->
   <Toast />
+
+  <!-- 浮动快捷工具条 -->
+  <FloatingToolbar v-if="!toolbarHidden" :searching="searchKeyword.trim().length > 0" />
 
   <!-- 网站模态框 -->
   <ModalSiteModal v-model="showSiteModal" :site-id="editingSiteId" :pre-category-id="preCategoryId" :clone-data="cloneData"

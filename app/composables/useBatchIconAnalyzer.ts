@@ -57,9 +57,9 @@ export interface IconTaskResult {
   siteId: string
   siteName: string
   url: string
-  status: 'success' | 'failed'
+  status: 'success' | 'failed' | 'skipped'
   icon?: string | null
-  /** 失败原因；'no_icon' 表示未找到图标，其余为原始错误消息 */
+  /** 失败原因；'no_icon' 表示未找到图标，'stopped' 表示被用户停止，其余为原始错误消息 */
   error?: string | null
 }
 
@@ -69,12 +69,14 @@ export interface IconTaskResult {
  * @param concurrency 并发数上限
  * @param onProgress 每项完成后回调
  * @param shouldStop 返回 true 时不再领取新任务
+ * @param stopSignal 停止信号：resolve 时正在进行的请求立即短路（不等网络超时），当前项标记为 skipped
  */
 export async function runBatchIconDetection(
   tasks: Array<{ site: Site; url: string }>,
   concurrency: number,
   onProgress: (result: IconTaskResult) => void,
-  shouldStop: () => boolean
+  shouldStop: () => boolean,
+  stopSignal?: Promise<void>
 ): Promise<IconTaskResult[]> {
   const results: IconTaskResult[] = []
   let index = 0
@@ -91,10 +93,18 @@ export async function runBatchIconDetection(
         error: undefined
       }
       try {
-        const icon = await analyzeIconWithCache(task.url)
+        const icon = stopSignal
+          ? await Promise.race([
+              analyzeIconWithCache(task.url),
+              stopSignal.then(() => null as string | null)
+            ])
+          : await analyzeIconWithCache(task.url)
         if (icon) {
           result.status = 'success'
           result.icon = icon
+        } else if (shouldStop()) {
+          result.status = 'skipped'
+          result.error = 'stopped'
         } else {
           result.error = 'no_icon'
         }
@@ -114,7 +124,7 @@ export async function runBatchIconDetection(
 export interface IconSaveResult {
   siteId: string
   siteName: string
-  status: 'success' | 'failed'
+  status: 'success' | 'failed' | 'skipped'
   error?: string | null
 }
 
@@ -124,12 +134,16 @@ export interface IconSaveResult {
  * @param concurrency 并发数上限
  * @param onProgress 每项完成后回调
  * @param shouldStop 返回 true 时不再领取新任务
+ * @param asDataUrl 为 true 时先把 http 图标转为 data URL 再保存（转换失败降级存原值）
+ * @param stopSignal 停止信号：resolve 时正在进行的转换/保存立即短路（不等网络超时），当前项标记为 skipped
  */
 export async function saveDetectedIcons(
   items: Array<{ site: Site; icon: string }>,
   concurrency: number,
   onProgress: (result: IconSaveResult) => void,
-  shouldStop: () => boolean
+  shouldStop: () => boolean,
+  asDataUrl = false,
+  stopSignal?: Promise<void>
 ): Promise<IconSaveResult[]> {
   const results: IconSaveResult[] = []
   let index = 0
@@ -145,18 +159,53 @@ export async function saveDetectedIcons(
         error: undefined
       }
       try {
-        const dataService = new DataService()
-        await dataService.saveSite(
-          item.site.id,
-          {
-            name: item.site.name,
-            categoryId: item.site.category_id,
-            icon: item.icon,
-            remark: item.site.remark
-          },
-          item.site.site_urls ?? []
-        )
-        result.status = 'success'
+        // 勾选"转为 data URL"时，http 图标先转内联再保存；转换失败保留原值继续保存
+        let icon = item.icon
+        if (asDataUrl && !icon.startsWith('data:')) {
+          const converted = stopSignal
+            ? await Promise.race([
+                useIconAnalyzer().convertIconToDataUrl(icon),
+                stopSignal.then(() => null as string | null)
+              ])
+            : await useIconAnalyzer().convertIconToDataUrl(icon)
+          if (converted) icon = converted
+        }
+        if (shouldStop()) {
+          result.status = 'skipped'
+          result.error = 'stopped'
+        } else {
+          const dataService = new DataService()
+          const saved = stopSignal
+            ? await Promise.race([
+                dataService.saveSite(
+                  item.site.id,
+                  {
+                    name: item.site.name,
+                    categoryId: item.site.category_id,
+                    icon,
+                    remark: item.site.remark
+                  },
+                  item.site.site_urls ?? []
+                ),
+                stopSignal.then(() => null as string | null)
+              ])
+            : await dataService.saveSite(
+                item.site.id,
+                {
+                  name: item.site.name,
+                  categoryId: item.site.category_id,
+                  icon,
+                  remark: item.site.remark
+                },
+                item.site.site_urls ?? []
+              )
+          if (saved === null && shouldStop()) {
+            result.status = 'skipped'
+            result.error = 'stopped'
+          } else {
+            result.status = 'success'
+          }
+        }
       } catch (error: any) {
         result.error = error?.message || String(error)
       }

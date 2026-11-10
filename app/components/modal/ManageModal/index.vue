@@ -24,37 +24,7 @@ const activeTab = ref<'taxonomy' | 'settings' | 'backup' | 'users'>('taxonomy')
 const activeTaxonomyTab = ref<'categories' | 'environments'>('categories')
 
 // 分类批量操作：各分类设置一致时返回该值，否则为 null
-const { showToast } = useToast()
-const {
-  readCategoryTitleVisible,
-  writeCategoryTitleVisible,
-  readCategoryViewMode,
-  writeCategoryViewMode
-} = useCategorySettingsBase()
-
-const allTitleVisible = computed<boolean | null>(() => {
-  if (props.categories.length === 0) return null
-  const first = readCategoryTitleVisible(props.categories[0]!.id)
-  return props.categories.every(cat => readCategoryTitleVisible(cat.id) === first) ? first : null
-})
-
-const allViewMode = computed<'normal' | 'compact' | null>(() => {
-  if (props.categories.length === 0) return null
-  const first = readCategoryViewMode(props.categories[0]!.id)
-  return props.categories.every(cat => readCategoryViewMode(cat.id) === first) ? first : null
-})
-
-function toggleAllTitles() {
-  const visible = allTitleVisible.value !== true
-  props.categories.forEach(cat => writeCategoryTitleVisible(cat.id, visible))
-  showToast(visible ? t('manage.allTitlesShown') : t('manage.allTitlesHidden'))
-}
-
-function toggleAllViewModes() {
-  const mode: 'normal' | 'compact' = allViewMode.value === 'compact' ? 'normal' : 'compact'
-  props.categories.forEach(cat => writeCategoryViewMode(cat.id, mode))
-  showToast(mode === 'compact' ? t('manage.allCompact') : t('manage.allNormal'))
-}
+const { allTitleVisible, allViewMode, toggleAllTitles, toggleAllViewModes } = useCategoryBatchActions(() => props.categories)
 
 // 关闭模态框
 function handleClose() {

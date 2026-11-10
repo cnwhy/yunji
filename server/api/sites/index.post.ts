@@ -7,6 +7,7 @@ import {
 } from '#server/db/repositories/sites'
 import { requireAuth } from '#server/utils'
 import { tServer } from '#server/utils/i18n'
+import { optimizeIconDataUrl } from '#server/utils/icon-to-dataurl'
 import crypto from 'crypto'
 
 export default defineEventHandler(async (event) => {
@@ -14,11 +15,17 @@ export default defineEventHandler(async (event) => {
   try {
 
     const body = await readBody(event)
-    const { name, categoryId, icon, remark, urls } = body
+    const { name, categoryId, remark, urls } = body
 
     // 验证输入
     if (!name || !name.trim()) {
       throw new Error(tServer(event, 'server.sites.nameRequired'))
+    }
+
+    // 用户粘贴的 data URL 图标可能过大，超限的压缩后再入库
+    let icon = typeof body.icon === 'string' ? body.icon : ''
+    if (icon.startsWith('data:image/')) {
+      icon = await optimizeIconDataUrl(icon)
     }
 
     const id = crypto.randomUUID()

@@ -1,0 +1,206 @@
+<script setup lang="ts">
+defineProps<{
+  searching?: boolean
+}>()
+
+const appStore = useAppStore()
+const { showToast } = useToast()
+const { t } = useI18n()
+
+const { allTitleVisible, allViewMode, toggleAllTitles, toggleAllViewModes } = useCategoryBatchActions(() => appStore.categories)
+const { preferBrowser } = useIconSourceSettings()
+const { isCheckingCors, toggleIconSourceWithCheck } = useIconSourceToggle()
+const { enabled: latencyEnabled, toggleEnabled: toggleLatency } = useLatencySettings()
+
+const expanded = ref(false)
+const containerRef = ref<HTMLElement | null>(null)
+
+const hasCategories = computed(() => appStore.categories.length > 0)
+
+function toggleLatencyWithToast() {
+  toggleLatency()
+  showToast(latencyEnabled.value ? t('manageSettings.latencyOn') : t('manageSettings.latencyOff'))
+}
+
+// 点击工具条外部时收起
+// 用 mousedown 而非 click 判定：按下瞬间目标元素必然还在容器内，
+// 避免按钮点击触发的重渲染把目标移出容器、click 冒泡到 document 时误判为外部点击；
+// 也避免"按下在工具条内、拖出一点再松开"时 click 落在公共祖先上导致的误收起。
+function onDocMousedown(e: MouseEvent) {
+  if (!expanded.value) return
+  if (containerRef.value && !containerRef.value.contains(e.target as Node)) {
+    expanded.value = false
+  }
+}
+onMounted(() => document.addEventListener('mousedown', onDocMousedown))
+onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMousedown))
+</script>
+
+<template>
+  <div ref="containerRef" class="floating-toolbar" :class="{ expanded }">
+    <div v-if="expanded" class="toolbar-panel">
+      <button
+        type="button"
+        class="toolbar-btn"
+        :class="{ active: allTitleVisible !== false }"
+        :disabled="searching || !hasCategories"
+        :title="allTitleVisible === true ? t('manage.allHideTitles') : t('manage.allShowTitles')"
+        @click="toggleAllTitles"
+      >
+        <Icon :icon="allTitleVisible === false ? 'mdi:eye-off' : 'mdi:eye'" :width="16" :height="16" />
+      </button>
+      <button
+        type="button"
+        class="toolbar-btn"
+        :class="{ active: allViewMode === 'compact' }"
+        :disabled="!hasCategories"
+        :title="allViewMode === 'compact' ? t('manage.allToNormal') : t('manage.allToCompact')"
+        @click="toggleAllViewModes"
+      >
+        <Icon :icon="allViewMode === 'compact' ? 'mdi:view-list' : 'mdi:view-grid'" :width="16" :height="16" />
+      </button>
+      <button
+        type="button"
+        class="toolbar-btn"
+        :class="{ active: preferBrowser }"
+        :disabled="isCheckingCors"
+        :title="isCheckingCors ? t('manageSettings.checkingCors') : preferBrowser ? t('manageSettings.switchToServer') : t('manageSettings.switchToBrowser')"
+        @click="toggleIconSourceWithCheck"
+      >
+        <Icon :icon="preferBrowser ? 'mdi:web' : 'mdi:server'" :width="16" :height="16" />
+      </button>
+      <button
+        type="button"
+        class="toolbar-btn"
+        :class="{ active: latencyEnabled }"
+        :title="latencyEnabled ? t('manageSettings.clickDisableLatency') : t('manageSettings.clickEnableLatency')"
+        @click="toggleLatencyWithToast"
+      >
+        <Icon :icon="latencyEnabled ? 'mdi:access-point' : 'mdi:access-point-off'" :width="16" :height="16" />
+      </button>
+    </div>
+    <button
+      type="button"
+      class="toolbar-fab"
+      :class="{ expanded }"
+      :title="t('toolbar.title')"
+      @click="expanded = !expanded"
+    >
+      <Icon :icon="expanded ? 'mdi:close' : 'mdi:tune-variant'" :width="18" :height="18" />
+    </button>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.floating-toolbar {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.toolbar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px;
+  animation: toolbarPop 0.15s ease-out;
+}
+
+.toolbar-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: var(--bg-card-alpha);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover:not(:disabled) {
+    background: var(--hover-bg);
+    color: var(--text);
+  }
+
+  &.active {
+    background: color-mix(in srgb, var(--primary) 18%, transparent);
+    color: var(--primary);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.toolbar-fab {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
+  transition: all 0.2s;
+
+  &:hover {
+    transform: scale(1.05);
+  }
+
+  &.expanded {
+    background: var(--text-secondary);
+  }
+}
+
+@keyframes toolbarPop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 移动端：展开后变为底部吸顶条 */
+@media (max-width: 768px) {
+  .floating-toolbar.expanded {
+    right: 0;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    align-items: stretch;
+
+    .toolbar-fab {
+      display: none;
+    }
+
+    .toolbar-panel {
+      flex-direction: row;
+      justify-content: space-around;
+      gap: 4px;
+      padding: 6px 10px;
+      padding-bottom: calc(6px + env(safe-area-inset-bottom));
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px 14px 0 0;
+      border-bottom: none;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15);
+    }
+  }
+}
+</style>

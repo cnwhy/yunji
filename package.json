@@ -44,6 +44,7 @@
     "better-sqlite3": "^12.9.0",
     "drizzle-orm": "^0.45.4",
     "idb-open-plus": "^1.0.0",
+    "jimp": "^1.6.1",
     "nuxt": "^4.4.2",
     "pinia": "^3.0.4",
     "postgres": "^3.4.9",

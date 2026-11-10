@@ -143,7 +143,7 @@ siteModal.autoFetch,自动获取,Auto fetch
 siteModal.analyzing,分析中...,Analyzing...
 siteModal.autoFetchTitle,自动获取图标,Auto fetch icon
 siteModal.convertToDataUrlTitle,将图标转换为 Data URL（支持 Iconify 和普通图片）,Convert icon to Data URL (supports Iconify and images)
-siteModal.iconHint,💡 提示：点击预览图标可选择 Iconify 图标，格式为 图标名:颜色,"💡 Tip: click the preview icon to choose an Iconify icon, format: icon-name:color"
+siteModal.iconHint,💡 提示：点击预览图标可选择 Iconify 图标，格式为 图标名:颜色；data URL 图标过大时保存会自动压缩,"💡 Tip: click the preview icon to choose an Iconify icon, format: icon-name:color; oversized data URL icons are auto-compressed on save"
 siteModal.categorySelected,已选择「{name}」,"Selected ""{name}"""
 siteModal.categoryAdded,已添加分类「{name}」,"Category ""{name}"" added"
 siteModal.addCategoryFailed,添加分类失败,Failed to add category
@@ -177,6 +177,7 @@ manage.allHideTitles,全部隐藏标题栏,Hide all title bars
 manage.allShowTitles,全部显示标题栏,Show all title bars
 manage.allToCompact,全部切换为紧凑视图,Switch all to compact view
 manage.allToNormal,全部切换为普通视图,Switch all to normal view
+toolbar.title,快捷工具,Quick actions
 manageCategories.titleShown,标题栏已显示,Title bar shown
 manageCategories.titleHidden,标题栏已隐藏,Title bar hidden
 manageCategories.switchedCompact,已切换为紧凑视图,Switched to compact view
@@ -491,6 +492,14 @@ batch.icon.failedCount,失败 {count} 个,"{count} failed"
 batch.icon.notFound,未找到图标,Icon not found
 batch.icon.retryFailed,重试失败站点,Retry failed sites
 batch.icon.saving,保存中...,Saving...
+batch.icon.detecting,检测中...,Detecting...
 batch.icon.saveSelected,保存选中（{count}）,Save selected ({count})
 batch.icon.savedCount,已保存 {count} 个图标,"{count} icons saved"
 batch.icon.saveFailed,保存失败 {count} 个,"{count} failed to save"
+batch.icon.scopeTitle,选择检测范围,Select detection scope
+batch.icon.scopeUnconfigured,未配置图标的站点（{count}）,Sites without icons ({count})
+batch.icon.scopeConfigured,已配置图标的站点（{count}）,Sites with icons ({count})
+batch.icon.startDetection,开始检测,Start detection
+batch.icon.saveAsDataUrl,转为 data URL 保存,"Save as data URL"
+batch.icon.stopped,已停止,Stopped
+batch.icon.saveStopped,已停止，{count} 个未保存,"Stopped, {count} not saved"
