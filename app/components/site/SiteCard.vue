@@ -6,7 +6,7 @@ import { h } from 'vue'
 import Icon from '~/components/Icon.vue'
 import { useTheme } from '~/composables/useTheme'
 
-const siteRef = ref<HTMLDivElement | null>(null)
+const siteRef = ref<HTMLElement | null>(null)
 const { showToast } = useToast()
 const { theme } = useTheme();
 const { t } = useI18n()
@@ -46,8 +46,7 @@ const isMobileDevice = () => {
 }
 
 const isSorting = () => {
-  let dom = siteRef.value as unknown as HTMLDivElement
-  return dom?.classList.contains('dragging') || false;
+  return siteRef.value?.classList.contains('dragging') || false;
 }
 
 // 获取当前环境的 URL
@@ -350,7 +349,7 @@ const handleContextMenu = (e: MouseEvent) => {
 </script>
 
 <template>
-  <div ref="siteRef" class="site-card" :data-id="site.id" @click="handleClick" @contextmenu="handleContextMenu">
+  <a ref="siteRef" class="site-card" target="_blank" :data-id="site.id" :href="currentUrl" @contextmenu="handleContextMenu">
     <SiteIcon :site-name="site.name" :site-icon="site.icon" :site-urls="site.site_urls" :title="site.remark"
       :visible="hasBeenVisible" />
     <div class="site-info">
@@ -368,14 +367,14 @@ const handleContextMenu = (e: MouseEvent) => {
           {{ currentUrl }}
         </span>
         <span v-else class="site-url">{{ t('siteCard.noLink') }}</span>
-        <button v-if="currentUrl" class="copy-url-btn" @click.stop="copyUrl" :title="t('siteCard.copyLink')">
+        <span v-if="currentUrl" class="copy-url-btn" @click.prevent.stop="copyUrl" :title="t('siteCard.copyLink')">
           <Icon icon="mdi:content-copy" :width="14" :height="14" />
-        </button>
+        </span>
       </div>
 
       <!-- Ping值显示（常规模式：完整显示，紧凑模式：仅颜色指示） -->
       <div v-if="latencyEnabled && currentUrl && (isPinging || pingError || pingValue !== null)" class="ping-display"
-        :class="[pingStatusClass, { 'ping-compact': viewMode === 'compact' }]" @click.stop="checkPing"
+        :class="[pingStatusClass, { 'ping-compact': viewMode === 'compact' }]" @click.prevent.stop="checkPing"
         :title="formattedPing">
         <!-- 常规模式：显示图标和数值 -->
         <template v-if="viewMode !== 'compact'">
@@ -398,10 +397,10 @@ const handleContextMenu = (e: MouseEvent) => {
     </div>
 
     <!-- 常规模式下的菜单按钮 -->
-    <button class="menu-trigger-btn" @click.stop="handleContextMenu" :title="t('siteCard.moreActions')">
+    <span class="menu-trigger-btn" @click.prevent.stop="handleContextMenu" :title="t('siteCard.moreActions')">
       <Icon icon="mdi:dots-vertical" :width="18" :height="18" />
-    </button>
-  </div>
+    </span>
+  </a>
 </template>
 
 <style lang="scss">
@@ -432,7 +431,7 @@ const handleContextMenu = (e: MouseEvent) => {
   padding: 0px 5px 2px 5px;
   border-radius: 0 0 8px 8px;
   background: rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(1px);
+  // backdrop-filter: blur(1px);
   cursor: pointer;
   transition: all 0.2s ease;
   z-index: 10;
@@ -601,7 +600,7 @@ const handleContextMenu = (e: MouseEvent) => {
 }
 
 /* 暗色主题适配 */
-:global([data-theme="dark"]) {
+[data-theme="dark"] {
   .ping-display {
     background: rgba(0, 0, 0, 0.35);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);

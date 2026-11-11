@@ -42,7 +42,25 @@
   --header-bg: rgba(30, 41, 59, 0.75);
   --page-bg-image: none;
   --page-bg-overlay: transparent;
+  
+  input:focus,
+  button:focus,
+  a:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+  }
 }
+
+input:focus,
+button:focus,
+a:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+}
+
+
 
 body {
   --bg-card-alpha: color-mix(in srgb, var(--bg-card) 60%, transparent);
@@ -921,6 +939,15 @@ body {
   -webkit-tap-highlight-color: transparent;
   min-width: 0;
   overflow: hidden;
+
+  color: inherit;
+  text-decoration: none;
+
+  border: 1px solid transparent;
+
+  // &:has(.ping-status-error) {
+  //   border: 1px solid var(--text-light);
+  // }
 
   &:active {
     transform: scale(0.98);
