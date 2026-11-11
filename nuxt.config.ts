@@ -122,6 +122,14 @@ export default defineNuxtConfig({
     // 本地 npm run dev / Docker 构建仍走默认 node-server preset，行为不变。
     // （也可直接用 NITRO_PRESET=cloudflare_module 触发，Nitro 原生支持）
     preset: process.env.CF_WORKERS === '1' ? 'cloudflare_module' : undefined,
+    // jimp 的 browser 条件导出是空壳（export {}），Workers 构建打包会报 Jimp 未导出；
+    // 且其 Node 实现依赖 fs/path、体积偏大，不适合 Workers。CF 构建改用空实现，
+    // 图标压缩由 icon-to-dataurl 的 try/catch 静默跳过。
+    alias: isCloudflareWorkersBuild
+      ? {
+          jimp: fileURLToPath(new URL('./server/utils/jimp.workers-stub.ts', import.meta.url))
+        }
+      : {},
     // Workers 构建（CF_WORKERS=1）时移除 server 产物中的全部 console/debugger 语句。
     // 注意：Nitro 服务端打包不走 vite.build.terserOptions，且其内置 minify 的
     // terser 参数是硬编码的（不读 nitro.terser），所以这里直接挂自定义 terser 插件。
