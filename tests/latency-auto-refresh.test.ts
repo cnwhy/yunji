@@ -9,7 +9,7 @@ vi.mock('vue', async (original) => ({
   onUnmounted: (fn: () => void) => hooks.unmounted.push(fn)
 }))
 
-const settings = { enabled: ref(true), autoDetect: ref(true), autoRefresh: ref(false), refreshInterval: ref(10) }
+const settings = { autoDetect: ref(true), autoRefresh: ref(false), refreshInterval: ref(10) }
 const results = reactive(new Map<string, { measuredAt: number }>())
 const probe = vi.fn(async (url: string, options: { shouldRun: () => boolean }) => {
   if (!options.shouldRun()) return null
@@ -44,7 +44,6 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-11-06T00:00:00Z'))
   vi.spyOn(Math, 'random').mockReturnValue(0)
-  settings.enabled.value = true
   settings.autoDetect.value = true
   settings.autoRefresh.value = false
   settings.refreshInterval.value = 10
@@ -142,18 +141,6 @@ describe('延迟自动调度', () => {
     page.dispatchEvent(new Event('visibilitychange'))
     await advance(2000)
     expect(probe).toHaveBeenCalledTimes(2)
-  })
-
-  it('关闭本机开关清理定时器，重新开启恢复', async () => {
-    settings.autoRefresh.value = true
-    mount()
-    await advance(1000)
-    settings.enabled.value = false
-    await advance(60_000)
-    expect(probe).not.toHaveBeenCalled()
-    settings.enabled.value = true
-    await advance(2000)
-    expect(probe).toHaveBeenCalledTimes(1)
   })
 
   it('切换URL取消旧调度，清空URL后不再检测', async () => {

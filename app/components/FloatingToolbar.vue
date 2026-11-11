@@ -10,16 +10,16 @@ const { t } = useI18n()
 const { allTitleVisible, allViewMode, toggleAllTitles, toggleAllViewModes } = useCategoryBatchActions(() => appStore.categories)
 const { preferBrowser } = useIconSourceSettings()
 const { isCheckingCors, toggleIconSourceWithCheck } = useIconSourceToggle()
-const { enabled: latencyEnabled, toggleEnabled: toggleLatency } = useLatencySettings()
+const { autoDetect, setAutoDetect } = useLatencySettings()
 
 const expanded = ref(false)
 const containerRef = ref<HTMLElement | null>(null)
 
 const hasCategories = computed(() => appStore.categories.length > 0)
 
-function toggleLatencyWithToast() {
-  toggleLatency()
-  showToast(latencyEnabled.value ? t('manageSettings.latencyOn') : t('manageSettings.latencyOff'))
+function toggleAutoDetectWithToast() {
+  setAutoDetect(!autoDetect.value)
+  showToast(autoDetect.value ? t('manageSettings.latencyOn') : t('manageSettings.latencyOff'))
 }
 
 // 点击工具条外部时收起
@@ -72,11 +72,11 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMousedown))
       <button
         type="button"
         class="toolbar-btn"
-        :class="{ active: latencyEnabled }"
-        :title="latencyEnabled ? t('manageSettings.clickDisableLatency') : t('manageSettings.clickEnableLatency')"
-        @click="toggleLatencyWithToast"
+        :class="{ active: autoDetect }"
+        :title="autoDetect ? t('manageSettings.clickDisableLatency') : t('manageSettings.clickEnableLatency')"
+        @click="toggleAutoDetectWithToast"
       >
-        <Icon :icon="latencyEnabled ? 'mdi:access-point' : 'mdi:access-point-off'" :width="16" :height="16" />
+        <Icon icon="mdi:speedometer" :width="16" :height="16" />
       </button>
     </div>
     <button
@@ -132,8 +132,13 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMousedown))
   }
 
   &.active {
-    background: color-mix(in srgb, var(--primary) 18%, transparent);
-    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 80%, transparent);
+    color: #fff;
+  }
+
+  &.active:hover:not(:disabled) {
+    background: var(--primary);
+    color: #fff;
   }
 
   &:disabled {

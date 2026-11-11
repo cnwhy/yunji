@@ -12,11 +12,9 @@ interface LatencyPrefs {
 }
 
 const DEFAULT_PREFS: LatencyPrefs = { autoDetect: true, autoRefresh: false, refreshInterval: 60 }
-const MASTER_KEY = 'latency-enabled'
 const PREFS_KEY = 'latency-prefs'
 
 // 模块级单例：全应用共享同一份配置状态
-const enabled = ref(true)
 const prefs = ref<LatencyPrefs>({ ...DEFAULT_PREFS })
 let loaded = false
 
@@ -48,10 +46,6 @@ function ensureLoaded() {
   loaded = true
   if (!import.meta.client) return
   try {
-    const rawMaster = localStorage.getItem(MASTER_KEY)
-    if (rawMaster === '0' || rawMaster === 'false') {
-      enabled.value = false
-    }
     const rawPrefs = localStorage.getItem(PREFS_KEY)
     if (rawPrefs) {
       prefs.value = parsePrefs(rawPrefs)
@@ -77,18 +71,6 @@ export const useLatencySettings = () => {
   const autoRefresh = computed(() => prefs.value.autoRefresh)
   const refreshInterval = computed(() => prefs.value.refreshInterval)
 
-  const setEnabled = (value: boolean) => {
-    enabled.value = value
-    if (!import.meta.client) return
-    try {
-      localStorage.setItem(MASTER_KEY, value ? '1' : '0')
-    } catch {
-      console.warn('[LatencySettings] localStorage 写入失败')
-    }
-  }
-
-  const toggleEnabled = () => setEnabled(!enabled.value)
-
   const setAutoDetect = (value: boolean) => {
     prefs.value = { ...prefs.value, autoDetect: value }
     persistPrefs()
@@ -105,14 +87,7 @@ export const useLatencySettings = () => {
   }
 
   return {
-    enabled, setEnabled, toggleEnabled,
     autoDetect, autoRefresh, refreshInterval,
     setAutoDetect, setAutoRefresh, setRefreshInterval
   }
-}
-
-/** 供非组件环境（如测速器内部）同步读取 */
-export function isLatencyEnabled(): boolean {
-  ensureLoaded()
-  return enabled.value
 }

@@ -36,8 +36,8 @@ const emit = defineEmits<{
 
 // Ping 结果来自全页面共享的测速器，同一 URL 只检测一次
 const { getResult, isPending, probe } = useLatencyProbe()
-// 延迟检测总开关（本机设置）
-const { enabled: latencyEnabled } = useLatencySettings()
+// 测速标签显隐跟随"进入视口时自动检测"（关闭时隐藏标签，仅保留手动入口）
+const { autoDetect } = useLatencySettings()
 
 const isMobileDevice = () => {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
@@ -120,7 +120,6 @@ const isPinging = computed(() => (currentUrl.value ? isPending(currentUrl.value)
 
 // 手动检测：忽略缓存，强制重新测速
 const checkPing = async () => {
-  if (!latencyEnabled.value) return
   const url = currentUrl.value
   if (!url) return
   await probe(url, { force: true })
@@ -232,7 +231,7 @@ const showMenu = (e:MouseEvent) => {
       label: t('siteCard.checkLatency'),
       icon: () => h(Icon, { icon: 'mdi:speedometer' }),
       onClick: () => checkPing(),
-      disabled: !latencyEnabled.value || !currentUrl.value
+      disabled: !currentUrl.value
     },
     // 多环境操作（如果有多个环境）
     ...(props.environments && props.environments.length > 0 ? [
@@ -373,7 +372,7 @@ const handleContextMenu = (e: MouseEvent) => {
       </div>
 
       <!-- Ping值显示（常规模式：完整显示，紧凑模式：仅颜色指示） -->
-      <div v-if="latencyEnabled && currentUrl && (isPinging || pingError || pingValue !== null)" class="ping-display"
+      <div v-if="autoDetect && currentUrl && (isPinging || pingError || pingValue !== null)" class="ping-display"
         :class="[pingStatusClass, { 'ping-compact': viewMode === 'compact' }]" @click.prevent.stop="checkPing"
         :title="formattedPing">
         <!-- 常规模式：显示图标和数值 -->
@@ -381,7 +380,7 @@ const handleContextMenu = (e: MouseEvent) => {
           <Icon v-if="isPinging" icon="mdi:loading" :width="12" :height="12" class="ping-icon-loading" />
           <Icon v-else-if="pingError" icon="mdi:alert-circle" :width="12" :height="12" class="ping-icon-error" />
           <Icon v-else-if="pingValue !== null" icon="mdi:speedometer" :width="12" :height="12" class="ping-icon" />
-          <Icon v-else icon="mdi:speedometer-outline" :width="12" :height="12" class="ping-icon" />
+          <Icon v-else icon="mdi:speedometer" :width="12" :height="12" class="ping-icon" />
           <span class="ping-value">{{ formattedPing }}</span>
         </template>
         <!-- 紧凑模式：仅显示测速仪图标 -->
@@ -391,7 +390,7 @@ const handleContextMenu = (e: MouseEvent) => {
             class="ping-compact-icon-error" />
           <Icon v-else-if="pingValue !== null" icon="mdi:speedometer" :width="10" :height="10"
             class="ping-compact-icon" />
-          <Icon v-else icon="mdi:speedometer-outline" :width="10" :height="10" class="ping-compact-icon" />
+          <Icon v-else icon="mdi:speedometer" :width="10" :height="10" class="ping-compact-icon" />
         </template>
       </div>
     </div>

@@ -1,5 +1,4 @@
 import { reactive } from 'vue'
-import { isLatencyEnabled } from './useLatencySettings'
 
 export interface LatencyResult {
   url: string
@@ -108,7 +107,7 @@ export const useLatencyProbe = () => {
    * 同一 URL 全页面共享结果，不会因多张卡片重复发起。
    */
   const probe = (url: string, options: { force?: boolean; shouldRun?: () => boolean } = {}): Promise<LatencyResult | null> => {
-    if (!import.meta.client || !isLatencyEnabled()) return Promise.resolve(null)
+    if (!import.meta.client) return Promise.resolve(null)
     const shouldRun = options.shouldRun ?? (() => true)
     if (!shouldRun()) return Promise.resolve(null)
 
@@ -127,8 +126,8 @@ export const useLatencyProbe = () => {
     const promise = (async () => {
       await acquireSlot()
       try {
-        // 排队期间卡片可能离屏、页面隐藏或开关关闭；手动请求可独立保留。
-        if (!isLatencyEnabled() || !checks.some(check => check())) return null
+        // 排队期间卡片可能离屏或页面隐藏；手动请求可独立保留。
+        if (!checks.some(check => check())) return null
         const result = await measure(url)
         results.set(url, result)
         return result

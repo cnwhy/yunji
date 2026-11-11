@@ -3,13 +3,13 @@ import { useLatencyProbe } from './useLatencyProbe'
 import { useLatencySettings } from './useLatencySettings'
 
 export function useAutoLatencyProbe(url: Ref<string>, visible: Ref<boolean>) {
-  const { enabled, autoDetect, autoRefresh, refreshInterval } = useLatencySettings()
+  const { autoDetect, autoRefresh, refreshInterval } = useLatencySettings()
   const { getResult, isFresh, probe } = useLatencyProbe()
   const pageVisible = ref(false)
   let timer: ReturnType<typeof setTimeout> | null = null
   let generation = 0
 
-  const canRun = () => enabled.value && visible.value && pageVisible.value && !!url.value
+  const canRun = () => visible.value && pageVisible.value && !!url.value
 
   function clearTimer() {
     generation++
@@ -41,7 +41,7 @@ export function useAutoLatencyProbe(url: Ref<string>, visible: Ref<boolean>) {
   const updateVisibility = () => { pageVisible.value = !document.hidden }
 
   watch([
-    url, visible, enabled, autoDetect, autoRefresh, refreshInterval, pageVisible,
+    url, visible, autoDetect, autoRefresh, refreshInterval, pageVisible,
     () => getResult(url.value)?.measuredAt
   ], schedule)
 

@@ -23,8 +23,7 @@ const activeTab = ref<'taxonomy' | 'settings' | 'backup' | 'users'>('taxonomy')
 // 分类与环境内部的二级标签
 const activeTaxonomyTab = ref<'categories' | 'environments'>('categories')
 
-// 分类批量操作：各分类设置一致时返回该值，否则为 null
-const { allTitleVisible, allViewMode, toggleAllTitles, toggleAllViewModes } = useCategoryBatchActions(() => props.categories)
+// 分类批量操作已迁移到浮动工具条（FloatingToolbar）
 
 // 关闭模态框
 function handleClose() {
@@ -106,29 +105,6 @@ function handleClose() {
             <span>{{ t('manage.environments') }}</span>
             <span class="subtab-badge">{{ environments.length }}</span>
           </button>
-
-          <!-- 分类批量操作 -->
-          <div
-            v-if="activeTaxonomyTab === 'categories' && categories.length > 0"
-            class="batch-actions"
-          >
-            <button
-              type="button"
-              class="batch-icon-btn"
-              :title="allTitleVisible === true ? t('manage.allHideTitles') : t('manage.allShowTitles')"
-              @click="toggleAllTitles"
-            >
-              <Icon :icon="allTitleVisible === false ? 'mdi:eye-off' : 'mdi:eye'" :width="15" :height="15" />
-            </button>
-            <button
-              type="button"
-              class="batch-icon-btn"
-              :title="allViewMode === 'compact' ? t('manage.allToNormal') : t('manage.allToCompact')"
-              @click="toggleAllViewModes"
-            >
-              <Icon :icon="allViewMode === 'compact' ? 'mdi:view-list' : 'mdi:view-grid'" :width="15" :height="15" />
-            </button>
-          </div>
         </div>
         <div class="taxonomy-body">
           <ModalManageModalManageCategories
@@ -264,33 +240,6 @@ function handleClose() {
   align-items: center;
   gap: 6px;
   margin-bottom: 14px;
-
-  .batch-actions {
-    display: flex;
-    gap: 4px;
-    margin-left: auto;
-    flex-shrink: 0;
-  }
-
-  .batch-icon-btn {
-    width: 30px;
-    height: 30px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: transparent;
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition: all 0.2s;
-
-    &:hover {
-      border-color: var(--primary);
-      background: var(--hover-bg);
-      color: var(--text);
-    }
-  }
 
   .subtab-btn {
     display: inline-flex;

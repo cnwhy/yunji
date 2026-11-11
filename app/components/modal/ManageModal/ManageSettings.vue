@@ -18,8 +18,6 @@ const { preferBrowser } = useIconSourceSettings()
 const { isCheckingCors, toggleIconSourceWithCheck } = useIconSourceToggle()
 // 延迟检测配置（仅存浏览器本地，即时生效）
 const {
-  enabled: latencyEnabled,
-  toggleEnabled: toggleLatency,
   autoDetect,
   autoRefresh,
   refreshInterval,
@@ -38,11 +36,6 @@ function handleIntervalChange() {
     showToast(t('manageSettings.pingIntervalHint', { min: MIN_PING_INTERVAL, max: MAX_PING_INTERVAL }), true)
     intervalInput.value = String(refreshInterval.value)
   }
-}
-
-function handleToggleLatency() {
-  toggleLatency()
-  showToast(latencyEnabled.value ? t('manageSettings.latencyOn') : t('manageSettings.latencyOff'))
 }
 
 // 保存打开时的原始主题，关闭时还原
@@ -434,36 +427,6 @@ async function handleFileUpload(event: Event) {
               :disabled="isCheckingCors"
               :title="isCheckingCors ? t('manageSettings.checkingCors') : preferBrowser ? t('manageSettings.switchToServer') : t('manageSettings.switchToBrowser')"
               @click="toggleIconSourceWithCheck"
-            >
-              <span class="switch-thumb" />
-            </button>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>
-            <Icon icon="mdi:speedometer" :width="16" :height="16" />
-            <span>{{ t('manageSettings.latency') }}</span>
-          </label>
-          <div class="pref-row">
-            <div class="pref-text">
-              <span class="pref-name">
-                {{ t('manageSettings.autoLatency') }}
-                <em class="pref-badge">{{ latencyEnabled ? t('manageSettings.enabled') : t('manageSettings.disabled') }}</em>
-              </span>
-              <p class="form-hint-text">
-                {{ t('manageSettings.latencyDesc') }}
-              </p>
-              <p class="form-hint-text">{{ t('manageSettings.localOnly') }}</p>
-            </div>
-            <button
-              type="button"
-              class="switch"
-              :class="{ active: latencyEnabled }"
-              role="switch"
-              :aria-checked="latencyEnabled"
-              :title="latencyEnabled ? t('manageSettings.clickDisableLatency') : t('manageSettings.clickEnableLatency')"
-              @click="handleToggleLatency"
             >
               <span class="switch-thumb" />
             </button>
