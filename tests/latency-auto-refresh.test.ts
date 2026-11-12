@@ -95,13 +95,24 @@ describe('延迟自动调度', () => {
   })
 
   it('可独立启用周期刷新，不在加载后立即自动检测', async () => {
-    settings.autoDetect.value = false
+    settings.autoDetect.value = true
     settings.autoRefresh.value = true
+    settings.refreshInterval.value = 10
+    // 已有新鲜缓存时，加载后不立即检测，仅按间隔刷新
+    results.set('https://example.com', { measuredAt: Date.now() })
     mount()
     await advance(2000)
     expect(probe).not.toHaveBeenCalled()
     await advance(10_000)
     expect(probe).toHaveBeenCalledTimes(1)
+  })
+
+  it('关闭延迟检测总开关后实时刷新与自动检测均停止', async () => {
+    settings.autoDetect.value = false
+    settings.autoRefresh.value = true
+    mount()
+    await advance(400_000)
+    expect(probe).not.toHaveBeenCalled()
   })
 
   it('初始后台不检测，回到前台后恢复', async () => {

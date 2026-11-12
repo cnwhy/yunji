@@ -9,7 +9,7 @@ export function useAutoLatencyProbe(url: Ref<string>, visible: Ref<boolean>) {
   let timer: ReturnType<typeof setTimeout> | null = null
   let generation = 0
 
-  const canRun = () => visible.value && pageVisible.value && !!url.value
+  const canRun = () => visible.value && pageVisible.value && !!url.value && autoDetect.value
 
   function clearTimer() {
     generation++
@@ -22,7 +22,7 @@ export function useAutoLatencyProbe(url: Ref<string>, visible: Ref<boolean>) {
     if (!canRun()) return
 
     const target = url.value
-    const initialCheck = autoDetect.value && !isFresh(target)
+    const initialCheck = !isFresh(target)
     if (!initialCheck && !autoRefresh.value) return
 
     const measuredAt = getResult(target)?.measuredAt ?? Date.now()

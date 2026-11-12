@@ -434,33 +434,40 @@ async function handleFileUpload(event: Event) {
         </div>
 
         <div class="form-group ping-settings">
-          <p class="form-hint-text">{{ t('manageSettings.pingScopeHint') }}</p>
-          <div class="ping-option-row">
-            <label for="ping-auto-detect">{{ t('manageSettings.pingAutoDetect') }}</label>
-            <button id="ping-auto-detect" type="button" class="switch" role="switch"
-              :class="{ active: autoDetect }" :aria-checked="autoDetect"
-              :aria-label="t('manageSettings.pingAutoDetect')" @click="setAutoDetect(!autoDetect)">
-              <span class="switch-thumb" />
-            </button>
+          <label>
+            <Icon icon="mdi:speedometer" :width="16" :height="16" />
+            <span>{{ t('manageSettings.latency') }}</span>
+          </label>
+          <div class="ping-panel">
+            <p class="form-hint-text">{{ t('manageSettings.pingScopeHint') }}</p>
+            <div class="ping-option-row">
+              <label for="ping-auto-detect">{{ t('manageSettings.pingAutoDetect') }}</label>
+              <button id="ping-auto-detect" type="button" class="switch" role="switch"
+                :class="{ active: autoDetect }" :aria-checked="autoDetect"
+                :aria-label="t('manageSettings.pingAutoDetect')" @click="setAutoDetect(!autoDetect)">
+                <span class="switch-thumb" />
+              </button>
+            </div>
+            <div class="ping-option-row">
+              <label for="ping-auto-refresh">{{ t('manageSettings.pingAutoRefresh') }}</label>
+              <button id="ping-auto-refresh" type="button" class="switch" role="switch"
+                :class="{ active: autoRefresh }" :aria-checked="autoRefresh"
+                :disabled="!autoDetect"
+                :aria-label="t('manageSettings.pingAutoRefresh')" @click="setAutoRefresh(!autoRefresh)">
+                <span class="switch-thumb" />
+              </button>
+            </div>
+            <div class="ping-option-row">
+              <label for="ping-refresh-interval">{{ t('manageSettings.pingRefreshInterval') }}</label>
+              <input id="ping-refresh-interval" v-model="intervalInput" type="number" class="settings-input ping-interval"
+                :min="MIN_PING_INTERVAL" :max="MAX_PING_INTERVAL" step="1"
+                :disabled="!autoRefresh || !autoDetect" :aria-invalid="!validPingInterval"
+                aria-describedby="ping-interval-hint" @change="handleIntervalChange" />
+            </div>
+            <p id="ping-interval-hint" class="form-hint-text">
+              {{ t('manageSettings.pingIntervalHint', { min: MIN_PING_INTERVAL, max: MAX_PING_INTERVAL }) }}
+            </p>
           </div>
-          <div class="ping-option-row">
-            <label for="ping-auto-refresh">{{ t('manageSettings.pingAutoRefresh') }}</label>
-            <button id="ping-auto-refresh" type="button" class="switch" role="switch"
-              :class="{ active: autoRefresh }" :aria-checked="autoRefresh"
-              :aria-label="t('manageSettings.pingAutoRefresh')" @click="setAutoRefresh(!autoRefresh)">
-              <span class="switch-thumb" />
-            </button>
-          </div>
-          <div class="ping-option-row">
-            <label for="ping-refresh-interval">{{ t('manageSettings.pingRefreshInterval') }}</label>
-            <input id="ping-refresh-interval" v-model="intervalInput" type="number" class="settings-input ping-interval"
-              :min="MIN_PING_INTERVAL" :max="MAX_PING_INTERVAL" step="1"
-              :disabled="!autoRefresh" :aria-invalid="!validPingInterval"
-              aria-describedby="ping-interval-hint" @change="handleIntervalChange" />
-          </div>
-          <p id="ping-interval-hint" class="form-hint-text">
-            {{ t('manageSettings.pingIntervalHint', { min: MIN_PING_INTERVAL, max: MAX_PING_INTERVAL }) }}
-          </p>
         </div>
 
         <!-- <div class="settings-preview">
@@ -557,6 +564,17 @@ label {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+}
+
+/* 延迟检测设置容器 */
+.ping-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 10px;

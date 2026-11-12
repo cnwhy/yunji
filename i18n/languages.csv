@@ -178,6 +178,19 @@ manage.allShowTitles,全部显示标题栏,Show all title bars
 manage.allToCompact,全部切换为紧凑视图,Switch all to compact view
 manage.allToNormal,全部切换为普通视图,Switch all to normal view
 toolbar.title,快捷工具,Quick actions
+toolbar.iconSourceServer,图标由服务端获取，点击切换为浏览器端获取,"Icons fetched by the server; click to fetch from the browser"
+toolbar.iconSourceBrowser,图标由浏览器端获取，点击切换为服务端获取,"Icons fetched by the browser; click to fetch from the server"
+corsDiagnostic.title,无法开启浏览器端图标获取,Cannot enable browser-side icon fetching
+corsDiagnostic.notInstalled.title,未检测到云笈收藏助手,Collection helper extension not detected
+corsDiagnostic.notInstalled.desc,浏览器端获取站点图标需要「云笈收藏助手」扩展放开跨域。请先安装扩展，完成后回到本页重新开启。,Browser-side icon fetching requires the "Yunji Collection" extension to allow cross-origin access. Install the extension first, then enable it again on this page.
+corsDiagnostic.notInstalled.step1,下载下方最新版扩展（zip 包）并解压到固定文件夹,Download the latest extension (zip) below and unzip it to a fixed folder
+corsDiagnostic.notInstalled.step2,打开 chrome://extensions 并开启右上角「开发者模式」,"Open chrome://extensions and turn on Developer mode"
+corsDiagnostic.notInstalled.step3,点击「加载已解压的扩展程序」，选择解压后的文件夹,"Click ""Load unpacked"" and select the folder"
+corsDiagnostic.notInstalled.step4,回到本页重新打开该开关,Return to this page and toggle the switch again
+corsDiagnostic.download,下载扩展（GitHub Releases）,Download extension (GitHub Releases)
+corsDiagnostic.installedNotAllowed.title,已检测到扩展，但当前站点未放开跨域,Extension detected, but cross-origin is not enabled for this site
+corsDiagnostic.installedNotAllowed.desc,点击浏览器工具栏的「云笈收藏助手」图标，在弹出面板中点击「点击放开跨域」，然后回到本页重新开启。,Click the "Yunji Collection" icon in the browser toolbar and press "Enable cross-origin" in the popup, then enable it again on this page.
+corsDiagnostic.gotIt,知道了,Got it
 manageCategories.titleShown,标题栏已显示,Title bar shown
 manageCategories.titleHidden,标题栏已隐藏,Title bar hidden
 manageCategories.switchedCompact,已切换为紧凑视图,Switched to compact view
@@ -269,11 +282,11 @@ manageSettings.switchToServer,点击改为服务端优先,Click to prefer server
 manageSettings.switchToBrowser,点击改为浏览器端优先,Click to prefer browser
 manageSettings.latency,延迟检测,Latency check
 manageSettings.autoLatency,启用延迟检测（本机）,Enable latency checks (this browser)
-manageSettings.pingAutoDetect,进入视口时自动检测,Check automatically on entering viewport
+manageSettings.pingAutoDetect,启用延迟检测,Enable latency check
 manageSettings.pingAutoRefresh,实时刷新,Refresh periodically
 manageSettings.pingRefreshInterval,刷新间隔（秒）,Refresh interval (seconds)
-manageSettings.pingScopeHint,以下配置仅保存在本机，不随空间同步；关闭自动检测仍可手动测速，实时刷新仅在页面前台且卡片可见时运行。,These options are stored on this device and do not sync across spaces. Manual checks remain available without automatic checks; periodic refresh runs only for visible cards in the foreground.
-manageSettings.pingIntervalHint,间隔须为 {min}–{max} 秒的整数；关闭实时刷新时仅在进入视口且缓存过期后自动检测。,Use a whole number from {min} to {max} seconds. Without periodic refresh automatic checks run only on entering the viewport with expired cache.
+manageSettings.pingScopeHint,以下配置仅保存在本机，不随空间同步；关闭后停止自动检测与实时刷新，卡片默认不显示延迟，仍可在站点右键菜单手动测速查看结果；实时刷新仅在页面前台且卡片可见时运行。,These options are stored on this device and do not sync across spaces. When off, automatic checks and periodic refresh stop and cards hide latency by default, but you can still check latency manually from the site context menu; periodic refresh runs only for visible cards in the foreground.
+manageSettings.pingIntervalHint,间隔须为 {min}–{max} 秒的整数；关闭实时刷新时仅在卡片进入视口且缓存过期后检测一次。,Use a whole number from {min} to {max} seconds. Without periodic refresh a check runs only when a card enters the viewport with an expired cache.
 manageSettings.enabled,已开启,Enabled
 manageSettings.disabled,已关闭,Disabled
 manageSettings.latencyDesc,关闭后本机不再发起任何延迟检测请求，也不显示延迟。,When disabled this browser makes no latency requests and hides latency indicators.

@@ -1,4 +1,4 @@
-// 延迟检测配置：本机总开关与自动检测/实时刷新/间隔，全部只存浏览器 localStorage，不随空间同步。
+// 延迟检测配置：autoDetect 为本机总开关（兼管自动检测/实时刷新/间隔），全部只存浏览器 localStorage，不随空间同步。
 
 import { computed, ref } from 'vue'
 

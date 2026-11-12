@@ -36,8 +36,9 @@ const emit = defineEmits<{
 
 // Ping 结果来自全页面共享的测速器，同一 URL 只检测一次
 const { getResult, isPending, probe } = useLatencyProbe()
-// 测速标签显隐跟随"进入视口时自动检测"（关闭时隐藏标签，仅保留手动入口）
+// 测速标签显隐跟随"启用延迟检测"总开关（关闭时隐藏标签），手动测速后临时显示结果
 const { autoDetect } = useLatencySettings()
+const manualPingVisible = ref(false)
 
 const isMobileDevice = () => {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
@@ -122,6 +123,7 @@ const isPinging = computed(() => (currentUrl.value ? isPending(currentUrl.value)
 const checkPing = async () => {
   const url = currentUrl.value
   if (!url) return
+  manualPingVisible.value = true
   await probe(url, { force: true })
 }
 
@@ -372,7 +374,7 @@ const handleContextMenu = (e: MouseEvent) => {
       </div>
 
       <!-- Ping值显示（常规模式：完整显示，紧凑模式：仅颜色指示） -->
-      <div v-if="autoDetect && currentUrl && (isPinging || pingError || pingValue !== null)" class="ping-display"
+      <div v-if="(autoDetect || manualPingVisible) && currentUrl && (isPinging || pingError || pingValue !== null)" class="ping-display"
         :class="[pingStatusClass, { 'ping-compact': viewMode === 'compact' }]" @click.prevent.stop="checkPing"
         :title="formattedPing">
         <!-- 常规模式：显示图标和数值 -->
