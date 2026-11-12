@@ -85,7 +85,7 @@ watch(() => _currentBgMode.value, (val) => {
   if (_asyncMode) {
     currentBgMode.value = val
   }
-})
+}, { immediate: true })
 
 // 背景模式选项
 const bgModes = computed(() => [
