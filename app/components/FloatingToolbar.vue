@@ -17,6 +17,12 @@ const containerRef = ref<HTMLElement | null>(null)
 
 const hasCategories = computed(() => appStore.categories.length > 0)
 
+// 图标来源按钮提示：说明图标由谁获取 + 点击后的切换动作
+const iconSourceTitle = computed(() => {
+  if (isCheckingCors.value) return t('manageSettings.checkingCors')
+  return preferBrowser.value ? t('toolbar.iconSourceBrowser') : t('toolbar.iconSourceServer')
+})
+
 function toggleAutoDetectWithToast() {
   setAutoDetect(!autoDetect.value)
   showToast(autoDetect.value ? t('manageSettings.latencyOn') : t('manageSettings.latencyOff'))
@@ -64,7 +70,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMousedown))
         class="toolbar-btn"
         :class="{ active: preferBrowser }"
         :disabled="isCheckingCors"
-        :title="isCheckingCors ? t('manageSettings.checkingCors') : preferBrowser ? t('manageSettings.switchToServer') : t('manageSettings.switchToBrowser')"
+        :title="iconSourceTitle"
         @click="toggleIconSourceWithCheck"
       >
         <Icon :icon="preferBrowser ? 'mdi:web' : 'mdi:server'" :width="16" :height="16" />

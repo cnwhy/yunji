@@ -44,6 +44,7 @@ onMounted(async () => {
   <div class="app-container">
     <slot />
     <CommonToast />
+    <CorsDiagnosticModal />
     <AuthLoginModal />
   </div>
 </template>
