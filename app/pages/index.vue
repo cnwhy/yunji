@@ -114,9 +114,8 @@ const sitesByCategory = computed(() => {
       const matchName = site.name.toLowerCase().includes(keyword)
       const matchRemark = site.remark?.toLowerCase().includes(keyword) || false
       
-      // 只搜索当前环境的 URL
-      const currentEnvUrl = site.site_urls?.find(url => url.environment_id === appStore.currentEnvId)
-      const matchUrl = currentEnvUrl?.url.toLowerCase().includes(keyword) || false
+      // 搜索站点全部 URL（不限于当前环境）
+      const matchUrl = site.site_urls?.some(url => url.url?.toLowerCase().includes(keyword)) || false
       
       // 如果都不匹配，跳过此站点
       if (!matchName && !matchRemark && !matchUrl) {
@@ -164,13 +163,8 @@ const uncategorizedSites = computed(() => {
   return (data && data.sites.length > 0) ? data.sites : []
 })
 
-// 是否显示未分类
-const showUncategorized = computed(() => {
-  if (!isAuthenticated.value) {
-    return uncategorizedSites.value.length > 0
-  }
-  return uncategorizedSites.value?.length > 0 && !searchKeyword.value.trim()
-})
+// 是否显示未分类（uncategorizedSites 已按搜索过滤，有匹配即显示）
+const showUncategorized = computed(() => uncategorizedSites.value?.length > 0)
 
 // 处理环境切换
 const handleEnvChange = (envId: string) => {
