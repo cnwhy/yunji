@@ -3,7 +3,7 @@ import { useTheme } from '~/composables/useTheme'
 import { useIconAnalyzer } from '~/composables/useIconAnalyzer'
 import { analyzeIconWithCache } from '~/composables/useBatchIconAnalyzer'
 import { watch, ref, computed } from 'vue'
-import { generateLetterIcon } from '~/utils'
+import { generateLetterIcon, transparentPixel } from '~/utils'
 // import { getIcon } from '@iconify/vue';
 
 const RequireBF = false
@@ -14,8 +14,11 @@ const props = withDefaults(defineProps<{
   siteUrls?: Array<{ environment_id: string; url: string }>
   title?: string
   visible?: boolean
+  /** 首屏卡片：图标仍由 SSR 直出，避免 hydration 期间整屏图标框空着 */
+  eager?: boolean
 }>(), {
-  visible: true
+  visible: true,
+  eager: false
 })
 
 // 获取当前主题
@@ -97,7 +100,11 @@ const errorIcon =
 // </svg>`.trim());
 
 // 计算最终显示的图标 - 响应式，会根据主题变化而更新
-const displayIcon = ref<string>(props.siteIcon || letterIcon.value)
+// 初值故意留空：站点数据（含 icon 的 data URL）已经随 SSR payload 序列化一份，
+// 若这里再让 <img src> 直出同一张图，同一份字节会在 HTML 与 payload 里各传一遍
+// （240 站点实测多传 305 KB）。改为占位像素 + hydration 后由 loadIconAsync 填回。
+// 首屏（eager）卡片例外：它们的图标随 HTML 直出，首屏不会出现空白图标框。
+const displayIcon = ref<string>(props.eager ? props.siteIcon || '' : '')
 const notDefIcon = ref<boolean>(!!props.siteIcon)
 
 // 异步加载图标的函数
@@ -287,7 +294,7 @@ watch(
     class="site-icon"
     alt=""
     referrerpolicy="no-referrer"
-    :img-placeholder="{ error: errorIcon }"
+    :img-placeholder="{ init: transparentPixel, loading: transparentPixel, nosrc: transparentPixel, error: errorIcon }"
   />
 </template>
 

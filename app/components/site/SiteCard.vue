@@ -22,6 +22,8 @@ const props = withDefaults(defineProps<{
   categories?: Category[]
   viewMode?: 'normal' | 'compact'
   categoryMenuItems?: any[]
+  /** 首屏卡片：图标由 SSR 直出（其余卡片图标走 payload，HTML 里不重复） */
+  eagerIcon?: boolean
 }>(), {
   viewMode: 'normal'
 })
@@ -352,7 +354,7 @@ const handleContextMenu = (e: MouseEvent) => {
 <template>
   <a ref="siteRef" class="site-card" target="_blank" :data-id="site.id" :href="currentUrl" @contextmenu="handleContextMenu">
     <SiteIcon :site-name="site.name" :site-icon="site.icon" :site-urls="site.site_urls" :title="site.remark"
-      :visible="hasBeenVisible" />
+      :visible="hasBeenVisible" :eager="eagerIcon" />
     <div class="site-info">
       <div class="site-name" :title="site.name">{{ site.name }}</div>
       <div v-if="site.remark" class="site-remark" :title="site.remark">{{ site.remark }}</div>

@@ -497,7 +497,7 @@ const handleOpenLogin = () => {
     <template v-else-if="appStore.sites.length">
       <!-- 渲染已知分类（搜索时只显示有数据的分类） -->
       <CategorySection 
-        v-for="cat in filteredCategories" 
+        v-for="(cat, catIdx) in filteredCategories" 
         :key="cat.id" 
         :category-name="cat.name"
         :category-id="cat.id" 
@@ -506,6 +506,7 @@ const handleOpenLogin = () => {
         :environments="appStore.environments" 
         :categories="appStore.categories"
         :is-searching="searchKeyword.trim().length > 0"
+        :eager-icon="catIdx < 2"
         @add-site="handleAddSite"
         @edit-site="handleEditSite" 
         @delete-site="handleDeleteSite" 

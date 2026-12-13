@@ -19,6 +19,7 @@ const props = defineProps<{
   categories?: Category[]
   isSearching?: boolean  // 是否正在搜索
   hideAddButton?: boolean  // 是否隐藏添加按钮
+  eagerIcon?: boolean  // 图标是否随 SSR 直出（仅首屏分类开启）
 }>()
 
 const { getSetting, setSetting, setting } = useCategorySettings(props.categoryId)
@@ -359,7 +360,7 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
       :delay-on-touch-only="true"
       :touch-start-threshold="20"
     >
-      <template #item="{ element: site }">
+      <template #item="{ element: site, index }">
         <SiteCard
           :site="site"
           :current-env-id="currentEnvId"
@@ -367,6 +368,7 @@ const handleMoveToCategory = async (siteId: string, targetCategoryId: string | n
           :categories="categories"
           :view-mode="viewMode"
           :category-menu-items="!titleBarVisible ? categoryMenuItems : undefined"
+          :eager-icon="eagerIcon && index < 24"
           @edit="handleEditSite"
           @delete="handleDeleteSite"
           @clone="handleCloneSite"

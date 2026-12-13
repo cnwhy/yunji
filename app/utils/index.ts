@@ -22,6 +22,12 @@ const icons: { [key: string]: string } = {
 // 默认图标 SVG
 const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"
 
+// 1×1 透明像素，用作图片占位。
+// 卡片数量可达数百：占位图会被内联进每张卡片的 HTML，之前用的「加载中」文字 SVG 每张 2.3 KB，
+// 240 站点就多出 543 KB。这里换成 68 字节的透明像素，视觉上由 .site-icon 的 CSS 背景兜底。
+export const transparentPixel =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
 export const getDataUrlTextSvg = (text: string, color = 'rgb(190,190,190)', fontSize = 12, icon?: string) => {
   // const isServer = typeof window === 'undefined';
   // const iconSymbol = icon ? icons[icon] ?? (!isServer ? document.querySelector(`symbol#${icon}`)?.outerHTML : null) : null;
