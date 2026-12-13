@@ -156,6 +156,13 @@ export default defineNuxtConfig({
       nodeCompat: true,
       // 部署配置以仓库根目录 wrangler.jsonc 为唯一来源，不在 .output 内重复生成
       deployConfig: false
+    },
+
+    // 公共目录（/bg-images、/logo.svg 等）构建期预压缩：命中时直接返回 .br / .gz，
+    // 省掉运行期压缩的 CPU。SSR 生成的 HTML 不受影响（见 server/plugins/ssr-gzip.server.ts）。
+    compressPublicAssets: {
+      gzip: true,
+      brotli: true
     }
   }
 })
