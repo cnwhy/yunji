@@ -13,6 +13,23 @@ on:
         required: false
         default: false
         type: boolean
+  # 由 docker.yml 在打 tag 发布后自动调用，用法与手动触发一致
+  workflow_call:
+    inputs:
+      source_tag:
+        description: '要同步的 ghcr.io 镜像标签，多个用英文逗号分隔'
+        required: true
+        type: string
+      iconify_image:
+        description: '同步 Iconify 代理镜像而不是主应用镜像'
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      DOCKER_USERNAME:
+        required: true
+      DOCKER_PASSWORD:
+        required: true
 
 jobs:
   sync:
