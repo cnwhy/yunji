@@ -44,11 +44,13 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMousedown))
 
 <template>
   <div ref="containerRef" class="floating-toolbar" :class="{ expanded }">
+    <!-- 状态表达约定：图标随状态切换的按钮，靠图标本身表达状态，不再叠激活底色；
+         图标固定不变的按钮，才用 .active 底色表达状态。 -->
     <div v-if="expanded" class="toolbar-panel">
       <button
         type="button"
         class="toolbar-btn"
-        :class="{ active: allTitleVisible !== false }"
+        :aria-pressed="allTitleVisible !== false"
         :disabled="searching || !hasCategories"
         :title="allTitleVisible === true ? t('manage.allHideTitles') : t('manage.allShowTitles')"
         @click="toggleAllTitles"
@@ -58,7 +60,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMousedown))
       <button
         type="button"
         class="toolbar-btn"
-        :class="{ active: allViewMode === 'compact' }"
+        :aria-pressed="allViewMode === 'compact'"
         :disabled="!hasCategories"
         :title="allViewMode === 'compact' ? t('manage.allToNormal') : t('manage.allToCompact')"
         @click="toggleAllViewModes"
@@ -68,7 +70,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMousedown))
       <button
         type="button"
         class="toolbar-btn"
-        :class="{ active: preferBrowser }"
+        :aria-pressed="preferBrowser"
         :disabled="isCheckingCors"
         :title="iconSourceTitle"
         @click="toggleIconSourceWithCheck"
@@ -79,6 +81,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMousedown))
         type="button"
         class="toolbar-btn"
         :class="{ active: autoDetect }"
+        :aria-pressed="autoDetect"
         :title="autoDetect ? t('manageSettings.clickDisableLatency') : t('manageSettings.clickEnableLatency')"
         @click="toggleAutoDetectWithToast"
       >
@@ -137,6 +140,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMousedown))
     color: var(--text);
   }
 
+  /* 仅图标固定不变、无法自表达状态的按钮使用（当前为延迟检测开关） */
   &.active {
     background: color-mix(in srgb, var(--primary) 80%, transparent);
     color: #fff;
